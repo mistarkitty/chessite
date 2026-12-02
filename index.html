@@ -1,3 +1,130 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#111311">
+<title>CHESSITE</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+<style>
+:root{color-scheme:dark;--bg:#111311;--panel:#1a1d1a;--panel2:#222622;--line:#303630;--text:#edf0e9;--muted:#929b91;--accent:#b6d49a;--accent2:#d8e9c7;--light:#e8e5d9;--dark:#78906c;--danger:#dc7777}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",sans-serif;min-height:100vh}button{font:inherit;cursor:pointer;border:0;color:inherit}button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}.hidden{display:none!important}.app{min-height:100vh}.topbar{height:68px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(18px,5vw,72px)}.brand{font-weight:850;letter-spacing:.18em;font-size:18px}.brand span{color:var(--accent)}.top-meta{color:var(--muted);font-size:12px;letter-spacing:.08em;text-transform:uppercase}.screen{max-width:1120px;margin:0 auto;padding:64px 24px}.eyebrow{color:var(--accent);font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase}.hero{max-width:680px;margin:0 auto 54px;text-align:center}.hero h1{font-size:clamp(44px,8vw,76px);line-height:1;margin:15px 0 18px;letter-spacing:-.065em}.hero p{color:var(--muted);font-size:16px;margin:0}.menu-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:760px;margin:auto}.menu-card{background:var(--panel);border:1px solid var(--line);padding:26px;text-align:left;min-height:150px;display:flex;flex-direction:column;justify-content:space-between;transition:border-color .15s,background .15s}.menu-card:hover{border-color:#708b65;background:#202720}.menu-card .symbol{font-size:26px;color:var(--accent)}.menu-card strong{font-size:20px;display:block;margin-top:12px}.menu-card small{color:var(--muted);display:block;margin-top:4px}.section-head{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-bottom:28px}.section-head h2{font-size:30px;letter-spacing:-.04em;margin:5px 0 0}.back,.subtle-btn{background:transparent;color:var(--muted);padding:9px 0}.back:hover,.subtle-btn:hover{color:var(--text)}.mode-list{max-width:720px;margin:0 auto;display:grid;gap:10px}.mode-option{background:var(--panel);border:1px solid var(--line);padding:20px 22px;display:flex;align-items:center;gap:18px;text-align:left}.mode-option:hover{border-color:var(--accent)}.mode-icon{font-size:25px;width:38px;text-align:center;color:var(--accent)}.mode-option strong{display:block;font-size:16px}.mode-option small{color:var(--muted)}.mode-arrow{margin-left:auto;color:var(--muted);font-size:20px}.game-layout{display:grid;grid-template-columns:minmax(0, min(66vh,650px)) minmax(260px,340px);gap:28px;align-items:start;justify-content:center}.board-wrap{width:100%;max-width:650px}.player-strip{display:flex;align-items:center;gap:12px;padding:12px 4px;color:var(--muted)}.player-dot{width:28px;height:28px;display:grid;place-items:center;background:var(--panel2);color:var(--text);font-size:16px}.player-name{font-weight:650;color:var(--text)}.player-turn{margin-left:auto;font-size:11px;text-transform:uppercase;letter-spacing:.1em}.board{display:grid;grid-template-columns:repeat(8,1fr);width:100%;aspect-ratio:1;overflow:hidden;user-select:none;touch-action:manipulation}.square{position:relative;display:grid;place-items:center;aspect-ratio:1;padding:0}.square.light{background:var(--light);color:#222}.square.dark{background:var(--dark);color:#182018}.square.selected{box-shadow:inset 0 0 0 4px #e6d65d}.square.last{background-image:linear-gradient(#d7d65b55,#d7d65b55)}.square.legal:after{content:"";width:25%;height:25%;border-radius:50%;background:#273b2b66;position:absolute}.square.capture:after{content:"";position:absolute;inset:4%;border:5px solid #273b2b66;border-radius:50%}.piece{font-family:"Segoe UI Symbol","DejaVu Sans",serif;font-size:clamp(27px,6vw,62px);line-height:1;z-index:1;filter:drop-shadow(0 1px 1px #0005)}.coords{position:absolute;font-size:10px;font-weight:700;opacity:.7;z-index:2}.rank{left:4px;top:2px}.file{right:4px;bottom:1px}.game-side{background:var(--panel);border:1px solid var(--line);min-height:300px}.side-tabs{display:flex;border-bottom:1px solid var(--line)}.side-tabs button{flex:1;padding:13px 8px;background:transparent;color:var(--muted);font-size:12px}.side-tabs button.active{color:var(--accent);box-shadow:inset 0 -2px var(--accent)}.side-content{padding:18px}.status{font-weight:700;margin-bottom:16px}.move-list{display:grid;grid-template-columns:38px 1fr 1fr;gap:3px 8px;max-height:310px;overflow:auto;font-variant-numeric:tabular-nums}.move-list span{padding:5px 6px;color:var(--muted)}.move-list .move{color:var(--text);cursor:pointer}.move-list .move:hover,.move-list .move.current{background:var(--panel2);color:var(--accent)}.controls{display:flex;gap:8px;margin-top:18px}.btn{background:var(--accent);color:#172016;padding:11px 16px;font-weight:750}.btn:hover{background:var(--accent2)}.btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}.btn.secondary:hover{border-color:var(--accent)}.btn:disabled{opacity:.35;cursor:not-allowed}.full{width:100%}.side-note{color:var(--muted);font-size:12px;margin-top:14px}.save-row{display:flex;gap:8px;margin-top:18px}.save-row input,.name-input{min-width:0;flex:1;background:#111511;border:1px solid var(--line);padding:10px 12px;color:var(--text);font:inherit}.saved-list{display:grid;gap:10px}.saved-item{border:1px solid var(--line);background:var(--panel);padding:17px 18px;display:flex;align-items:center;gap:16px;text-align:left}.saved-item:hover{border-color:var(--accent)}.saved-result{font-size:20px;color:var(--accent);width:30px}.saved-info{flex:1;min-width:0}.saved-info strong{display:block}.saved-info small{color:var(--muted)}.empty{border:1px dashed var(--line);padding:42px 20px;text-align:center;color:var(--muted)}.review-layout{display:grid;grid-template-columns:minmax(0,560px) minmax(250px,1fr);gap:26px;align-items:start}.review-panel{background:var(--panel);border:1px solid var(--line);padding:20px}.review-panel h3{margin:0 0 10px}.grade-list{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:16px}.grade{background:var(--panel2);padding:9px 10px;font-size:12px;display:flex;justify-content:space-between}.grade b{color:var(--muted);font-weight:600}.review-moves{margin-top:15px}.promotion{position:fixed;inset:0;background:#000a;display:grid;place-items:center;z-index:10}.promotion-box{background:var(--panel);border:1px solid var(--line);padding:20px;display:flex;gap:10px}.promotion-box button{background:var(--panel2);padding:12px;font-size:34px}.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#e5ecd9;color:#182016;padding:10px 16px;font-weight:650;z-index:20}.footer{text-align:center;color:#687168;font-size:11px;padding:32px}.analysis-status{padding:12px;background:var(--panel2);color:var(--muted);font-size:13px}
+@media(max-width:850px){.game-layout,.review-layout{grid-template-columns:1fr;max-width:650px;margin:auto}.game-side{min-height:0}.screen{padding:36px 16px}.game-layout{gap:16px}.board-wrap{margin:auto}.topbar{height:58px}}@media(max-width:520px){.menu-grid{grid-template-columns:1fr}.menu-card{min-height:120px;padding:20px}.hero{margin-bottom:34px}.hero p{font-size:14px}.section-head h2{font-size:25px}.controls .btn{padding:10px 12px}.piece{font-size:clamp(27px,10vw,48px)}}
+</style>
+</head>
+<body>
+<div class="app">
+<header class="topbar"><div class="brand">CHESS<span>ITE</span></div><div class="top-meta">Local chess workspace</div></header>
+<main>
+<section id="home" class="screen">
+ <div class="hero"><div class="eyebrow">A quieter kind of competition</div><h1>CHESSITE<span style="color:var(--accent)">.</span></h1><p>Play a game. Save it. Come back and find out what you missed.</p></div>
+ <div class="menu-grid">
+  <button class="menu-card" id="openPlay"><div class="symbol">♟</div><div><strong>Play</strong><small>Start a new chess game</small></div></button>
+  <button class="menu-card" id="openGames"><div class="symbol">▤</div><div><strong>View Games</strong><small>Open saved games and review them</small></div></button>
+ </div>
+</section>
+<section id="modes" class="screen hidden">
+ <div class="section-head"><div><div class="eyebrow">New game</div><h2>Choose a mode</h2></div><button class="back" data-home>← Back</button></div>
+ <div class="mode-list">
+  <button class="mode-option" data-mode="local"><span class="mode-icon">♙</span><span><strong>Player vs Player</strong><small>Two players, one device. Take turns at the board.</small></span><span class="mode-arrow">›</span></button>
+  <button class="mode-option" data-mode="bot"><span class="mode-icon">♞</span><span><strong>Player vs Bot</strong><small>Play against Stockfish.</small></span><span class="mode-arrow">›</span></button>
+  <button class="mode-option" data-mode="bots"><span class="mode-icon">⚔</span><span><strong>Bot vs Bot</strong><small>Watch two Stockfish engines play.</small></span><span class="mode-arrow">›</span></button>
+ </div>
+ <p class="side-note" style="max-width:720px;margin:18px auto">The board and local two-player mode are the first playable foundation. Engine modes are being wired to Stockfish next.</p>
+</section>
+<section id="games" class="screen hidden">
+ <div class="section-head"><div><div class="eyebrow">Your library</div><h2>Saved games</h2></div><button class="back" data-home>← Back</button></div>
+ <div id="savedGames" class="saved-list"></div>
+</section>
+<section id="play" class="screen hidden">
+ <div class="section-head"><div><div class="eyebrow" id="gameModeLabel">Local game</div><h2 id="gameTitle">Player vs Player</h2></div><button class="back" id="exitGame">← Menu</button></div>
+ <div class="game-layout">
+  <div class="board-wrap">
+   <div class="player-strip"><div class="player-dot">♚</div><span class="player-name" id="blackName">Black</span><span class="player-turn" id="blackTurn"></span></div>
+   <div id="board" class="board" aria-label="Chess board"></div>
+   <div class="player-strip"><div class="player-dot">♔</div><span class="player-name" id="whiteName">White</span><span class="player-turn" id="whiteTurn">TO MOVE</span></div>
+  </div>
+  <aside class="game-side">
+   <div class="side-tabs"><button class="active" data-tab="moves">Moves</button><button data-tab="details">Game</button></div>
+   <div id="movesPanel" class="side-content"><div class="status" id="gameStatus">White to move</div><div class="move-list" id="moveList"></div><div class="controls"><button class="btn secondary" id="undo">Undo</button><button class="btn secondary" id="newGame">New game</button></div><div class="save-row"><input id="gameName" placeholder="Game name (optional)" maxlength="48"><button class="btn" id="saveGame">Save</button></div><div class="side-note">Games are stored in this browser on this device.</div></div>
+   <div id="detailsPanel" class="side-content hidden"><h3 style="margin-top:0">Game details</h3><p class="side-note">Local two-player game. Moves are validated using the full chess rules, including castling, en passant and promotion.</p><button class="btn secondary full" id="flipBoard">Flip board</button></div>
+  </aside>
+ </div>
+</section>
+<section id="review" class="screen hidden">
+ <div class="section-head"><div><div class="eyebrow">Game review</div><h2 id="reviewTitle">Saved game</h2></div><button class="back" id="backToGames">← Saved games</button></div>
+ <div class="review-layout">
+  <div class="board-wrap">
+   <div class="player-strip"><div class="player-dot">♚</div><span class="player-name" id="reviewBlack">Black</span></div>
+   <div id="reviewBoard" class="board"></div>
+   <div class="player-strip"><div class="player-dot">♔</div><span class="player-name" id="reviewWhite">White</span></div>
+   <div class="controls"><button class="btn secondary" id="reviewStart">|‹</button><button class="btn secondary" id="reviewPrev">‹</button><button class="btn secondary" id="reviewNext">›</button><button class="btn secondary" id="reviewEnd">›|</button></div>
+  </div>
+  <aside class="review-panel"><h3>Move review</h3><div class="status" id="reviewPosition">Starting position</div><div class="move-list review-moves" id="reviewMoveList"></div><div style="height:1px;background:var(--line);margin:18px 0"></div><h3>Stockfish analysis</h3><div class="analysis-status" id="analysisStatus">Analysis runs when you open a saved game. Stockfish integration is the next build step.</div><div class="grade-list"><div class="grade">Brilliant <b>—</b></div><div class="grade">Great <b>—</b></div><div class="grade">Best <b>—</b></div><div class="grade">Excellent <b>—</b></div><div class="grade">Good <b>—</b></div><div class="grade">Book <b>—</b></div><div class="grade">Inaccuracy <b>—</b></div><div class="grade">Mistake <b>—</b></div><div class="grade">Miss <b>—</b></div><div class="grade">Blunder <b>—</b></div></div></aside>
+ </div>
+</section>
+</main>
+<footer class="footer">CHESSITE · Local games stay on this device</footer>
+</div>
+<div id="promotion" class="promotion hidden"><div class="promotion-box" id="promotionChoices"></div></div>
+<div id="toast" class="toast hidden"></div>
 <script>
-  log("hi diddy")
+(() => {
+ const $=id=>document.getElementById(id);
+ const screens=["home","modes","games","play","review"];
+ let game=new Chess(), selected=null, legal=[], flipped=false, currentMode="local", reviewGame=null, reviewPly=0, reviewMoves=[], reviewStartFen=null;
+ const pieces={w:{k:"♔",q:"♕",r:"♖",b:"♗",n:"♘",p:"♙"},b:{k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"}};
+ const squares=()=>{let a=[];for(let r=0;r<8;r++)for(let f=0;f<8;f++)a.push("abcdefgh"[f]+(8-r));return flipped?a.reverse():a};
+ function show(id){screens.forEach(s=>$(s).classList.toggle("hidden",s!==id));}
+ function toast(t){$("toast").textContent=t;$("toast").classList.remove("hidden");setTimeout(()=>$("toast").classList.add("hidden"),2200)}
+ function statusText(g){if(g.in_checkmate())return (g.turn()==="w"?"Black":"White")+" wins by checkmate";if(g.in_stalemate())return "Draw by stalemate";if(g.in_draw())return "Draw";return (g.turn()==="w"?"White":"Black")+" to move"+(g.in_check()?" · Check":"")}
+ function renderBoard(target,g,interactive,lastMove=null,ply=null){
+  target.innerHTML="";
+  const moves=interactive&&selected?g.moves({square:selected,verbose:true}):[];
+  const legalTargets=moves.map(m=>m.to);
+  const last=lastMove||null;
+  squares().forEach(sq=>{
+   const f="abcdefgh".indexOf(sq[0]),r=8-Number(sq[1]),piece=g.get(sq);
+   const el=document.createElement("button");el.className="square "+((f+r)%2===0?"light":"dark");el.type="button";el.setAttribute("aria-label",sq+(piece?" "+(piece.color==="w"?"white ":"black ")+piece.type:""));
+   if(selected===sq)el.classList.add("selected");
+   if(last&&(last.from===sq||last.to===sq))el.classList.add("last");
+   if(interactive&&legalTargets.includes(sq))el.classList.add(piece?"capture":"legal");
+   if(piece){const span=document.createElement("span");span.className="piece";span.textContent=pieces[piece.color][piece.type];el.appendChild(span)}
+   if(!flipped&&f===0){const c=document.createElement("span");c.className="coords rank";c.textContent=sq[1];el.appendChild(c)}
+   if(!flipped&&r===7){const c=document.createElement("span");c.className="coords file";c.textContent=sq[0];el.appendChild(c)}
+   if(flipped&&f===7){const c=document.createElement("span");c.className="coords rank";c.textContent=sq[1];el.appendChild(c)}
+   if(flipped&&r===0){const c=document.createElement("span");c.className="coords file";c.textContent=sq[0];el.appendChild(c)}
+   if(interactive)el.addEventListener("click",()=>clickSquare(sq));
+   target.appendChild(el);
+  });
+ }
+ function renderMoves(){
+  const hist=game.history({verbose:true}),box=$("moveList");box.innerHTML="";
+  for(let i=0;i<hist.length;i+=2){const n=document.createElement("span");n.textContent=(i/2+1)+".";box.appendChild(n);for(let j=i;j<Math.min(i+2,hist.length);j++){const m=document.createElement("span");m.className="move";m.textContent=hist[j].san;m.title=hist[j].from+" → "+hist[j].to;box.appendChild(m)}if(i+1>=hist.length){const blank=document.createElement("span");box.appendChild(blank)}}
+  $("gameStatus").textContent=statusText(game);$("undo").disabled=!hist.length;
+  $("whiteTurn").textContent=game.turn()==="w"?"TO MOVE":"";$("blackTurn").textContent=game.turn()==="b"?"TO MOVE":"";
+  const last=hist[hist.length-1];renderBoard($("board"),game,true,last);
+ }
+ function clickSquare(sq){
+  if(game.game_over())return;
+  const p=game.get(sq);
+  if(selected){const moves=game.moves({square:selected,verbose:true}),match=moves.find(m=>m.to===sq);if(match){if(match.flags.includes("p")){showPromotion(selected,sq);return}game.move({from:selected,to:sq});selected=null;renderMoves();return}}
+  if(p&&p.color===game.turn()){selected=sq;renderBoard($("board"),game,true,game.history({verbose:true}).slice(-1)[0]);return}
+  selected=null;renderBoard($("board"),game,true,game.history({verbose:true}).slice(-1)[0]);
+ }
+ function showPromotion(from,to){$("promotionChoices").innerHTML="";["q","r","b","n"].forEach(p=>{const b=document.createElement("button");b.textContent=pieces[game.turn()][p];b.addEventListener("click",()=>{$("promotion").classList.add("hidden");game.move({from,to,promotion:p});selected=null;renderMoves()});$("promotionChoices").appendChild(b)});$("promotion").classList.remove("hidden")}
+ function startGame(mode){currentMode=mode;game=new Chess();selected=null;flipped=false;$("gameTitle").textContent=mode==="local"?"Player vs Player":mode==="bot"?"Player vs Bot":"Bot vs Bot";$("gameModeLabel").textContent=mode==="local"?"Local game":"Engine mode";$("whiteName").textContent=mode==="bot"?"You":mode==="bots"?"Stockfish 1":"White";$("blackName").textContent=mode==="bot"?"Stockfish":"Stockfish 2";if(mode!=="local"){toast("Stockfish modes are coming next. Local play is ready.");return}show("play");renderMoves()}
+ function getSaved(){try{return JSON.parse(localStorage.getItem("chessite-games")||"[]")}catch(e){return []}}
+ function setSaved(list){localStorage.setItem("chessite-games",JSON.stringify(list))}
+ function saveCurrent(){if(!game.history().length){toast("Play at least one move before saving.");return}const list=getSaved(),hist=game.history({verbose:true}),record={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),name:$("gameName").value.trim()||"Untitled game",date:new Date().toISOString(),mode:currentMode,white:$("whiteName").textContent,black:$("blackName").textContent,result:game.in_checkmate()?(game.turn()==="w"?"0-1":"1-0"):game.in_draw()?"½-½":"*",pgn:game.pgn(),fen:game.fen(),moves:hist.map(m=>({from:m.from,to:m.to,san:m.san,promotion:m.promotion||null}))};list.unshift(record);setSaved(list);$("gameName").value="";toast("Game saved.");}
+ function renderSaved(){const list=getSaved(),box=$("savedGames");box.innerHTML="";if(!list.length){box.innerHTML='<div class="empty"><div style="font-size:28px;margin-bottom:8px">♙</div><strong>No saved games yet</strong><br><span>Finish a game and save it to see it here.</span></div>';return}list.forEach(g=>{const b=document.createElement("button");b.className="saved-item";const result=document.createElement("span");result.className="saved-result";result.textContent=g.result==="1-0"?"♔":g.result==="0-1"?"♚":"½";const info=document.createElement("span");info.className="saved-info";const title=document.createElement("strong");title.textContent=g.name;const meta=document.createElement("small");meta.textContent=(g.white||"White")+" vs "+(g.black||"Black")+" · "+new Date(g.date).toLocaleDateString()+" · "+g.moves.length+" moves";info.append(title,meta);const arrow=document.createElement("span");arrow.textContent="›";arrow.style.color="var(--muted)";b.append(result,info,arrow);b.addEventListener("click",()=>openReview(g.id));box.appendChild(b)})}
+ function openReview(id){reviewGame=getSaved().find(g=>g.id===id);if(!reviewGame)return;reviewMoves=reviewGame.moves||[];reviewPly=0;reviewStartFen=undefined;$("reviewTitle").textContent=reviewGame.name;$("reviewWhite").textContent=reviewGame.white||"White";$("reviewBlack").textContent=reviewGame.black||"Black";$("analysisStatus").textContent="Stockfish analysis will run here when the engine is connected. This game is ready for move-by-move review.";show("review");renderReview()}
+ function reviewPositionAt(ply){const g=new Chess();for(let i=0;i<ply;i++){const m=reviewMoves[i];g.move({from:m.from,to:m.to,promotion:m.promotion||"q"})}return g}
+ function renderReview(){const g=reviewPositionAt(reviewPly),hist=g.history({verbose:true});renderBoard($("reviewBoard"),g,false,hist[hist.length-1]);$("reviewPosition").textContent=reviewPly===0?"Starting position":(Math.ceil(reviewPly/2))+(reviewPly%2?"... ":"... ")+" "+(reviewMoves[reviewPly-1]?.san||"");$("reviewPrev").disabled=reviewPly===0;$("reviewStart").disabled=reviewPly===0;$("reviewNext").disabled=reviewPly>=reviewMoves.length;$("reviewEnd").disabled=reviewPly>=reviewMoves.length;
+ const box=$("reviewMoveList");box.innerHTML="";for(let i=0;i<reviewMoves.length;i++){const m=document.createElement("span");m.className="move"+(i+1===reviewPly?" current":"");m.textContent=reviewMoves[i].san;m.addEventListener("click",()=>{reviewPly=i+1;renderReview()});box.appendChild(m)}}
+ $("openPlay").onclick=()=>show("modes");$("openGames").onclick=()=>{renderSaved();show("games")};document.querySelectorAll("[data-home]").forEach(b=>b.onclick=()=>show("home"));document.querySelectorAll("[data-mode]").forEach(b=>b.onclick=()=>startGame(b.dataset.mode));$("exitGame").onclick=()=>show("home");$("saveGame").onclick=saveCurrent;$("undo").onclick=()=>{game.undo();selected=null;renderMoves()};$("newGame").onclick=()=>{if(confirm("Start a new game? The current unsaved game will be lost.")){game=new Chess();selected=null;renderMoves()}};$("flipBoard").onclick=()=>{flipped=!flipped;renderMoves()};$("backToGames").onclick=()=>{renderSaved();show("games")};$("reviewPrev").onclick=()=>{reviewPly=Math.max(0,reviewPly-1);renderReview()};$("reviewNext").onclick=()=>{reviewPly=Math.min(reviewMoves.length,reviewPly+1);renderReview()};$("reviewStart").onclick=()=>{reviewPly=0;renderReview()};$("reviewEnd").onclick=()=>{reviewPly=reviewMoves.length;renderReview()};
+ document.querySelectorAll("[data-tab]").forEach(b=>b.onclick=()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("active",x===b));$("movesPanel").classList.toggle("hidden",b.dataset.tab!=="moves");$("detailsPanel").classList.toggle("hidden",b.dataset.tab!=="details")});
+})();
 </script>
+</body>
+</html>
