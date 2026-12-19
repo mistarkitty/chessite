@@ -106,6 +106,18 @@ async function evaluateVariation(){
    renderReview();
   }
   if(token===variationAnalysisToken){
+   for(let i=0;i<v.moves.length;i++){
+    const prev=v.analysis[i],next=v.analysis[i+1],move=v.moves[i],before=variationPosition(v,i);
+    if(!prev||!next)continue;
+    const mover=move.color==="w"?1:-1;
+    const beforeScore=prev.mate!==null&&prev.mate!==undefined?(prev.mate>0?10:-10):prev.score;
+    const afterScore=next.mate!==null&&next.mate!==undefined?(next.mate>0?10:-10):next.score;
+    const loss=beforeScore===null||afterScore===null?0:Math.max(0,Math.min(10,(beforeScore-afterScore)*mover));
+    const same=!!(prev.uci&&prev.uci.slice(0,4)===move.from+move.to&&(prev.uci.length<5||prev.uci[4]===(move.promotion||"")));
+    next.moveGrade=classify(loss,{...move,color:before.turn()},i,beforeScore,afterScore,false,same,before.moves().length,false);
+    next.loss=loss;
+   }
+   persistVariations();
    $("variationStatus").textContent=v.name+" · Complete · "+total+" positions evaluated at depth "+depth+".";
    renderReview();
   }
