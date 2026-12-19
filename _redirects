@@ -1,2 +1,3 @@
 /engine/stockfish-19-lite.js https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/stockfish-19-lite.js 200
 /engine/stockfish-19-lite.wasm https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/stockfish-19-lite.wasm 200
+/engine/stockfish-19-lite-single.wasm https://cdn.jsdelivr.net/npm/stockfish@19.0.2/bin/stockfish-19-lite-single.wasm 200
