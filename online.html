@@ -58,7 +58,7 @@ async function refreshGame(){if(!activeMatch)return;try{const data=await request
 async function refreshUser(){try{const d=await request("/api/auth/me");renderUser(d.user)}catch{}}
 $("resignBtn").onclick=async()=>{if(!activeMatch||game?.status==="finished")return;if(!confirm("Resign this game?"))return;try{const d=await request("/api/matches/"+activeMatch+"/resign",{method:"POST",body:"{}"});game=d.game;renderGame()}catch(e){notice(e.message,true)}};
 $("backBtn").onclick=()=>{if(gamePoll)clearInterval(gamePoll);gamePoll=null;activeMatch=null;game=null;$("gameView").classList.add("hidden");$("lobby").classList.remove("hidden");$("resignBtn").disabled=false;loadLeaderboard();refreshUser()};
-(async()=>{await loadLeaderboard();try{const data=await request("/api/auth/me");renderUser(data.user)}catch{renderUser(null)}})();
+(async()=>{await loadLeaderboard();try{const data=await request("/api/auth/me");renderUser(data.user);const current=await request("/api/matches/current");if(current.match)await acceptMatch(current.match)}catch{if(!user)renderUser(null)}})();
 })();
 </script>
 </body></html>
