@@ -19,10 +19,11 @@ const validUsername = s => typeof s==="string" && /^[A-Za-z0-9_]{3,20}$/.test(s)
 const validPassword = s => typeof s==="string" && s.length>=10 && s.length<=128;
 const timeControls = new Set(["1+0","1+1","3+0","3+2","5+0","5+3","10+0","10+5","15+10"]);
 const parseControl = tc => { const [minutes,increment]=tc.split("+").map(Number); return {initial:minutes*60*1000,increment:increment*1000}; };
+const ratingColumn = tc => Number(tc.split("+")[0])<=1?"bullet_rating":Number(tc.split("+")[0])<=5?"blitz_rating":"rapid_rating";
 
 async function currentUser(request, env) {
   const token=cookie(request); if(!token) return null;
-  const row=await env.DB.prepare("SELECT u.id,u.username,u.rating,u.wins,u.losses,u.draws FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?").bind(await hash(token),Date.now()).first();
+  const row=await env.DB.prepare("SELECT u.id,u.username,u.rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.wins,u.losses,u.draws,u.is_banned FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?").bind(await hash(token),Date.now()).first();
   return row||null;
 }
 async function issueSession(user, env) {
@@ -49,9 +50,10 @@ async function api(request, env, url) {
   if(path==="/api/auth/login" && method==="POST") {
     const body=await request.json().catch(()=>({}));
     if(typeof body.username!=="string" || typeof body.password!=="string") return json({error:"Enter your username and password."},400);
-    const row=await env.DB.prepare("SELECT id,username,password_salt,password_hash,rating,wins,losses,draws FROM users WHERE username=? COLLATE NOCASE").bind(body.username).first();
+    const row=await env.DB.prepare("SELECT id,username,password_salt,password_hash,rating,rapid_rating,blitz_rating,bullet_rating,wins,losses,draws,is_banned,ban_reason FROM users WHERE username=? COLLATE NOCASE").bind(body.username).first();
     if(!row || await passwordHash(body.password,row.password_salt)!==row.password_hash) return json({error:"Incorrect username or password."},401);
-    const user={id:row.id,username:row.username,rating:row.rating,wins:row.wins,losses:row.losses,draws:row.draws};
+    if(row.is_banned) return json({error:"This account is banned."+(row.ban_reason?" Reason: "+row.ban_reason:"")},403);
+    const user={id:row.id,username:row.username,rating:row.rating,rapid_rating:row.rapid_rating,blitz_rating:row.blitz_rating,bullet_rating:row.bullet_rating,wins:row.wins,losses:row.losses,draws:row.draws,is_banned:row.is_banned};
     return json({user},200,await issueSession(user,env));
   }
   if(path==="/api/auth/logout" && method==="POST") {
@@ -62,7 +64,7 @@ async function api(request, env, url) {
     const user=await currentUser(request,env); return user?json({user}):json({user:null},401);
   }
   if(path.startsWith("/api/queue/")) {
-    const user=await currentUser(request,env); if(!user) return json({error:"Sign in first."},401);
+    const user=await currentUser(request,env); if(!user) return json({error:"Sign in first."},401); if(user.is_banned)return json({error:"This account is banned."},403);
     const action=path.split("/").pop();
     if(action==="join" && method==="POST") {
       const active=await env.DB.prepare("SELECT id FROM matches WHERE (white_id=? OR black_id=?) AND white_id!='chessite-randomfish' AND black_id!='chessite-randomfish' AND status IN ('matched','active') LIMIT 1").bind(user.id,user.id).first();
@@ -71,7 +73,7 @@ async function api(request, env, url) {
       if(!timeControls.has(body.timeControl)) return json({error:"Choose a supported time control."},400);
       const queue=env.MATCHMAKING.get(env.MATCHMAKING.idFromName(body.timeControl));
       return queue.fetch("https://queue/join",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({
-        id:user.id,username:user.username,rating:user.rating,timeControl:body.timeControl
+        id:user.id,username:user.username,rating:user[ratingColumn(body.timeControl)],timeControl:body.timeControl
       })});
     }
     if(action==="status" && method==="GET") {
@@ -87,13 +89,13 @@ async function api(request, env, url) {
     }
   }
   if(path==="/api/matches/current" && method==="GET") {
-    const user=await currentUser(request,env); if(!user) return json({error:"Sign in first."},401);
+    const user=await currentUser(request,env); if(!user) return json({error:"Sign in first."},401); if(user.is_banned)return json({error:"This account is banned."},403);
     const row=await env.DB.prepare("SELECT m.id,m.time_control AS timeControl,CASE WHEN m.white_id=? THEN 'white' ELSE 'black' END AS color, u.username AS opponent,u.rating AS opponentRating FROM matches m JOIN users u ON u.id=CASE WHEN m.white_id=? THEN m.black_id ELSE m.white_id END WHERE (m.white_id=? OR m.black_id=?) AND m.white_id!='chessite-randomfish' AND m.black_id!='chessite-randomfish' AND m.status IN ('matched','active') ORDER BY m.created_at DESC LIMIT 1").bind(user.id,user.id,user.id,user.id).first();
     return json({match:row||null});
   }
   const matchRoute=path.match(/^\/api\/matches\/([a-f0-9-]+)\/(state|move|resign)$/i);
   if(matchRoute) {
-    const user=await currentUser(request,env); if(!user) return json({error:"Sign in first."},401);
+    const user=await currentUser(request,env); if(!user) return json({error:"Sign in first."},401); if(user.is_banned)return json({error:"This account is banned."},403);
     const [,matchId,action]=matchRoute;
     const match=await env.DB.prepare("SELECT id,white_id,black_id,status FROM matches WHERE id=?").bind(matchId).first();
     if(!match || (match.white_id!==user.id && match.black_id!==user.id)) return json({error:"Match not found."},404);
@@ -102,8 +104,31 @@ async function api(request, env, url) {
     if(action==="resign" && method==="POST") return roomRequest(env,matchId,user,"resign");
   }
   if(path==="/api/leaderboard" && method==="GET") {
-    const rows=await env.DB.prepare("SELECT username,rating,wins,losses,draws FROM users WHERE id NOT IN ('chessite-randomfish','chessite-blunderfish') AND lower(username)!='blunderfish' ORDER BY rating DESC, wins DESC LIMIT 100").all();
+    const category=url.searchParams.get("category")||"blitz";
+    const column=category==="rapid"?"rapid_rating":category==="bullet"?"bullet_rating":"blitz_rating";
+    const rows=await env.DB.prepare("SELECT username,"+column+" AS rating,rapid_rating,blitz_rating,bullet_rating,wins,losses,draws FROM users WHERE is_banned=0 AND id NOT IN ('chessite-randomfish','chessite-blunderfish') AND lower(username) NOT IN ('blunderfish','randomfish') ORDER BY "+column+" DESC, wins DESC LIMIT 100").all();
     return json({players:rows.results||[]});
+  }
+  if(path==="/api/admin/users" && method==="GET") {
+    const admin=await currentUser(request,env); if(!admin||admin.username.toLowerCase()!=="mistarkitty")return json({error:"Admin access required."},403);
+    const rows=await env.DB.prepare("SELECT username,is_banned,ban_reason FROM users WHERE lower(username)!='mistarkitty' ORDER BY username COLLATE NOCASE LIMIT 250").all();
+    return json({users:rows.results||[]});
+  }
+  if(path==="/api/admin/ban" && method==="POST") {
+    const admin=await currentUser(request,env); if(!admin||admin.username.toLowerCase()!=="mistarkitty")return json({error:"Admin access required."},403);
+    const body=await request.json().catch(()=>({})); if(typeof body.username!=="string")return json({error:"Enter a username."},400);
+    const target=await env.DB.prepare("SELECT id,username FROM users WHERE username=? COLLATE NOCASE").bind(body.username.trim()).first();
+    if(!target)return json({error:"User not found."},404); if(target.username.toLowerCase()==="mistarkitty")return json({error:"You cannot ban the admin account."},400);
+    const reason=typeof body.reason==="string"?body.reason.trim().slice(0,200):"";
+    await env.DB.batch([env.DB.prepare("UPDATE users SET is_banned=1,ban_reason=?,banned_at=?,banned_by=? WHERE id=?").bind(reason,Date.now(),admin.id,target.id),env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(target.id)]);
+    return json({ok:true,username:target.username,is_banned:1});
+  }
+  if(path==="/api/admin/unban" && method==="POST") {
+    const admin=await currentUser(request,env); if(!admin||admin.username.toLowerCase()!=="mistarkitty")return json({error:"Admin access required."},403);
+    const body=await request.json().catch(()=>({})); if(typeof body.username!=="string")return json({error:"Enter a username."},400);
+    const result=await env.DB.prepare("UPDATE users SET is_banned=0,ban_reason=NULL,banned_at=NULL,banned_by=NULL WHERE username=? COLLATE NOCASE AND lower(username)!='mistarkitty'").bind(body.username.trim()).run();
+    if(!result.meta?.changes)return json({error:"User not found or already unbanned."},404);
+    return json({ok:true,username:body.username.trim(),is_banned:0});
   }
   return json({error:"Not found."},404);
 }
@@ -243,16 +268,17 @@ export class MatchRoom {
   async finish(winner,reason){
     const g=this.data;if(g.status==="finished")return json({game:this.publicState()});
     g.status="finished";g.result=winner==="draw"?"draw":winner;g.reason=reason;g.lastTick=null;
-    const white=await this.env.DB.prepare("SELECT id,rating FROM users WHERE id=?").bind(g.whiteId).first();
-    const black=await this.env.DB.prepare("SELECT id,rating FROM users WHERE id=?").bind(g.blackId).first();
+    const column=ratingColumn(g.timeControl);
+    const white=await this.env.DB.prepare("SELECT id,"+column+" AS rating FROM users WHERE id=?").bind(g.whiteId).first();
+    const black=await this.env.DB.prepare("SELECT id,"+column+" AS rating FROM users WHERE id=?").bind(g.blackId).first();
     if(white&&black){
       const score=winner==="draw"?0.5:winner==="white"?1:0;
       const expected=1/(1+Math.pow(10,(black.rating-white.rating)/400));
       const delta=Math.round(32*(score-expected));
       const wd=winner==="draw"?0:winner==="white"?1:-1,bd=-wd;
       await this.env.DB.batch([
-        this.env.DB.prepare("UPDATE users SET rating=rating+?,wins=wins+?,losses=losses+?,draws=draws+? WHERE id=?").bind(delta,wd===1?1:0,wd===-1?1:0,wd===0?1:0,white.id),
-        this.env.DB.prepare("UPDATE users SET rating=rating-?,wins=wins+?,losses=losses+?,draws=draws+? WHERE id=?").bind(delta,bd===1?1:0,bd===-1?1:0,bd===0?1:0,black.id),
+        this.env.DB.prepare("UPDATE users SET "+column+"="+column+"+?,wins=wins+?,losses=losses+?,draws=draws+? WHERE id=?").bind(delta,wd===1?1:0,wd===-1?1:0,wd===0?1:0,white.id),
+        this.env.DB.prepare("UPDATE users SET "+column+"="+column+"-?,wins=wins+?,losses=losses+?,draws=draws+? WHERE id=?").bind(delta,bd===1?1:0,bd===-1?1:0,bd===0?1:0,black.id),
         this.env.DB.prepare("UPDATE matches SET status='finished',result=?,finished_at=? WHERE id=?").bind(g.result,Date.now(),g.id)
       ]);
     }
