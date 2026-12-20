@@ -169,7 +169,7 @@ async function exploreBrilliantVariation(ply,result){
   const captureLine=lines.find(line=>{
    const u=line.pv[0];if(!u)return false;
    const reply=new Chess(afterSacrifice.fen()),m=reply.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"});
-   return !!(m&&m.to===sacrifice.to&&m.captured&&sacrificedPiece&&m.captured===sacrificedPiece.type&&line.score>=-1);
+   return !!(m&&m.to===sacrifice.to&&m.captured&&sacrificedPiece&&m.captured===sacrificedPiece.type&&line.score*(sacrifice.color==="w"?1:-1)>=-1);
   });
   const chosen=captureLine||lines[0];
   const moves=[{from:playedSacrifice.from,to:playedSacrifice.to,san:playedSacrifice.san,promotion:playedSacrifice.promotion||null,color:before.turn()}];
