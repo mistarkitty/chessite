@@ -65,7 +65,7 @@ async function api(request, env, url) {
     const user=await currentUser(request,env); if(!user) return json({error:"Sign in first."},401);
     const action=path.split("/").pop();
     if(action==="join" && method==="POST") {
-      const active=await env.DB.prepare("SELECT id FROM matches WHERE (white_id=? OR black_id=?) AND status IN ('matched','active') LIMIT 1").bind(user.id,user.id).first();
+      const active=await env.DB.prepare("SELECT id FROM matches WHERE (white_id=? OR black_id=?) AND white_id!='chessite-randomfish' AND black_id!='chessite-randomfish' AND status IN ('matched','active') LIMIT 1").bind(user.id,user.id).first();
       if(active) return json({error:"Finish your current ranked game first."},409);
       const body=await request.json().catch(()=>({}));
       if(!timeControls.has(body.timeControl)) return json({error:"Choose a supported time control."},400);
@@ -88,7 +88,7 @@ async function api(request, env, url) {
   }
   if(path==="/api/matches/current" && method==="GET") {
     const user=await currentUser(request,env); if(!user) return json({error:"Sign in first."},401);
-    const row=await env.DB.prepare("SELECT m.id,m.time_control AS timeControl,CASE WHEN m.white_id=? THEN 'white' ELSE 'black' END AS color, u.username AS opponent,u.rating AS opponentRating FROM matches m JOIN users u ON u.id=CASE WHEN m.white_id=? THEN m.black_id ELSE m.white_id END WHERE (m.white_id=? OR m.black_id=?) AND m.status IN ('matched','active') ORDER BY m.created_at DESC LIMIT 1").bind(user.id,user.id,user.id,user.id).first();
+    const row=await env.DB.prepare("SELECT m.id,m.time_control AS timeControl,CASE WHEN m.white_id=? THEN 'white' ELSE 'black' END AS color, u.username AS opponent,u.rating AS opponentRating FROM matches m JOIN users u ON u.id=CASE WHEN m.white_id=? THEN m.black_id ELSE m.white_id END WHERE (m.white_id=? OR m.black_id=?) AND m.white_id!='chessite-randomfish' AND m.black_id!='chessite-randomfish' AND m.status IN ('matched','active') ORDER BY m.created_at DESC LIMIT 1").bind(user.id,user.id,user.id,user.id).first();
     return json({match:row||null});
   }
   const matchRoute=path.match(/^\/api\/matches\/([a-f0-9-]+)\/(state|move|resign)$/i);
@@ -102,7 +102,7 @@ async function api(request, env, url) {
     if(action==="resign" && method==="POST") return roomRequest(env,matchId,user,"resign");
   }
   if(path==="/api/leaderboard" && method==="GET") {
-    const rows=await env.DB.prepare("SELECT username,rating,wins,losses,draws FROM users ORDER BY rating DESC, wins DESC LIMIT 100").all();
+    const rows=await env.DB.prepare("SELECT username,rating,wins,losses,draws FROM users WHERE id!='chessite-randomfish' ORDER BY rating DESC, wins DESC LIMIT 100").all();
     return json({players:rows.results||[]});
   }
   return json({error:"Not found."},404);
