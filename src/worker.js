@@ -44,7 +44,7 @@ async function api(request, env, url) {
     const salt=randomToken().slice(0,32), digest=await passwordHash(body.password,salt), id=crypto.randomUUID(), now=Date.now();
     try { await env.DB.prepare("INSERT INTO users(id,username,password_salt,password_hash,created_at) VALUES(?,?,?,?,?)").bind(id,body.username,salt,digest,now).run(); }
     catch { return json({error:"That username is already taken."},409); }
-    const user={id,username:body.username,rating:1000,wins:0,losses:0,draws:0};
+    const user={id,username:body.username,rating:1000,rapid_rating:1000,blitz_rating:1000,bullet_rating:1000,wins:0,losses:0,draws:0,is_banned:0};
     return json({user},201,await issueSession(user,env));
   }
   if(path==="/api/auth/login" && method==="POST") {
