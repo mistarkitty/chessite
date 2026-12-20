@@ -1,0 +1,10 @@
+ALTER TABLE users ADD COLUMN rapid_rating INTEGER NOT NULL DEFAULT 1000;
+ALTER TABLE users ADD COLUMN blitz_rating INTEGER NOT NULL DEFAULT 1000;
+ALTER TABLE users ADD COLUMN bullet_rating INTEGER NOT NULL DEFAULT 1000;
+ALTER TABLE users ADD COLUMN is_banned INTEGER NOT NULL DEFAULT 0;
+ALTER TABLE users ADD COLUMN ban_reason TEXT;
+ALTER TABLE users ADD COLUMN banned_at INTEGER;
+ALTER TABLE users ADD COLUMN banned_by TEXT;
+CREATE INDEX IF NOT EXISTS users_rapid_rating_idx ON users(rapid_rating DESC);
+CREATE INDEX IF NOT EXISTS users_blitz_rating_idx ON users(blitz_rating DESC);
+CREATE INDEX IF NOT EXISTS users_bullet_rating_idx ON users(bullet_rating DESC);
