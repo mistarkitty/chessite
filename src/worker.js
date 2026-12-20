@@ -12,7 +12,7 @@ const passwordHash = async (password, salt) => {
   const normalized=salt.replace(/-/g,"+").replace(/_/g,"/");
   const padded=normalized+"=".repeat((4-normalized.length%4)%4);
   const saltBytes=Uint8Array.from(atob(padded),c=>c.charCodeAt(0));
-  return b64(await crypto.subtle.deriveBits({name:"PBKDF2",salt:saltBytes,iterations:310000,hash:"SHA-256"},key,256));
+  return b64(await crypto.subtle.deriveBits({name:"PBKDF2",salt:saltBytes,iterations:100000,hash:"SHA-256"},key,256));
 };
 const cookie = request => (request.headers.get("Cookie")||"").split(";").map(x=>x.trim()).find(x=>x.startsWith("chessite_session="))?.slice(17) || null;
 const validUsername = s => typeof s==="string" && /^[A-Za-z0-9_]{3,20}$/.test(s);
