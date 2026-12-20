@@ -116,53 +116,75 @@ export default {
 };
 
 export class MatchmakingQueue {
-  constructor(state,env){this.state=state;this.env=env;this.queue=[];this.ready=this.state.blockConcurrencyWhile(async()=>{this.queue=await this.state.storage.get("queue")||[];});}
+  constructor(state,env){
+    this.state=state;
+    this.env=env;
+    this.queue=[];
+    this.ready=this.state.blockConcurrencyWhile(async()=>{
+      this.queue=await this.state.storage.get("queue")||[];
+    });
+  }
   async fetch(request){
-    await this.ready; const url=new URL(request.url);
-    if(url.pathname==="/join"){
-      const player=await request.json();
-      const previous=await this.state.storage.get("match:"+player.id);
-      if(previous){
-        const existing=await this.env.DB.prepare("SELECT status FROM matches WHERE id=?").bind(previous.id).first();
-        if(existing && ["matched","active"].includes(existing.status))return json({status:"matched",match:previous});
-        await this.state.storage.delete("match:"+player.id);
-      }
-      this.queue=this.queue.filter(p=>p.id!==player.id);
-      const opponent=this.queue.filter(p=>p.id!==player.id).sort((a,b)=>Math.abs(a.rating-player.rating)-Math.abs(b.rating-player.rating))[0];
-      if(opponent){
-        this.queue=this.queue.filter(p=>p.id!==opponent.id);
-        const id=crypto.randomUUID(), now=Date.now();
-        const white=Math.random()<.5?player:opponent, black=white===player?opponent:player;
-        await this.env.DB.prepare("INSERT INTO matches(id,white_id,black_id,time_control,status,created_at) VALUES(?,?,?,?,?,?)").bind(id,white.id,black.id,player.timeControl,"matched",now).run();
+    await this.ready;
+    return this.state.blockConcurrencyWhile(async()=>{
+      const url=new URL(request.url);
+      if(url.pathname==="/join"){
+        const player=await request.json();
+        const previous=await this.state.storage.get("match:"+player.id);
+        if(previous){
+          const existing=await this.env.DB.prepare("SELECT status FROM matches WHERE id=?").bind(previous.id).first();
+          if(existing && ["matched","active"].includes(existing.status))return json({status:"matched",match:previous});
+          await this.state.storage.delete("match:"+player.id);
+        }
+        this.queue=this.queue.filter(p=>p.id!==player.id);
+        const opponent=this.queue
+          .filter(p=>p.id!==player.id)
+          .sort((a,b)=>Math.abs(a.rating-player.rating)-Math.abs(b.rating-player.rating))[0];
+        if(opponent){
+          this.queue=this.queue.filter(p=>p.id!==opponent.id);
+          const id=crypto.randomUUID(), now=Date.now();
+          const white=Math.random()<.5?player:opponent, black=white===player?opponent:player;
+          await this.env.DB.prepare("INSERT INTO matches(id,white_id,black_id,time_control,status,created_at) VALUES(?,?,?,?,?,?)")
+            .bind(id,white.id,black.id,player.timeControl,"matched",now).run();
+          await this.state.storage.put("queue",this.queue);
+          const match={id,whiteId:white.id,blackId:black.id,timeControl:player.timeControl,createdAt:now};
+          const room=this.env.MATCH_ROOMS.get(this.env.MATCH_ROOMS.idFromName(id));
+          await room.fetch("https://match/init",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(match)});
+          await this.state.storage.put("match:"+player.id,{
+            id,opponent:opponent.username,opponentRating:opponent.rating,
+            color:white.id===player.id?"white":"black",timeControl:player.timeControl
+          });
+          await this.state.storage.put("match:"+opponent.id,{
+            id,opponent:player.username,opponentRating:player.rating,
+            color:white.id===opponent.id?"white":"black",timeControl:player.timeControl
+          });
+          return json({status:"matched",match:await this.state.storage.get("match:"+player.id)});
+        }
+        this.queue.push({...player,joinedAt:Date.now()});
         await this.state.storage.put("queue",this.queue);
-        const match={id,whiteId:white.id,blackId:black.id,timeControl:player.timeControl,createdAt:now};
-        const room=this.env.MATCH_ROOMS.get(this.env.MATCH_ROOMS.idFromName(id));
-        await room.fetch("https://match/init",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(match)});
-        await this.state.storage.put("match:"+player.id,{id,opponent:opponent.username,opponentRating:opponent.rating,color:white.id===player.id?"white":"black",timeControl:player.timeControl});
-        await this.state.storage.put("match:"+opponent.id,{id,opponent:player.username,opponentRating:player.rating,color:white.id===opponent.id?"white":"black",timeControl:player.timeControl});
-        return json({status:"matched",match:await this.state.storage.get("match:"+player.id)});
+        return json({status:"queued",position:this.queue.length});
       }
-      this.queue.push({...player,joinedAt:Date.now()}); await this.state.storage.put("queue",this.queue);
-      return json({status:"queued",position:this.queue.length});
-    }
-    if(url.pathname==="/status"){
-      const id=url.searchParams.get("id");
-      const match=await this.state.storage.get("match:"+id);
-      if(match){
-        const existing=await this.env.DB.prepare("SELECT status FROM matches WHERE id=?").bind(match.id).first();
-        if(existing && ["matched","active"].includes(existing.status))return json({status:"matched",match});
-        await this.state.storage.delete("match:"+id);
+      if(url.pathname==="/status"){
+        const id=url.searchParams.get("id");
+        const match=await this.state.storage.get("match:"+id);
+        if(match){
+          const existing=await this.env.DB.prepare("SELECT status FROM matches WHERE id=?").bind(match.id).first();
+          if(existing && ["matched","active"].includes(existing.status))return json({status:"matched",match});
+          await this.state.storage.delete("match:"+id);
+        }
+        const item=this.queue.find(p=>p.id===id);
+        return json({status:item?"queued":"idle",position:item?this.queue.indexOf(item)+1:0});
       }
-      const item=this.queue.find(p=>p.id===id);
-      return json({status:item?"queued":"idle",position:item?this.queue.indexOf(item)+1:0});
-    }
-    if(url.pathname==="/leave"){
-      const {id}=await request.json(); this.queue=this.queue.filter(p=>p.id!==id); await this.state.storage.put("queue",this.queue); return json({status:"idle"});
-    }
-    return json({error:"Not found."},404);
+      if(url.pathname==="/leave"){
+        const {id}=await request.json();
+        this.queue=this.queue.filter(p=>p.id!==id);
+        await this.state.storage.put("queue",this.queue);
+        return json({status:"idle"});
+      }
+      return json({error:"Not found."},404);
+    });
   }
 }
-
 export class MatchRoom {
   constructor(state,env){this.state=state;this.env=env;this.data=null;this.ready=this.state.blockConcurrencyWhile(async()=>{this.data=await this.state.storage.get("game")||null;});}
   async fetch(request){
