@@ -4,7 +4,7 @@ const encoder = new TextEncoder();
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers }
 });
-const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
 const randomToken = () => b64(crypto.getRandomValues(new Uint8Array(32)));
 const hash = async value => b64(await crypto.subtle.digest("SHA-256", encoder.encode(value)));
 const passwordHash = async (password, salt) => {
@@ -18,6 +18,7 @@ const cookie = request => (request.headers.get("Cookie")||"").split(";").map(x=>
 const validUsername = s => typeof s==="string" && /^[A-Za-z0-9_]{3,20}$/.test(s);
 const validPassword = s => typeof s==="string" && s.length>=10 && s.length<=128;
 const timeControls = new Set(["1+0","1+1","3+0","3+2","5+0","5+3","10+0","10+5","15+10"]);
+const parseControl = tc => { const [minutes,increment]=tc.split("+").map(Number); return {initial:minutes*60*1000,increment:increment*1000}; };
 
 async function currentUser(request, env) {
   const token=cookie(request); if(!token) return null;
@@ -28,6 +29,10 @@ async function issueSession(user, env) {
   const token=randomToken(), now=Date.now();
   await env.DB.prepare("INSERT INTO sessions(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)").bind(await hash(token),user.id,now+30*86400000,now).run();
   return { "set-cookie": `chessite_session=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=2592000` };
+}
+async function roomRequest(env, matchId, user, action, body={}) {
+  const stub=env.MATCH_ROOMS.get(env.MATCH_ROOMS.idFromName(matchId));
+  return stub.fetch("https://match/"+action,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({userId:user.id,...body})});
 }
 async function api(request, env, url) {
   const path=url.pathname, method=request.method;
@@ -77,6 +82,17 @@ async function api(request, env, url) {
       return stub.fetch("https://queue/leave",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:user.id})});
     }
   }
+  const matchRoute=path.match(/^\\/api\\/matches\\/([a-f0-9-]+)\\/(state|move|resign|draw)$/i);
+  if(matchRoute) {
+    const user=await currentUser(request,env); if(!user) return json({error:"Sign in first."},401);
+    const [,matchId,action]=matchRoute;
+    const match=await env.DB.prepare("SELECT id,white_id,black_id,status FROM matches WHERE id=?").bind(matchId).first();
+    if(!match || (match.white_id!==user.id && match.black_id!==user.id)) return json({error:"Match not found."},404);
+    if(action==="state" && method==="GET") return roomRequest(env,matchId,user,"state");
+    if(action==="move" && method==="POST") return roomRequest(env,matchId,user,"move",await request.json().catch(()=>({})));
+    if(action==="resign" && method==="POST") return roomRequest(env,matchId,user,"resign");
+    if(action==="draw" && method==="POST") return roomRequest(env,matchId,user,"draw");
+  }
   if(path==="/api/leaderboard" && method==="GET") {
     const rows=await env.DB.prepare("SELECT username,rating,wins,losses,draws FROM users ORDER BY rating DESC, wins DESC LIMIT 100").all();
     return json({players:rows.results||[]});
@@ -107,6 +123,9 @@ export class MatchmakingQueue {
         const white=Math.random()<.5?player:opponent, black=white===player?opponent:player;
         await this.env.DB.prepare("INSERT INTO matches(id,white_id,black_id,time_control,status,created_at) VALUES(?,?,?,?,?,?)").bind(id,white.id,black.id,player.timeControl,"matched",now).run();
         await this.state.storage.put("queue",this.queue);
+        const match={id,whiteId:white.id,blackId:black.id,timeControl:player.timeControl,createdAt:now};
+        const room=this.env.MATCH_ROOMS.get(this.env.MATCH_ROOMS.idFromName(id));
+        await room.fetch("https://match/init",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(match)});
         await this.state.storage.put("match:"+player.id,{id,opponent:opponent.username,opponentRating:opponent.rating,color:white.id===player.id?"white":"black",timeControl:player.timeControl});
         await this.state.storage.put("match:"+opponent.id,{id,opponent:player.username,opponentRating:player.rating,color:white.id===opponent.id?"white":"black",timeControl:player.timeControl});
         return json({status:"matched",match:await this.state.storage.get("match:"+player.id)});
@@ -124,5 +143,75 @@ export class MatchmakingQueue {
       const {id}=await request.json(); this.queue=this.queue.filter(p=>p.id!==id); await this.state.storage.put("queue",this.queue); return json({status:"idle"});
     }
     return json({error:"Not found."},404);
+  }
+}
+
+export class MatchRoom {
+  constructor(state,env){this.state=state;this.env=env;this.data=null;this.ready=this.state.blockConcurrencyWhile(async()=>{this.data=await this.state.storage.get("game")||null;});}
+  async fetch(request){
+    await this.ready;
+    const url=new URL(request.url);
+    if(url.pathname==="/init" && request.method==="POST"){
+      if(!this.data){const m=await request.json();const tc=parseControl(m.timeControl);this.data={...m,fen:new Chess().fen(),moves:[],clocks:{white:tc.initial,black:tc.initial},increment:tc.increment,startedAt:null,lastTick:null,status:"matched",result:null,reason:null};await this.state.storage.put("game",this.data);}
+      return json({ok:true});
+    }
+    if(!this.data)return json({error:"Match is not ready."},404);
+    const body=request.method==="POST"?await request.json().catch(()=>({})):{};
+    const side=body.userId===this.data.whiteId?"white":body.userId===this.data.blackId?"black":null;
+    if(!side)return json({error:"You are not a player in this match."},403);
+    if(url.pathname==="/state")return json(await this.snapshot());
+    if(url.pathname==="/move")return this.play(side,body);
+    if(url.pathname==="/resign")return this.finish(side==="white"?"black":"white","resignation");
+    if(url.pathname==="/draw")return this.finish("draw","agreement");
+    return json({error:"Not found."},404);
+  }
+  async snapshot(){
+    const g=this.data;
+    if(g.status==="active" && g.lastTick!==null){const now=Date.now(),elapsed=Math.max(0,now-g.lastTick);g.clocks[g.fen.split(" ")[1]==="w"?"white":"black"]-=elapsed;g.lastTick=now;if(g.clocks[g.fen.split(" ")[1]==="w"?"white":"black"]<=0){const loser=g.fen.split(" ")[1]==="w"?"white":"black";await this.finish(loser==="white"?"black":"white","timeout");}}
+    await this.state.storage.put("game",this.data);
+    return this.publicState();
+  }
+  publicState(){const g=this.data;return {status:g.status,fen:g.fen,moves:g.moves,clocks:g.clocks,turn:g.fen.split(" ")[1]==="w"?"white":"black",whiteId:g.whiteId,blackId:g.blackId,result:g.result,reason:g.reason,startedAt:g.startedAt};}
+  async play(side,body){
+    const g=this.data;
+    if(g.status==="finished")return json({error:"This game is already over.",game:this.publicState()},409);
+    if(g.status==="matched"){g.status="active";g.startedAt=Date.now();g.lastTick=g.startedAt;await this.env.DB.prepare("UPDATE matches SET status='active' WHERE id=?").bind(g.id).run();}
+    const turn=g.fen.split(" ")[1]==="w"?"white":"black";
+    if(turn!==side)return json({error:"It is not your turn.",game:this.publicState()},409);
+    const now=Date.now();if(g.lastTick!==null){g.clocks[side]-=Math.max(0,now-g.lastTick);if(g.clocks[side]<=0){await this.finish(side==="white"?"black":"white","timeout");return json({error:"Your clock ran out.",game:this.publicState()},409);}}
+    const chess=new Chess(g.fen);
+    let move;try{move=chess.move({from:body.from,to:body.to,promotion:body.promotion||"q"});}catch{move=null;}
+    if(!move){g.lastTick=now;await this.state.storage.put("game",g);return json({error:"Illegal move.",game:this.publicState()},400);}
+    g.fen=chess.fen();g.moves.push({san:move.san,from:move.from,to:move.to,promotion:move.promotion||null,color:side});
+    g.clocks[side]+=g.increment;g.lastTick=now;g.status="active";
+    if(chess.isGameOver()){
+      let winner=null,reason="draw";
+      if(chess.isCheckmate()){winner=side;reason="checkmate";}
+      else if(chess.isStalemate())reason="stalemate";
+      else if(chess.isThreefoldRepetition())reason="threefold repetition";
+      else if(chess.isInsufficientMaterial())reason="insufficient material";
+      else if(chess.isDraw())reason="draw";
+      if(winner)await this.finish(winner,reason);else await this.finish("draw",reason);
+    } else await this.state.storage.put("game",g);
+    return json({game:this.publicState()});
+  }
+  async finish(winner,reason){
+    const g=this.data;if(g.status==="finished")return json({game:this.publicState()});
+    g.status="finished";g.result=winner==="draw"?"draw":winner;g.reason=reason;g.lastTick=null;
+    const white=await this.env.DB.prepare("SELECT id,rating FROM users WHERE id=?").bind(g.whiteId).first();
+    const black=await this.env.DB.prepare("SELECT id,rating FROM users WHERE id=?").bind(g.blackId).first();
+    if(white&&black){
+      const score=winner==="draw"?0.5:winner==="white"?1:0;
+      const expected=1/(1+Math.pow(10,(black.rating-white.rating)/400));
+      const delta=Math.round(32*(score-expected));
+      const wd=winner==="draw"?0:winner==="white"?1:-1,bd=-wd;
+      await this.env.DB.batch([
+        this.env.DB.prepare("UPDATE users SET rating=rating+?,wins=wins+?,losses=losses+?,draws=draws+? WHERE id=?").bind(delta,wd===1?1:0,wd===-1?1:0,wd===0?1:0,white.id),
+        this.env.DB.prepare("UPDATE users SET rating=rating-?,wins=wins+?,losses=losses+?,draws=draws+? WHERE id=?").bind(delta,bd===1?1:0,bd===-1?1:0,bd===0?1:0,black.id),
+        this.env.DB.prepare("UPDATE matches SET status='finished',result=?,finished_at=? WHERE id=?").bind(g.result,Date.now(),g.id)
+      ]);
+    }
+    await this.state.storage.put("game",g);
+    return json({game:this.publicState()});
   }
 }
