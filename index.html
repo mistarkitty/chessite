@@ -149,7 +149,7 @@ async function exploreBrilliantVariation(ply,result){
  if(!move||before.game_over())return;
  const best=result.best&&result.best!=="(none)"?result.best:"not recorded";
  const explanation="Chessite marked "+move.san+" as Brilliant because it identified a sound piece sacrifice that stays near the engine's best play, leaves the resulting position playable, and was not played from an already winning position. The branch will start immediately BEFORE this move, so you can compare the original continuation with alternatives.";
- if(!confirm("Explore why "+move.san+" was Brilliant?\\n\\n"+explanation+"\\n\\nEngine's recorded best move: "+best+"\\n\\nCreate a variation from this position?"))return;
+ if(!confirm("Explore why "+move.san+" was Brilliant?\n\n"+explanation+"\n\nEngine's recorded best move: "+best+"\n\nCreate a variation from this position?"))return;
  const id="var-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  if(!reviewGame.variations)reviewGame.variations=[];
  const v={id,name:"Brilliant "+move.san+" · Move "+(ply+1),parentId:null,parentPly:ply,startFen:before.fen(),moves:[],brilliantContext:{ply:ply+1,move:move.san,best,explanation}};
