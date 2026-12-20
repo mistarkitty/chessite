@@ -145,18 +145,33 @@ function renderVariationPicker(){const select=$("variationSelect");if(!select)re
 function createVariation(){if(!reviewGame)return;const parent=activeVariationId?getVariation(activeVariationId):null;const base=parent?variationPosition(parent,variationPly):replayAt(reviewPly);if(base.game_over()){toast("This position is already over.");return}if(!reviewGame.variations)reviewGame.variations=[];const id="var-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);const v={id,name:"Variation "+(reviewGame.variations.length+1),parentId:activeVariationId||null,parentPly:activeVariationId?variationPly:reviewPly,startFen:base.fen(),moves:[]};reviewGame.variations.push(v);activeVariationId=id;variationPly=0;selected=null;variationSelected=null;persistVariations();renderReview();$("variationStatus").textContent="New branch created from "+(parent?"the selected variation position":"move "+reviewPly)+". Play either side's legal moves.";evaluateVariation(); }
 async function exploreBrilliantVariation(ply,result){
  if(!reviewGame||!result||result.grade!=="Brilliant")return;
- const move=reviewMoves[ply],before=replayAt(ply);
- if(!move||before.game_over())return;
+ const sacrifice=reviewMoves[ply],before=replayAt(ply);
+ if(!sacrifice||before.game_over())return;
+ const afterSacrifice=new Chess(before.fen());
+ const playedSacrifice=afterSacrifice.move({from:sacrifice.from,to:sacrifice.to,promotion:sacrifice.promotion||"q"});
+ if(!playedSacrifice)return;
+ const mainReply=reviewMoves[ply+1]||null;
+ const replyText=mainReply?mainReply.san:"No opponent reply is recorded in the game.";
  const best=result.best&&result.best!=="(none)"?result.best:"not recorded";
- const explanation="Chessite marked "+move.san+" as Brilliant because it identified a sound piece sacrifice that stays near the engine's best play, leaves the resulting position playable, and was not played from an already winning position. The branch will start immediately BEFORE this move, so you can compare the original continuation with alternatives.";
- if(!confirm("Explore why "+move.san+" was Brilliant?\n\n"+explanation+"\n\nEngine's recorded best move: "+best+"\n\nCreate a variation from this position?"))return;
+ if(!confirm("Explore the Brilliant sacrifice "+sacrifice.san+"?\\n\\nChessite will create a variation containing the sacrifice and the opponent's actual main-line reply ("+replyText+"). This lets you see what happens when the opponent accepts or otherwise answers the sacrifice, then continue the position and test other responses.\\n\\nCreate this variation?"))return;
  const id="var-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
  if(!reviewGame.variations)reviewGame.variations=[];
- const v={id,name:"Brilliant "+move.san+" · Move "+(ply+1),parentId:null,parentPly:ply,startFen:before.fen(),moves:[],brilliantContext:{ply:ply+1,move:move.san,best,explanation}};
- reviewGame.variations.push(v);activeVariationId=id;variationPly=0;reviewPly=ply;selected=null;variationSelected=null;persistVariations();renderReview();
- $("variationStatus").textContent="Brilliant move "+move.san+": "+explanation+" Main-line move: "+move.san+". Engine's recorded best: "+best+". Play a different continuation, then evaluate the branch to compare.";
+ const v={id,name:"Brilliant "+sacrifice.san+" · Main-line reply",parentId:null,parentPly:ply,moves:[{from:playedSacrifice.from,to:playedSacrifice.to,san:playedSacrifice.san,promotion:playedSacrifice.promotion||null,color:before.turn()}],brilliantContext:{ply:ply+1,move:sacrifice.san,best,mainReply:replyText}};
+ if(mainReply){
+  const replyGame=new Chess(afterSacrifice.fen());
+  const reply=replyGame.move({from:mainReply.from,to:mainReply.to,promotion:mainReply.promotion||"q"});
+  if(reply)v.moves.push({from:reply.from,to:reply.to,san:reply.san,promotion:reply.promotion||null,color:afterSacrifice.turn()});
+ }
+ v.startFen=before.fen();
+ reviewGame.variations.push(v);
+ activeVariationId=id;
+ variationPly=v.moves.length;
+ reviewPly=ply+v.moves.length;
+ selected=null;variationSelected=null;
+ persistVariations();renderReview();
+ $("variationStatus").textContent="Brilliant sacrifice "+sacrifice.san+" followed by the main-line reply "+(v.moves[1]?.san||"not recorded")+". The board is now at the resulting position. Continue the variation to test other replies.";
  await evaluateVariation();
- $("variationStatus").textContent="Exploring Brilliant "+move.san+". "+explanation+" Main line: "+move.san+" · Engine best: "+best+". Play alternatives and use Evaluate branch to compare.";
+ $("variationStatus").textContent="Exploring "+sacrifice.san+" and the opponent's main-line reply "+(v.moves[1]?.san||"not recorded")+". Use Back in the variation to inspect earlier moves, or continue playing to test alternatives.";
 }
 function clickVariationSquare(sq){if(suppressClick){suppressClick=false;return}const v=getVariation(activeVariationId);if(!v)return;const g=variationPosition(v,variationPly);if(g.game_over())return;const p=g.get(sq);if(selected){const m=g.moves({square:selected,verbose:true}).find(x=>x.to===sq);if(m){if(m.flags.includes("p")){variationPromotion(selected,sq);return}playVariationMove(selected,sq);return}}if(p&&p.color===g.turn()){selected=sq;renderReview();return}selected=null;renderReview()}
 function variationPromotion(from,to){const g=variationPosition(getVariation(activeVariationId),variationPly);$("promotionChoices").innerHTML="";["q","r","b","n"].forEach(t=>{const b=document.createElement("button");b.textContent=glyph[g.turn()][t];b.onclick=()=>{$("promotion").classList.add("hidden");playVariationMove(from,to,t)};$("promotionChoices").appendChild(b)});$("promotion").classList.remove("hidden")}
