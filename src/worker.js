@@ -82,6 +82,11 @@ async function api(request, env, url) {
       return stub.fetch("https://queue/leave",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:user.id})});
     }
   }
+  if(path==="/api/matches/current" && method==="GET") {
+    const user=await currentUser(request,env); if(!user) return json({error:"Sign in first."},401);
+    const row=await env.DB.prepare("SELECT m.id,m.time_control AS timeControl,CASE WHEN m.white_id=? THEN 'white' ELSE 'black' END AS color, u.username AS opponent,u.rating AS opponentRating FROM matches m JOIN users u ON u.id=CASE WHEN m.white_id=? THEN m.black_id ELSE m.white_id END WHERE (m.white_id=? OR m.black_id=?) AND m.status IN ('matched','active') ORDER BY m.created_at DESC LIMIT 1").bind(user.id,user.id,user.id,user.id).first();
+    return json({match:row||null});
+  }
   const matchRoute=path.match(/^\/api\/matches\/([a-f0-9-]+)\/(state|move|resign)$/i);
   if(matchRoute) {
     const user=await currentUser(request,env); if(!user) return json({error:"Sign in first."},401);
