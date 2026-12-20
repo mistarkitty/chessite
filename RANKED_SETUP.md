@@ -26,6 +26,6 @@ The Pages Function proxies requests and cookies to the Worker, keeping browser r
 
 ## Current scope
 
-The account, session, leaderboard, and matchmaking foundation is in place. A successful pairing currently creates a match record and reports the opponent, side, and time control. **The live chess room, WebSocket move relay, authoritative clocks, result verification, Elo settlement, reconnect handling, and anti-cheat checks are not implemented yet.** The interface labels that boundary rather than pretending a matched pair can already play.
+The account, session, leaderboard, matchmaking, and authoritative match-room foundation is in place. Match rooms validate every move on the server, maintain server-side clocks, detect checkmate/draw conditions, support resignation and draw agreement, and settle ratings with a K=32 Elo update. The browser polls the room state and submits moves over authenticated same-origin HTTP requests. This is not a WebSocket implementation; it is a polling-based live game. Players can reconnect by reopening the match page while the room remains available. The interface labels that boundary rather than pretending a matched pair can already play.
 
 Before opening ranked play publicly, add request rate limits and account abuse controls. The current username/password setup intentionally has no email recovery flow.
