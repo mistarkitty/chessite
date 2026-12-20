@@ -167,6 +167,7 @@ export class MatchRoom {
   }
   async snapshot(){
     const g=this.data;
+    if(g.status==="matched"){g.status="active";g.startedAt=Date.now();g.lastTick=g.startedAt;await this.env.DB.prepare("UPDATE matches SET status='active' WHERE id=?").bind(g.id).run();}
     if(g.status==="active" && g.lastTick!==null){const now=Date.now(),elapsed=Math.max(0,now-g.lastTick);g.clocks[g.fen.split(" ")[1]==="w"?"white":"black"]-=elapsed;g.lastTick=now;if(g.clocks[g.fen.split(" ")[1]==="w"?"white":"black"]<=0){const loser=g.fen.split(" ")[1]==="w"?"white":"black";await this.finish(loser==="white"?"black":"white","timeout");}}
     await this.state.storage.put("game",this.data);
     return this.publicState();
