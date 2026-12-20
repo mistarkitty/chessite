@@ -98,7 +98,6 @@ async function api(request, env, url) {
     if(action==="state" && method==="GET") return roomRequest(env,matchId,user,"state");
     if(action==="move" && method==="POST") return roomRequest(env,matchId,user,"move",await request.json().catch(()=>({})));
     if(action==="resign" && method==="POST") return roomRequest(env,matchId,user,"resign");
-    if(action==="draw" && method==="POST") return roomRequest(env,matchId,user,"draw");
   }
   if(path==="/api/leaderboard" && method==="GET") {
     const rows=await env.DB.prepare("SELECT username,rating,wins,losses,draws FROM users ORDER BY rating DESC, wins DESC LIMIT 100").all();
