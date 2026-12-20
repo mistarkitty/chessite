@@ -65,6 +65,8 @@ async function api(request, env, url) {
     const user=await currentUser(request,env); if(!user) return json({error:"Sign in first."},401);
     const action=path.split("/").pop();
     if(action==="join" && method==="POST") {
+      const active=await env.DB.prepare("SELECT id FROM matches WHERE (white_id=? OR black_id=?) AND status IN ('matched','active') LIMIT 1").bind(user.id,user.id).first();
+      if(active) return json({error:"Finish your current ranked game first."},409);
       const body=await request.json().catch(()=>({}));
       if(!timeControls.has(body.timeControl)) return json({error:"Choose a supported time control."},400);
       const stub=env.MATCHMAKING.get(env.MATCHMAKING.idFromName(body.timeControl));
