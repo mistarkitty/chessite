@@ -121,6 +121,12 @@ export class MatchmakingQueue {
     await this.ready; const url=new URL(request.url);
     if(url.pathname==="/join"){
       const player=await request.json();
+      const previous=await this.state.storage.get("match:"+player.id);
+      if(previous){
+        const existing=await this.env.DB.prepare("SELECT status FROM matches WHERE id=?").bind(previous.id).first();
+        if(existing && ["matched","active"].includes(existing.status))return json({status:"matched",match:previous});
+        await this.state.storage.delete("match:"+player.id);
+      }
       this.queue=this.queue.filter(p=>p.id!==player.id);
       const opponent=this.queue.filter(p=>p.id!==player.id).sort((a,b)=>Math.abs(a.rating-player.rating)-Math.abs(b.rating-player.rating))[0];
       if(opponent){
@@ -140,8 +146,13 @@ export class MatchmakingQueue {
       return json({status:"queued",position:this.queue.length});
     }
     if(url.pathname==="/status"){
-      const id=url.searchParams.get("id"), match=await this.state.storage.get("match:"+id);
-      if(match)return json({status:"matched",match});
+      const id=url.searchParams.get("id");
+      const match=await this.state.storage.get("match:"+id);
+      if(match){
+        const existing=await this.env.DB.prepare("SELECT status FROM matches WHERE id=?").bind(match.id).first();
+        if(existing && ["matched","active"].includes(existing.status))return json({status:"matched",match});
+        await this.state.storage.delete("match:"+id);
+      }
       const item=this.queue.find(p=>p.id===id);
       return json({status:item?"queued":"idle",position:item?this.queue.indexOf(item)+1:0});
     }
