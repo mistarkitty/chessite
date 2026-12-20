@@ -150,28 +150,56 @@ async function exploreBrilliantVariation(ply,result){
  const afterSacrifice=new Chess(before.fen());
  const playedSacrifice=afterSacrifice.move({from:sacrifice.from,to:sacrifice.to,promotion:sacrifice.promotion||"q"});
  if(!playedSacrifice)return;
- const mainReply=reviewMoves[ply+1]||null;
- const replyText=mainReply?mainReply.san:"No opponent reply is recorded in the game.";
- const best=result.best&&result.best!=="(none)"?result.best:"not recorded";
- if(!confirm("Explore the Brilliant sacrifice "+sacrifice.san+"?\\n\\nChessite will create a variation containing the sacrifice and the opponent's actual main-line reply ("+replyText+"). This lets you see what happens when the opponent accepts or otherwise answers the sacrifice, then continue the position and test other responses.\\n\\nCreate this variation?"))return;
- const id="var-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
- if(!reviewGame.variations)reviewGame.variations=[];
- const v={id,name:"Brilliant "+sacrifice.san+" · Main-line reply",parentId:null,parentPly:ply,moves:[{from:playedSacrifice.from,to:playedSacrifice.to,san:playedSacrifice.san,promotion:playedSacrifice.promotion||null,color:before.turn()}],brilliantContext:{ply:ply+1,move:sacrifice.san,best,mainReply:replyText}};
- if(mainReply){
-  const replyGame=new Chess(afterSacrifice.fen());
-  const reply=replyGame.move({from:mainReply.from,to:mainReply.to,promotion:mainReply.promotion||"q"});
-  if(reply)v.moves.push({from:reply.from,to:reply.to,san:reply.san,promotion:reply.promotion||null,color:afterSacrifice.turn()});
+ if(!confirm("Build an automatic demonstration of "+sacrifice.san+"?\\n\\nChessite will play the sacrifice, search the opponent's strongest replies (including accepting the sacrificed piece when that remains viable), then follow the strongest continuation until the tactical point is demonstrated or the line reaches a natural stopping point. The generated line will be saved as a variation."))return;
+ const status=$("variationStatus");
+ status.textContent="Searching for the point of the sacrifice…";
+ try{
+  await ensurePostGameEngine();
+  const depth=17,search=await postGameSearch(afterSacrifice.fen(),depth,16);
+  const parseInfo=line=>{
+   const d=line.match(/\\bdepth (\\d+)/),mp=line.match(/\\bmultipv (\\d+)/),sc=line.match(/\\bscore (cp|mate) (-?\\d+)/),pv=line.match(/\\bpv ((?:[a-h][1-8][a-h][1-8][qrbn]?\\s*)+)/);
+   if(!d||!mp||!sc||!pv||Number(d[1])!==depth)return null;
+   let score=sc[1]==="cp"?Number(sc[2])/100:(Number(sc[2])>0?100:-100);
+   if(afterSacrifice.turn()==="b")score=-score;
+   return {rank:Number(mp[1]),score,pv:pv[1].trim().split(/\\s+/)};
+  };
+  const lines=(search.infos||[]).map(parseInfo).filter(Boolean).sort((x,y)=>x.rank-y.rank);
+  if(!lines.length)throw new Error("Stockfish did not return a usable principal variation.");
+  const sacrificedPiece=before.get(sacrifice.from);
+  const captureLine=lines.find(line=>{
+   const u=line.pv[0];if(!u)return false;
+   const reply=new Chess(afterSacrifice.fen()),m=reply.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"});
+   return !!(m&&m.to===sacrifice.to&&m.captured&&sacrificedPiece&&m.captured===sacrificedPiece.type&&line.score>=-1);
+  });
+  const chosen=captureLine||lines[0];
+  const moves=[{from:playedSacrifice.from,to:playedSacrifice.to,san:playedSacrifice.san,promotion:playedSacrifice.promotion||null,color:before.turn()}];
+  const demo=new Chess(afterSacrifice.fen());
+  let stopReason="Reached the demonstration line limit.";
+  for(let i=0;i<chosen.pv.length&&i<18;i++){
+   const u=chosen.pv[i],m=demo.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"});
+   if(!m)break;
+   moves.push({from:m.from,to:m.to,san:m.san,promotion:m.promotion||null,color:m.color});
+   if(demo.game_over()){stopReason=demo.in_checkmate()?"The line ends in checkmate.":"The line reaches a terminal draw.";break}
+   if(i>=5){
+    const scoreForSacrificer=chosen.score*(sacrifice.color==="w"?1:-1);
+    if(scoreForSacrificer>=2.5){stopReason="The engine's continuation confirms a decisive advantage for the sacrificer.";break}
+   }
+  }
+  if(moves.length<2)throw new Error("Stockfish did not produce a legal continuation.");
+  const id="var-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+  if(!reviewGame.variations)reviewGame.variations=[];
+  const reply=moves[1];
+  const v={id,name:"Brilliant demo · "+sacrifice.san,parentId:null,parentPly:ply,startFen:before.fen(),moves,brilliantContext:{ply:ply+1,move:sacrifice.san,reply:reply.san,replyWasCapture:!!captureLine,depth,score:chosen.score,stopReason,automatic:true}};
+  reviewGame.variations.push(v);
+  activeVariationId=id;variationPly=moves.length;reviewPly=ply+moves.length;
+  selected=null;variationSelected=null;persistVariations();renderReview();
+  status.textContent="Demonstration complete: "+sacrifice.san+" "+moves.slice(1).map(m=>m.san).join(" ")+" · "+stopReason+" You can step backward through the line or play from any position to test another response.";
+  await evaluateVariation();
+  status.textContent="Automatic demonstration: "+sacrifice.san+" "+moves.slice(1).map(m=>m.san).join(" ")+" · "+stopReason+" The line is saved as a variation. Step backward to inspect it or make moves to explore alternatives.";
+ }catch(error){
+  status.textContent="Could not build the demonstration: "+(error&&error.message||error);
+  toast("Brilliant demonstration failed.");
  }
- v.startFen=before.fen();
- reviewGame.variations.push(v);
- activeVariationId=id;
- variationPly=v.moves.length;
- reviewPly=ply+v.moves.length;
- selected=null;variationSelected=null;
- persistVariations();renderReview();
- $("variationStatus").textContent="Brilliant sacrifice "+sacrifice.san+" followed by the main-line reply "+(v.moves[1]?.san||"not recorded")+". The board is now at the resulting position. Continue the variation to test other replies.";
- await evaluateVariation();
- $("variationStatus").textContent="Exploring "+sacrifice.san+" and the opponent's main-line reply "+(v.moves[1]?.san||"not recorded")+". Use Back in the variation to inspect earlier moves, or continue playing to test alternatives.";
 }
 function clickVariationSquare(sq){if(suppressClick){suppressClick=false;return}const v=getVariation(activeVariationId);if(!v)return;const g=variationPosition(v,variationPly);if(g.game_over())return;const p=g.get(sq);if(selected){const m=g.moves({square:selected,verbose:true}).find(x=>x.to===sq);if(m){if(m.flags.includes("p")){variationPromotion(selected,sq);return}playVariationMove(selected,sq);return}}if(p&&p.color===g.turn()){selected=sq;renderReview();return}selected=null;renderReview()}
 function variationPromotion(from,to){const g=variationPosition(getVariation(activeVariationId),variationPly);$("promotionChoices").innerHTML="";["q","r","b","n"].forEach(t=>{const b=document.createElement("button");b.textContent=glyph[g.turn()][t];b.onclick=()=>{$("promotion").classList.add("hidden");playVariationMove(from,to,t)};$("promotionChoices").appendChild(b)});$("promotion").classList.remove("hidden")}
