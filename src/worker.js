@@ -90,7 +90,7 @@ async function api(request, env, url) {
   }
   if(path==="/api/matches/current" && method==="GET") {
     const user=await currentUser(request,env); if(!user) return json({error:"Sign in first."},401); if(user.is_banned)return json({error:"This account is banned."},403);
-    const row=await env.DB.prepare("SELECT m.id,m.time_control AS timeControl,CASE WHEN m.white_id=? THEN 'white' ELSE 'black' END AS color, u.username AS opponent,u.rating AS opponentRating FROM matches m JOIN users u ON u.id=CASE WHEN m.white_id=? THEN m.black_id ELSE m.white_id END WHERE (m.white_id=? OR m.black_id=?) AND m.white_id!='chessite-randomfish' AND m.black_id!='chessite-randomfish' AND m.status IN ('matched','active') ORDER BY m.created_at DESC LIMIT 1").bind(user.id,user.id,user.id,user.id).first();
+    const row=await env.DB.prepare("SELECT m.id,m.time_control AS timeControl,CASE WHEN m.white_id=? THEN 'white' ELSE 'black' END AS color, u.username AS opponent,CASE WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=1 THEN u.bullet_rating WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=5 THEN u.blitz_rating ELSE u.rapid_rating END AS opponentRating FROM matches m JOIN users u ON u.id=CASE WHEN m.white_id=? THEN m.black_id ELSE m.white_id END WHERE (m.white_id=? OR m.black_id=?) AND m.white_id!='chessite-randomfish' AND m.black_id!='chessite-randomfish' AND m.status IN ('matched','active') ORDER BY m.created_at DESC LIMIT 1").bind(user.id,user.id,user.id,user.id).first();
     return json({match:row||null});
   }
   const matchRoute=path.match(/^\/api\/matches\/([a-f0-9-]+)\/(state|move|resign)$/i);
