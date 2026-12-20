@@ -9,7 +9,10 @@ const randomToken = () => b64(crypto.getRandomValues(new Uint8Array(32)));
 const hash = async value => b64(await crypto.subtle.digest("SHA-256", encoder.encode(value)));
 const passwordHash = async (password, salt) => {
   const key = await crypto.subtle.importKey("raw", encoder.encode(password), "PBKDF2", false, ["deriveBits"]);
-  return b64(await crypto.subtle.deriveBits({name:"PBKDF2",salt:Uint8Array.from(atob(salt.replace(/-/g,"+").replace(/_/g,"/")),c=>c.charCodeAt(0)),iterations:310000,hash:"SHA-256"},key,256));
+  const normalized=salt.replace(/-/g,"+").replace(/_/g,"/");
+  const padded=normalized+"=".repeat((4-normalized.length%4)%4);
+  const saltBytes=Uint8Array.from(atob(padded),c=>c.charCodeAt(0));
+  return b64(await crypto.subtle.deriveBits({name:"PBKDF2",salt:saltBytes,iterations:310000,hash:"SHA-256"},key,256));
 };
 const cookie = request => (request.headers.get("Cookie")||"").split(";").map(x=>x.trim()).find(x=>x.startsWith("chessite_session="))?.slice(17) || null;
 const validUsername = s => typeof s==="string" && /^[A-Za-z0-9_]{3,20}$/.test(s);
