@@ -150,51 +150,65 @@ async function exploreBrilliantVariation(ply,result){
  const afterSacrifice=new Chess(before.fen());
  const playedSacrifice=afterSacrifice.move({from:sacrifice.from,to:sacrifice.to,promotion:sacrifice.promotion||"q"});
  if(!playedSacrifice)return;
- if(!confirm("Build an automatic demonstration of "+sacrifice.san+"?\\n\\nChessite will play the sacrifice, search the opponent's replies, then follow a strong continuation until the tactical point is demonstrated or the line reaches a natural stopping point. The generated line will be saved as a variation."))return;
+ if(!confirm("Build two demonstrations of "+sacrifice.san+"?\\n\\nChessite will generate one line where the opponent accepts the sacrifice and one where they decline it, then show the strongest continuation it can find for each. Both lines will be saved as separate variations."))return;
  const status=$("variationStatus");
- status.textContent="Searching for the point of the sacrifice…";
+ status.textContent="Searching for acceptance and refusal lines…";
  try{
   await ensurePostGameEngine();
-  const depth=17,search=await postGameSearch(afterSacrifice.fen(),depth,16),latest=new Map();
-  for(const line of search.infos||[]){
-   const d=line.match(/\bdepth (\d+)/),mp=line.match(/\bmultipv (\d+)/),sc=line.match(/\bscore (cp|mate) (-?\d+)/),pv=line.match(/\bpv ((?:[a-h][1-8][a-h][1-8][qrbn]?\s*)+)/);
+  const depth=19,search=await postGameSearch(afterSacrifice.fen(),depth,24),latest=new Map();
+  for(const info of search.infos||[]){
+   const d=info.match(/\\bdepth (\\d+)/),mp=info.match(/\\bmultipv (\\d+)/),sc=info.match(/\\bscore (cp|mate) (-?\\d+)/),pv=info.match(/\\bpv ((?:[a-h][1-8][a-h][1-8][qrbn]?\\s*)+)/);
    if(!d||!mp||!sc||!pv)continue;
    const rank=Number(mp[1]),level=Number(d[1]),prior=latest.get(rank);
    if(prior&&prior.depth>level)continue;
    let score=sc[1]==="cp"?Number(sc[2])/100:(Number(sc[2])>0?100:-100);
    if(afterSacrifice.turn()==="b")score=-score;
-   latest.set(rank,{rank,depth:level,score,pv:pv[1].trim().split(/\s+/)});
+   latest.set(rank,{rank,depth:level,score,pv:pv[1].trim().split(/\\s+/)});
   }
   const lines=[...latest.values()].sort((x,y)=>x.rank-y.rank);
   if(!lines.length)throw new Error("Stockfish returned no usable principal variations.");
-  const sacrificedPiece=before.get(sacrifice.from),sacrificeSign=sacrifice.color==="w"?1:-1;
-  const captureLine=lines.find(line=>{
-   const u=line.pv[0];if(!u)return false;
+  const sacrificedPiece=before.get(sacrifice.from),sacrificeSign=before.turn()==="w"?1:-1;
+  const classifyReply=line=>{
+   const u=line.pv[0];if(!u)return null;
    const reply=new Chess(afterSacrifice.fen()),m=reply.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"});
-   return !!(m&&m.to===sacrifice.to&&m.captured&&sacrificedPiece&&m.captured===sacrificedPiece.type&&line.score*sacrificeSign>=-1);
-  });
-  const chosen=captureLine||lines[0];
-  const moves=[{from:playedSacrifice.from,to:playedSacrifice.to,san:playedSacrifice.san,promotion:playedSacrifice.promotion||null,color:before.turn()}];
-  const demo=new Chess(afterSacrifice.fen());
-  let stopReason="Reached the demonstration line limit.";
-  for(let i=0;i<chosen.pv.length&&i<24;i++){
-   const u=chosen.pv[i],m=demo.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"});
-   if(!m)break;
-   moves.push({from:m.from,to:m.to,san:m.san,promotion:m.promotion||null,color:m.color});
-   if(demo.game_over()){stopReason=demo.in_checkmate()?"The line ends in checkmate.":"The line reaches a terminal draw.";break}
-   if(i>=7&&chosen.score*sacrificeSign>=2.5){stopReason="The engine's continuation confirms a decisive advantage for the sacrificer.";break}
-  }
-  if(moves.length<2)throw new Error("Stockfish did not produce a legal continuation.");
-  const id="var-"+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+   if(!m)return null;
+   const accepts=!!(m.to===sacrifice.to&&m.captured&&sacrificedPiece&&m.captured===sacrificedPiece.type);
+   return {line,accepts};
+  };
+  const candidates=lines.map(classifyReply).filter(Boolean);
+  const accepted=candidates.filter(x=>x.accepts).sort((x,y)=>(y.line.score*sacrificeSign)-(x.line.score*sacrificeSign))[0];
+  const declined=candidates.filter(x=>!x.accepts).sort((x,y)=>(y.line.score*sacrificeSign)-(x.line.score*sacrificeSign))[0];
+  if(!accepted&&!declined)throw new Error("Stockfish did not return legal reply lines.");
   if(!reviewGame.variations)reviewGame.variations=[];
-  const reply=moves[1],v={id,name:"Brilliant demo · "+sacrifice.san,parentId:null,parentPly:ply,startFen:before.fen(),moves,brilliantContext:{ply:ply+1,move:sacrifice.san,reply:reply.san,replyWasCapture:!!captureLine,depth:chosen.depth,score:chosen.score,stopReason,automatic:true}};
-  reviewGame.variations.push(v);activeVariationId=id;variationPly=moves.length;reviewPly=ply+moves.length;
+  const created=[];
+  const build=(entry,label)=>{
+   if(!entry)return;
+   const chosen=entry.line,demo=new Chess(afterSacrifice.fen());
+   const moves=[{from:playedSacrifice.from,to:playedSacrifice.to,san:playedSacrifice.san,promotion:playedSacrifice.promotion||null,color:before.turn()}];
+   let stopReason="Reached the demonstration line limit.";
+   for(let i=0;i<chosen.pv.length&&i<30;i++){
+    const u=chosen.pv[i],m=demo.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"});
+    if(!m)break;
+    moves.push({from:m.from,to:m.to,san:m.san,promotion:m.promotion||null,color:m.color});
+    if(demo.game_over()){stopReason=demo.in_checkmate()?"The line ends in checkmate.":"The line reaches a terminal draw.";break}
+    if(i>=9&&chosen.score*sacrificeSign>=3){stopReason="The engine's continuation confirms a substantial advantage for the sacrificer.";break}
+   }
+   if(moves.length<2)return;
+   const id="var-"+Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+   const v={id,name:"Brilliant · "+label+" · "+sacrifice.san,parentId:null,parentPly:ply,startFen:before.fen(),moves,brilliantContext:{ply:ply+1,move:sacrifice.san,reply:moves[1].san,replyWasCapture:entry.accepts,branch:label,depth:chosen.depth,score:chosen.score,stopReason,automatic:true}};
+   reviewGame.variations.push(v);created.push(v);
+  };
+  build(accepted,"Opponent takes");
+  build(declined,"Opponent declines");
+  if(!created.length)throw new Error("Stockfish did not provide usable continuations for either branch.");
+  activeVariationId=created[0].id;variationPly=created[0].moves.length;reviewPly=ply+created[0].moves.length;
   selected=null;variationSelected=null;persistVariations();renderReview();
-  status.textContent="Demonstration: "+sacrifice.san+" "+moves.slice(1).map(m=>m.san).join(" ")+" · "+stopReason;
-  await evaluateVariation();
-  status.textContent="Automatic demonstration: "+sacrifice.san+" "+moves.slice(1).map(m=>m.san).join(" ")+" · "+stopReason+" The line is saved as a variation. Step backward to inspect it or play alternatives.";
+  const summary=created.map(v=>v.name+": "+v.moves.slice(1).map(m=>m.san).join(" ")).join(" | ");
+  status.textContent="Generated "+created.length+" branch(es): "+summary;
+  try{await evaluateVariation()}catch(e){status.textContent+=" · Branch evaluation unavailable: "+e.message}
+  status.textContent="Generated "+created.length+" separate demonstrations. "+summary+" · Select each saved variation to compare the opponent taking versus declining the sacrifice.";
  }catch(error){
-  status.textContent="Could not build the demonstration: "+(error&&error.message||error);
+  status.textContent="Could not build the demonstrations: "+(error&&error.message||error);
   toast("Brilliant demonstration failed.");
  }
 }
