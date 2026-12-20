@@ -102,7 +102,7 @@ async function api(request, env, url) {
     if(action==="resign" && method==="POST") return roomRequest(env,matchId,user,"resign");
   }
   if(path==="/api/leaderboard" && method==="GET") {
-    const rows=await env.DB.prepare("SELECT username,rating,wins,losses,draws FROM users WHERE id!='chessite-randomfish' ORDER BY rating DESC, wins DESC LIMIT 100").all();
+    const rows=await env.DB.prepare("SELECT username,rating,wins,losses,draws FROM users WHERE id NOT IN ('chessite-randomfish','chessite-blunderfish') AND lower(username)!='blunderfish' ORDER BY rating DESC, wins DESC LIMIT 100").all();
     return json({players:rows.results||[]});
   }
   return json({error:"Not found."},404);
