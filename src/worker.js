@@ -82,7 +82,7 @@ async function api(request, env, url) {
       return stub.fetch("https://queue/leave",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:user.id})});
     }
   }
-  const matchRoute=path.match(/^\/api\/matches\/([a-f0-9-]+)\/(state|move|resign|draw)$/i);
+  const matchRoute=path.match(/^\/api\/matches\/([a-f0-9-]+)\/(state|move|resign)$/i);
   if(matchRoute) {
     const user=await currentUser(request,env); if(!user) return json({error:"Sign in first."},401);
     const [,matchId,action]=matchRoute;
@@ -162,7 +162,6 @@ export class MatchRoom {
     if(url.pathname==="/state")return json(await this.snapshot());
     if(url.pathname==="/move")return this.play(side,body);
     if(url.pathname==="/resign")return this.finish(side==="white"?"black":"white","resignation");
-    if(url.pathname==="/draw")return this.finish("draw","agreement");
     return json({error:"Not found."},404);
   }
   async snapshot(){
