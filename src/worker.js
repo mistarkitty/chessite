@@ -21,8 +21,8 @@ const timeControls = new Set(["1+0","1+1","3+0","3+2","5+0","5+3","10+0","10+5",
 const parseControl = tc => { const [minutes,increment]=tc.split("+").map(Number); return {initial:minutes*60*1000,increment:increment*1000}; };
 
 async function ensureBot(env, name) {
-  const username=name==="randomfish"?"Randomfish":"Blunderfish";
-  const id="chessite-"+name;
+  const username="Randomfish";
+  const id="chessite-randomfish";
   await env.DB.prepare("INSERT OR IGNORE INTO users(id,username,password_salt,password_hash,rating,created_at) VALUES(?,?,?,?,?,?)")
     .bind(id,username,"bot-account-no-login","bot-account-no-login",1,0).run();
   return await env.DB.prepare("SELECT id,username,rating FROM users WHERE id=?").bind(id).first();
@@ -76,7 +76,8 @@ async function api(request, env, url) {
       if(active) return json({error:"Finish your current ranked game first."},409);
       const body=await request.json().catch(()=>({}));
       if(!timeControls.has(body.timeControl)) return json({error:"Choose a supported time control."},400);
-      const botType=body.opponent==="randomfish"?"randomfish":"blunderfish";
+      if(body.opponent!=="randomfish") return json({error:"Choose Randomfish."},400);
+      const botType="randomfish";
       const bot=await ensureBot(env,botType);
       const id=crypto.randomUUID(),now=Date.now();
       await env.DB.prepare("INSERT INTO matches(id,white_id,black_id,time_control,status,created_at) VALUES(?,?,?,?,?,?)")
