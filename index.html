@@ -150,20 +150,20 @@ async function exploreBrilliantVariation(ply,result){
  const afterSacrifice=new Chess(before.fen());
  const playedSacrifice=afterSacrifice.move({from:sacrifice.from,to:sacrifice.to,promotion:sacrifice.promotion||"q"});
  if(!playedSacrifice)return;
- if(!confirm("Build two demonstrations of "+sacrifice.san+"?\\n\\nChessite will generate one line where the opponent accepts the sacrifice and one where they decline it, then show the strongest continuation it can find for each. Both lines will be saved as separate variations."))return;
+ if(!confirm("Build two demonstrations of "+sacrifice.san+"?\n\nChessite will generate one line where the opponent accepts the sacrifice and one where they decline it, then show the strongest continuation it can find for each. Both lines will be saved as separate variations."))return;
  const status=$("variationStatus");
  status.textContent="Searching for acceptance and refusal lines…";
  try{
   await ensurePostGameEngine();
   const depth=19,search=await postGameSearch(afterSacrifice.fen(),depth,24),latest=new Map();
   for(const info of search.infos||[]){
-   const d=info.match(/\\bdepth (\\d+)/),mp=info.match(/\\bmultipv (\\d+)/),sc=info.match(/\\bscore (cp|mate) (-?\\d+)/),pv=info.match(/\\bpv ((?:[a-h][1-8][a-h][1-8][qrbn]?\\s*)+)/);
+   const d=info.match(/\bdepth (\d+)/),mp=info.match(/\bmultipv (\d+)/),sc=info.match(/\bscore (cp|mate) (-?\d+)/),pv=info.match(/\bpv ((?:[a-h][1-8][a-h][1-8][qrbn]?\s*)+)/);
    if(!d||!mp||!sc||!pv)continue;
    const rank=Number(mp[1]),level=Number(d[1]),prior=latest.get(rank);
    if(prior&&prior.depth>level)continue;
    let score=sc[1]==="cp"?Number(sc[2])/100:(Number(sc[2])>0?100:-100);
    if(afterSacrifice.turn()==="b")score=-score;
-   latest.set(rank,{rank,depth:level,score,pv:pv[1].trim().split(/\\s+/)});
+   latest.set(rank,{rank,depth:level,score,pv:pv[1].trim().split(/\s+/)});
   }
   const lines=[...latest.values()].sort((x,y)=>x.rank-y.rank);
   if(!lines.length)throw new Error("Stockfish returned no usable principal variations.");
