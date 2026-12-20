@@ -11,6 +11,14 @@ database_id = "REPLACE_WITH_D1_DATABASE_ID"
 name = "MATCHMAKING"
 class_name = "MatchmakingQueue"
 
+[[durable_objects.bindings]]
+name = "MATCH_ROOMS"
+class_name = "MatchRoom"
+
 [[migrations]]
 tag = "v1"
 new_sqlite_classes = ["MatchmakingQueue"]
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["MatchRoom"]
