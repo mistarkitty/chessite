@@ -20,10 +20,11 @@ const validPassword = s => typeof s==="string" && s.length>=10 && s.length<=128;
 const timeControls = new Set(["1+0","1+1","3+0","3+2","5+0","5+3","10+0","10+5","15+10"]);
 const parseControl = tc => { const [minutes,increment]=tc.split("+").map(Number); return {initial:minutes*60*1000,increment:increment*1000}; };
 
-async function ensureBlunderfish(env) {
-  const id="chessite-blunderfish";
+async function ensureBot(env, name) {
+  const username=name==="randomfish"?"Randomfish":"Blunderfish";
+  const id="chessite-"+name;
   await env.DB.prepare("INSERT OR IGNORE INTO users(id,username,password_salt,password_hash,rating,created_at) VALUES(?,?,?,?,?,?)")
-    .bind(id,"Blunderfish","bot-account-no-login","bot-account-no-login",1,0).run();
+    .bind(id,username,"bot-account-no-login","bot-account-no-login",1,0).run();
   return await env.DB.prepare("SELECT id,username,rating FROM users WHERE id=?").bind(id).first();
 }
 async function currentUser(request, env) {
@@ -75,11 +76,12 @@ async function api(request, env, url) {
       if(active) return json({error:"Finish your current ranked game first."},409);
       const body=await request.json().catch(()=>({}));
       if(!timeControls.has(body.timeControl)) return json({error:"Choose a supported time control."},400);
-      const bot=await ensureBlunderfish(env);
+      const botType=body.opponent==="randomfish"?"randomfish":"blunderfish";
+      const bot=await ensureBot(env,botType);
       const id=crypto.randomUUID(),now=Date.now();
       await env.DB.prepare("INSERT INTO matches(id,white_id,black_id,time_control,status,created_at) VALUES(?,?,?,?,?,?)")
         .bind(id,user.id,bot.id,body.timeControl,"matched",now).run();
-      const match={id,whiteId:user.id,blackId:bot.id,timeControl:body.timeControl,createdAt:now,botId:bot.id};
+      const match={id,whiteId:user.id,blackId:bot.id,timeControl:body.timeControl,createdAt:now,botId:bot.id,botType};
       const room=env.MATCH_ROOMS.get(env.MATCH_ROOMS.idFromName(id));
       await room.fetch("https://match/init",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(match)});
       return json({status:"matched",match:{id,opponent:bot.username,opponentRating:bot.rating,color:"white",timeControl:body.timeControl}});
@@ -222,7 +224,10 @@ export class MatchRoom {
       const now=Date.now(),turn=g.fen.split(" ")[1]==="w"?"white":"black";
       g.clocks[turn]-=Math.max(0,now-g.lastTick);g.lastTick=now;
       if(g.clocks[turn]<=0)await this.finish(turn==="white"?"black":"white","timeout");
-      else if(g.botId && (turn==="white"?g.whiteId:g.blackId)===g.botId)await this.playBlunderfish();
+      else if(g.botId && (turn==="white"?g.whiteId:g.blackId)===g.botId){
+        if(g.botType==="randomfish")await this.playRandomfish();
+        else await this.playBlunderfish();
+      }
     }
     await this.state.storage.put("game",this.data);
     return this.publicState();
@@ -241,6 +246,32 @@ export class MatchRoom {
     }).sort((a,b)=>a.score-b.score);
     const pool=scored.slice(0,Math.min(4,scored.length));
     const picked=pool[Math.floor(Math.random()*pool.length)].move;
+    const played=chess.move({from:picked.from,to:picked.to,promotion:picked.promotion||"q"});
+    g.fen=chess.fen();g.moves.push({san:played.san,from:played.from,to:played.to,promotion:played.promotion||null,color:botColor});
+    g.clocks[botColor]+=g.increment;g.lastTick=Date.now();
+    if(chess.isGameOver()){
+      let winner=null,reason="draw";
+      if(chess.isCheckmate()){winner=botColor;reason="checkmate";}
+      else if(chess.isStalemate())reason="stalemate";
+      else if(chess.isThreefoldRepetition())reason="threefold repetition";
+      else if(chess.isInsufficientMaterial())reason="insufficient material";
+      else if(chess.isDraw())reason="draw";
+      await this.finish(winner||"draw",reason);
+    }
+  }
+  async playRandomfish(){
+    const g=this.data;if(g.status!=="active")return;
+    const chess=new Chess(g.fen),turn=chess.turn(),botColor=turn==="w"?"white":"black";
+    if((turn==="w"?g.whiteId:g.blackId)!==g.botId)return;
+    const legal=chess.moves({verbose:true});if(!legal.length)return;
+    const byPiece=new Map();
+    for(const move of legal){
+      if(!byPiece.has(move.from))byPiece.set(move.from,[]);
+      byPiece.get(move.from).push(move);
+    }
+    const pieces=[...byPiece.values()];
+    const pieceMoves=pieces[Math.floor(Math.random()*pieces.length)];
+    const picked=pieceMoves[Math.floor(Math.random()*pieceMoves.length)];
     const played=chess.move({from:picked.from,to:picked.to,promotion:picked.promotion||"q"});
     g.fen=chess.fen();g.moves.push({san:played.san,from:played.from,to:played.to,promotion:played.promotion||null,color:botColor});
     g.clocks[botColor]+=g.increment;g.lastTick=Date.now();
