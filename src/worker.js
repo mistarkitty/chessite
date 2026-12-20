@@ -4,7 +4,7 @@ const encoder = new TextEncoder();
 const json = (data, status = 200, headers = {}) => new Response(JSON.stringify(data), {
   status, headers: { "content-type": "application/json; charset=utf-8", "cache-control": "no-store", ...headers }
 });
-const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\\+/g,"-").replace(/\\//g,"_").replace(/=+$/,"");
+const b64 = bytes => btoa(String.fromCharCode(...new Uint8Array(bytes))).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
 const randomToken = () => b64(crypto.getRandomValues(new Uint8Array(32)));
 const hash = async value => b64(await crypto.subtle.digest("SHA-256", encoder.encode(value)));
 const passwordHash = async (password, salt) => {
