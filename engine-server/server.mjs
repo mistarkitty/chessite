@@ -31,7 +31,7 @@ class UciEngine {
   onLine(line){
     if(line==="uciok"){this.send("setoption name Threads value "+THREADS);this.send("setoption name Hash value "+HASH);this.send("isready");return}
     if(line==="readyok"){this.startupResolve?.();this.current?.readyResolve?.();return}
-    if(this.current&&line.startsWith("info ")){this.current.info=line;this.current.infos.push(line);return}
+    if(this.current&&line.startsWith("info ")){if(!/\\bmultipv\\s+\\d+/.test(line)||/\\bmultipv\\s+1\\b/.test(line))this.current.info=line;this.current.infos.push(line);return}
     if(this.current&&line.startsWith("bestmove ")){const job=this.current;this.current=null;job.resolve({best:line.split(/\s+/)[1],info:job.info,infos:job.infos});}
   }
   analyze({fen,depth,multi}){
@@ -39,7 +39,7 @@ class UciEngine {
       await this.startup;
       return await new Promise((resolve,reject)=>{
         const job={info:"",infos:[],timedOut:false,resolve:value=>{clearTimeout(job.timer);if(job.timedOut)reject(new Error("Analysis timed out"));else resolve(value)},reject:error=>{clearTimeout(job.timer);reject(error)}};
-        job.timer=setTimeout(()=>{if(this.current===job){job.timedOut=true;this.send("stop")}},120000);
+        job.timer=setTimeout(()=>{if(this.current===job){job.timedOut=true;this.send("stop")}},80000);
         this.current=job;
         this.send("setoption name MultiPV value "+multi);
         this.send("position fen "+fen);
