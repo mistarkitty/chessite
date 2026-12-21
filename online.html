@@ -10,6 +10,7 @@
 /* Lichess-inspired green interface */
 :root{--bg:#171916;--panel:#20241f;--panel2:#292f27;--line:#394136;--text:#e8ebdf;--muted:#a0a89a;--accent:#91b64b;--red:#d97979}
 body{background:#171916;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.back-link{color:var(--muted);text-decoration:none;font-size:14px}.back-link:hover{color:var(--text)}
 .top{height:54px;background:#20241f;border-bottom:1px solid #343b30;padding:0 clamp(16px,3vw,42px)}
 .brand{letter-spacing:.08em;font-size:17px}
 main{max-width:1240px;padding:30px 22px}
@@ -43,7 +44,7 @@ a{color:#a3c765}
 </style>
 </head>
 <body>
-<header class="top"><div class="brand">CHESS<span>ITE</span></div><nav style="display:flex;gap:18px"><a href="/profile.html">Profile Settings</a><a href="/">← Main site</a></nav></header>
+<header class="top"><div class="brand">CHESS<span>ITE</span></div><nav style="display:flex;gap:18px"><a href="/profile.html">Profile Settings</a><a class="back-link" href="/">← Back</a></nav></header>
 <main>
 <div id="lobby">
 <h1>Online Ranked</h1>
