@@ -438,7 +438,7 @@ export class MatchRoom {
     if(g.status==="active" && g.lastTick!==null){
       const now=Date.now(),turn=g.fen.split(" ")[1]==="w"?"white":"black";
       g.clocks[turn]-=Math.max(0,now-g.lastTick);g.lastTick=now;
-      if(g.clocks[turn]<=0)await this.finish(turn==="white"?"black":"white","timeout");
+      if(g.clocks[turn]<=0)await this.finish(turn==="white"?"black":"white","flagged");
     }
     await this.state.storage.put("game",this.data);
     return this.publicState();
@@ -452,7 +452,7 @@ export class MatchRoom {
       const turn=g.fen.split(" ")[1]==="w"?"white":"black";
       g.clocks[turn]-=Math.max(0,now-g.lastTick);
       g.lastTick=now;
-      if(g.clocks[turn]<=0)return this.finish(turn==="white"?"black":"white","timeout");
+      if(turn===side&&g.clocks[turn]<=0)return this.finish(turn==="white"?"black":"white","flagged");
     }
     return this.finish(side==="white"?"black":"white","resignation");
   }
@@ -462,7 +462,7 @@ export class MatchRoom {
     if(g.status==="matched"){g.status="active";g.startedAt=Date.now();g.lastTick=g.startedAt;await this.env.DB.prepare("UPDATE matches SET status='active' WHERE id=?").bind(g.id).run();}
     const turn=g.fen.split(" ")[1]==="w"?"white":"black";
     if(turn!==side)return json({error:"It is not your turn.",game:this.publicState()},409);
-    const now=Date.now();if(g.lastTick!==null){g.clocks[side]-=Math.max(0,now-g.lastTick);if(g.clocks[side]<=0){await this.finish(side==="white"?"black":"white","timeout");return json({error:"Your clock ran out.",game:this.publicState()},409);}}
+    const now=Date.now();if(g.lastTick!==null){g.clocks[side]-=Math.max(0,now-g.lastTick);if(g.clocks[side]<=0){await this.finish(side==="white"?"black":"white","flagged");return json({error:"Your clock ran out.",game:this.publicState()},409);}}
     const chess=new Chess(g.fen);
     let move;try{move=chess.move({from:body.from,to:body.to,promotion:body.promotion||"q"});}catch{move=null;}
     if(!move){g.lastTick=now;await this.state.storage.put("game",g);return json({error:"Illegal move.",game:this.publicState()},400);}
