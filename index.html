@@ -685,11 +685,11 @@ async function chooseBlunderfishMove(){
   for(const m of pool){
    const after=new Chess(game.fen());
    after.move({from:m.from,to:m.to,promotion:m.promotion||"q"});
-   if(after.is_stalemate()||after.in_threefold_repetition()){drawMoves.push(m);continue}
+   if(after.in_stalemate()||after.in_threefold_repetition()){drawMoves.push(m);continue}
    for(const reply of after.moves({verbose:true})){
     const next=new Chess(after.fen());
     next.move({from:reply.from,to:reply.to,promotion:reply.promotion||"q"});
-    if(next.is_stalemate()||next.in_threefold_repetition()){
+    if(next.in_stalemate()||next.in_threefold_repetition()){
      drawMoves.push(m);break;
     }
    }
