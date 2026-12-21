@@ -38,8 +38,9 @@ class UciEngine {
     const task=this.queue.then(async()=>{
       await this.startup;
       return await new Promise((resolve,reject)=>{
-        const timer=setTimeout(()=>{if(this.current?.reject===reject){this.current=null;this.send("stop");reject(new Error("Analysis timed out"))}},120000);
-        this.current={info:"",infos:[],resolve:value=>{clearTimeout(timer);resolve(value)},reject:error=>{clearTimeout(timer);reject(error)}};
+        const job={info:"",infos:[],timedOut:false,resolve:value=>{clearTimeout(job.timer);if(job.timedOut)reject(new Error("Analysis timed out"));else resolve(value)},reject:error=>{clearTimeout(job.timer);reject(error)}};
+        job.timer=setTimeout(()=>{if(this.current===job){job.timedOut=true;this.send("stop")}},120000);
+        this.current=job;
         this.send("setoption name MultiPV value "+multi);
         this.send("position fen "+fen);
         this.send("go depth "+depth);
