@@ -336,19 +336,19 @@ function playSound(name){const file=soundFiles[name];if(!file)return;let audio=s
 function playMoveSound(move){if(game.in_checkmate())playSound("checkmate");else if(game.in_draw())playSound("draw");else if(game.in_check())playSound("check");else if(move&&move.captured)playSound("capture");else playSound("move");}
 function getSaved(){try{return JSON.parse(localStorage.getItem("chessite-games")||"[]")}catch(e){return []}}function renderHomeRecent(){const box=$("homeRecentList");if(!box)return;const games=getSaved().slice(0,5);box.innerHTML="";if(!games.length){const empty=document.createElement("div");empty.className="home-recent-empty";empty.textContent="No games saved on this device.";box.appendChild(empty);return}games.forEach(g=>{const item=document.createElement("button");item.type="button";item.className="home-recent-game";const info=document.createElement("span");info.className="home-recent-info";const title=document.createElement("strong");title.textContent=g.name||((g.white||"White")+" vs "+(g.black||"Black"));const meta=document.createElement("small");meta.textContent=(g.white||"White")+" vs "+(g.black||"Black")+" · "+new Date(g.date).toLocaleDateString()+" · "+(g.moves?.length||0)+" plies";info.append(title,meta);const result=document.createElement("b");result.textContent=g.result==="1-0"?"1-0":g.result==="0-1"?"0-1":g.result==="1/2-1/2"?"½":"…";item.append(info,result);item.onclick=()=>openReview(g.id);box.appendChild(item)})}function makeOwnerToken(){const bytes=crypto.getRandomValues(new Uint8Array(32));return Array.from(bytes,b=>b.toString(16).padStart(2,"0")).join("")}
 function parsePgnClockAnnotations(raw,moveCount){
- const clocks=Array(moveCount).fill(null),text=String(raw||"").replace(/^\\s*\\[[^\\n]*\\]\\s*$/gm,"");
+ const clocks=Array(moveCount).fill(null),text=String(raw||"").replace(/^\s*\[[^\n]*\]\s*$/gm,"");
  let i=0,ply=-1,variation=0;
  while(i<text.length){
   const ch=text[i];
-  if(ch==="{"){const end=text.indexOf("}",i+1);if(end<0)break;if(!variation&&ply>=0){const body=text.slice(i+1,end),match=body.match(/\\[%clk\\s+([0-9]+:[0-5]?[0-9]:[0-5]?[0-9](?:\\.[0-9]+)?)\\]/i);if(match)clocks[ply]=match[1]}i=end+1;continue}
-  if(ch===";"){const end=text.indexOf("\\n",i);i=end<0?text.length:end+1;continue}
+  if(ch==="{"){const end=text.indexOf("}",i+1);if(end<0)break;if(!variation&&ply>=0){const body=text.slice(i+1,end),match=body.match(/\[%clk\s+([0-9]+:[0-5]?[0-9]:[0-5]?[0-9](?:\.[0-9]+)?)\]/i);if(match)clocks[ply]=match[1]}i=end+1;continue}
+  if(ch===";"){const end=text.indexOf("\n",i);i=end<0?text.length:end+1;continue}
   if(ch==="("){variation++;i++;continue}if(ch===")"){variation=Math.max(0,variation-1);i++;continue}
-  if(/\\s/.test(ch)){i++;continue}
-  let end=i;while(end<text.length&&!/\\s|\\{|\\}|\\(|\\)|;/.test(text[end]))end++;
+  if(/\s/.test(ch)){i++;continue}
+  let end=i;while(end<text.length&&!/\s|\{|\}|\(|\)|;/.test(text[end]))end++;
   const token=text.slice(i,end);i=end;if(variation||!token)continue;
-  const san=token.replace(/^\\d+\\.(?:\\.\\.)?/,"");
-  if(!san||/^\\$\\d+$/.test(san)||/^(?:1-0|0-1|1\\/2-1\\/2|\\*)$/.test(san)||/^\\d+\\.{1,3}$/.test(token))continue;
-  if(/^(?:e\\.p\\.|!?|\\?+|!+)$/.test(san))continue;
+  const san=token.replace(/^\d+\.(?:\.\.)?/,"");
+  if(!san||/^\$\d+$/.test(san)||/^(?:1-0|0-1|1\/2-1\/2|\*)$/.test(san)||/^\d+\.{1,3}$/.test(token))continue;
+  if(/^(?:e\.p\.|!?|\?+|!+)$/.test(san))continue;
   if(ply+1<moveCount)ply++;
  }
  return clocks;
@@ -361,9 +361,9 @@ function buildReviewPgn(g){
  if(g.timeControl)headers.push(["TimeControl",String(g.timeControl)]);
  if(g.startFen&&g.startFen!==(new Chess()).fen()){headers.push(["SetUp","1"],["FEN",g.startFen])}
  const game=new Chess(g.startFen||undefined),parts=[];
- (g.moves||[]).forEach(m=>{const before=game.turn(),played=game.move({from:m.from,to:m.to,promotion:m.promotion||"q"});if(!played)return;if(before==="w")parts.push(game.history().length%2===1?Math.ceil(game.history().length/2)+".":"");parts.push(played.san);if(m.clock!=null)parts.push("{[%clk "+m.clock+"]}")});
- const movetext=parts.filter(Boolean).join(" ")+" "+(g.result||"*");
- return headers.map(([k,v])=>"["+k+' "'+String(v).replace(/\\/g,"\\\\").replace(/"/g,'\\"')+'"]').join("\\n")+"\\n\\n"+movetext.trim();
+ (g.moves||[]).forEach(m=>{const before=game.turn(),played=game.move({from:m.from,to:m.to,promotion:m.promotion||"q"});if(!played)return;if(before==="w")parts.push(Math.ceil(game.history().length/2)+".");else if(game.history().length===1)parts.push(Math.ceil(game.history().length/2)+"...");parts.push(played.san);if(m.clock!=null)parts.push("{[%clk "+m.clock+"]}")});
+ const movetext=parts.join(" ")+" "+(g.result||"*");
+ return headers.map(([k,v])=>"["+k+' "'+String(v).replace(/\\/g,"\\\\").replace(/"/g,'\\"')+'"]').join("\n")+"\n\n"+movetext.trim();
 }
 function publicGamePayload(g){return {name:g.name||"Untitled game",date:g.date||new Date().toISOString(),white:g.white||"White",black:g.black||"Black",whiteElo:g.whiteElo??null,blackElo:g.blackElo??null,whiteTitle:g.whiteTitle||"",blackTitle:g.blackTitle||"",result:g.result||"*",timeControl:g.timeControl||null,startFen:g.startFen||new Chess().fen(),moves:g.moves||[],analysis:g.analysis||null,variations:g.variations||[]}}
 async function syncPublishedGame(g){if(!g||!g.publicId||!g.ownerToken)return;const response=await fetch("/api/public-games/"+encodeURIComponent(g.publicId),{method:"PUT",headers:{"content-type":"application/json","x-game-owner-token":g.ownerToken},body:JSON.stringify({game:publicGamePayload(g)})});const data=await response.json().catch(()=>({error:"Invalid server response."}));if(!response.ok)throw new Error(data.error||"Could not update public game.");if(reviewGame&&reviewGame.id===g.id)$("publishStatus").textContent="Published · "+location.origin+"/game.html?id="+g.publicId}
