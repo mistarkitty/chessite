@@ -71,6 +71,18 @@ a,.back{color:var(--accent)}
 :root{--bg:#18191b;--panel:#222427;--panel2:#292b2f;--line:#383a3f;--text:#ededed;--muted:#a3a5aa;--accent:#8ab4f8}
 .back,.back-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--panel2)!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:3px!important;padding:8px 12px!important;font:600 13px Arial,Helvetica,sans-serif!important;text-decoration:none!important;line-height:1.25;cursor:pointer}
 .back:hover,.back-link:hover{background:#33363b!important;border-color:var(--accent)!important;color:var(--accent)!important}
+
+/* Final blue palette overrides */
+:root{--bg:#18191b;--panel:#222427;--panel2:#292b2f;--line:#383a3f;--text:#ededed;--muted:#a3a5aa;--accent:#8ab4f8;--light:#e3e7ef;--dark:#7185a5}
+body{background:var(--bg)!important;color:var(--text)!important}
+.menu-card .symbol,.mode-icon,.eyebrow{color:var(--accent)!important}
+.menu-card:hover,.mode-option:hover,.saved-item:hover{border-color:var(--accent)!important}
+.btn,.btn.primary{background:var(--accent)!important;border-color:var(--accent)!important;color:#17191d!important}
+.btn:hover{background:#a6c6fa!important}
+a,.back,.back-link{color:var(--accent)}
+.back:hover,.back-link:hover{border-color:var(--accent)!important;color:var(--accent)!important}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)!important}
+
 </style>
 </head>
 <body>
