@@ -254,6 +254,22 @@ async function api(request, env, url) {
     const rows=await env.DB.prepare("SELECT username,avatar_data,country_code,"+column+" AS rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,"+wins+" AS wins,"+losses+" AS losses,"+draws+" AS draws FROM users WHERE is_banned=0 AND id NOT IN ('chessite-randomfish','chessite-blunderfish') AND lower(username) NOT IN ('blunderfish','randomfish') ORDER BY "+column+" DESC, "+wins+" DESC LIMIT 100").all();
     return json({players:rows.results||[]});
   }
+  if(path==="/api/admin/user-games" && method==="GET") {
+    const admin=await currentUser(request,env); if(!admin||admin.username.toLowerCase()!=="mistarkitty")return json({error:"Admin access required."},403);
+    const username=(url.searchParams.get("username")||"").trim();
+    if(!validUsername(username))return json({error:"Enter a valid username."},400);
+    const target=await env.DB.prepare("SELECT id,username FROM users WHERE username=? COLLATE NOCASE").bind(username).first();
+    if(!target)return json({error:"User not found."},404);
+    const [ranked,published]=await Promise.all([
+      env.DB.prepare("SELECT match_id,game_json,created_at FROM ranked_games WHERE user_id=? ORDER BY created_at DESC LIMIT 500").bind(target.id).all(),
+      env.DB.prepare("SELECT id,game_json,created_at FROM public_games WHERE user_id=? ORDER BY created_at DESC LIMIT 500").bind(target.id).all()
+    ]);
+    const games=[
+      ...(ranked.results||[]).map(row=>{try{return {...JSON.parse(row.game_json),id:"ranked-"+row.match_id,createdAt:row.created_at,source:"Ranked saved game",matchId:row.match_id}}catch{return null}}),
+      ...(published.results||[]).map(row=>{try{return {...JSON.parse(row.game_json),id:row.id,createdAt:row.created_at,source:"Published game"}}catch{return null}})
+    ].filter(Boolean).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    return json({username:target.username,games},200,{"cache-control":"no-store"});
+  }
   if(path==="/api/admin/users" && method==="GET") {
     const admin=await currentUser(request,env); if(!admin||admin.username.toLowerCase()!=="mistarkitty")return json({error:"Admin access required."},403);
     const rows=await env.DB.prepare("SELECT username,is_banned,ban_reason FROM users WHERE lower(username)!='mistarkitty' ORDER BY username COLLATE NOCASE LIMIT 250").all();
