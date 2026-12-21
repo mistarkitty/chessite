@@ -361,7 +361,7 @@ function buildReviewPgn(g){
  if(g.timeControl)headers.push(["TimeControl",String(g.timeControl)]);
  if(g.startFen&&g.startFen!==(new Chess()).fen()){headers.push(["SetUp","1"],["FEN",g.startFen])}
  const game=new Chess(g.startFen||undefined),parts=[];
- (g.moves||[]).forEach(m=>{const before=game.turn(),played=game.move({from:m.from,to:m.to,promotion:m.promotion||"q"});if(!played)return;if(before==="w")parts.push(Math.ceil(game.history().length/2)+".");else if(game.history().length===1)parts.push(Math.ceil(game.history().length/2)+"...");parts.push(played.san);if(m.clock!=null)parts.push("{[%clk "+m.clock+"]}")});
+ (g.moves||[]).forEach(m=>{const before=game.turn(),moveNumber=Number(game.fen().split(" ")[5])||1,played=game.move({from:m.from,to:m.to,promotion:m.promotion||"q"});if(!played)return;if(before==="w")parts.push(moveNumber+".");else if(game.history().length===1)parts.push(moveNumber+"...");parts.push(played.san);if(m.clock!=null)parts.push("{[%clk "+m.clock+"]}")});
  const movetext=parts.join(" ")+" "+(g.result||"*");
  return headers.map(([k,v])=>"["+k+' "'+String(v).replace(/\\/g,"\\\\").replace(/"/g,'\\"')+'"]').join("\n")+"\n\n"+movetext.trim();
 }
