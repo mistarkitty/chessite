@@ -501,7 +501,7 @@ async function findTrickyReply(fen,depth){
  const result=await analyzePosition(fen,searchDepth,multi),latest=new Map();
  for(const line of result.infos||[]){
   if(!line.startsWith("info "))continue;
-  const d=line.match(/\\bdepth (\\d+)/),mp=line.match(/\\bmultipv (\\d+)/),score=line.match(/\\bscore (cp|mate) (-?\\d+)/),pv=line.match(/\\bpv ([a-h][1-8][a-h][1-8][qrbn]?)/);
+  const d=line.match(/\bdepth (\\d+)/),mp=line.match(/\bmultipv (\\d+)/),score=line.match(/\bscore (cp|mate) (-?\\d+)/),pv=line.match(/\bpv ([a-h][1-8][a-h][1-8][qrbn]?)/);
   if(!d||!mp||!score||!pv||Number(d[1])!==searchDepth)continue;
   const white=scoreFromInfo(line,position.turn()),sideScore=white*(position.turn()==="w"?1:-1);
   latest.set(Number(mp[1]),{uci:pv[1],score:sideScore});
