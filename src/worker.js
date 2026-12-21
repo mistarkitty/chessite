@@ -46,7 +46,7 @@ async function api(request, env, url) {
         method:"POST",
         headers:{"content-type":"application/json","authorization":"Bearer "+env.STOCKFISH_TOKEN},
         body:JSON.stringify(body),
-        signal:AbortSignal.timeout(90000)
+        signal:AbortSignal.timeout(85000)
       });
       const payload=await upstream.text();
       return new Response(payload,{status:upstream.status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","access-control-allow-origin":request.headers.get("Origin")||"*","vary":"Origin"}});
