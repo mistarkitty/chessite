@@ -240,10 +240,9 @@ function setSaved(a){localStorage.setItem("chessite-games",JSON.stringify(a))}
 function saveAnalysis(id,data){const a=getSaved(),g=a.find(x=>x.id===id);if(g){g.analysis=data;setSaved(a);if(reviewGame)reviewGame=g;if(g.publicId&&g.ownerToken)syncPublishedGame(g).catch(e=>console.warn("Could not update public game:",e))}}
 function getLast(g){const h=g.history({verbose:true});return h[h.length-1]||null}
 function isDeadPosition(g){
- if(g.insufficient_material())return true;
- const pieces=g.board().flat().filter(Boolean).filter(p=>p.type!=="k");
- if(pieces.length!==2||pieces.some(p=>p.type!=="n"))return false;
- return pieces[0].color===pieces[1].color;
+ // Only use chess.js's conservative, proven insufficient-material cases.
+ // Do not classify K+NN vs K as dead: a cooperative legal sequence can reach mate.
+ return g.insufficient_material();
 }
 function isGameOver(g){return g.game_over()||isDeadPosition(g)}
 function positionStatus(g){if(manualResult)return manualResult==="1-0"?"White wins by resignation":"Black wins by resignation";if(g.in_checkmate())return (g.turn()==="w"?"Black":"White")+" wins by checkmate";if(g.in_stalemate())return "Draw by stalemate";if(g.in_threefold_repetition())return "Draw by repetition";if(isDeadPosition(g))return "Draw by insufficient material";if(g.in_draw())return "Draw";return (g.turn()==="w"?"White":"Black")+" to move"+(g.in_check()?" · Check":"")}
