@@ -256,6 +256,10 @@ html[data-board-style="rgb"] .square.dark,html[data-board-style="rgb"] .fen-buil
 .offline-result-detail{font-size:14px;color:var(--muted);margin-bottom:25px}
 .offline-result-actions{display:flex;justify-content:center;gap:9px;flex-wrap:wrap}
 @media(max-width:480px){.offline-result-dialog{padding:25px 18px}.offline-result-dialog h2{font-size:29px}}
+
+/* Keep the review board on the left, with review stats and engine analysis on the right. */
+@media(min-width:851px){.review-layout>.review-board-area{grid-column:1;grid-row:1 / span 2}.review-layout>.review-summary{grid-column:2;grid-row:1}.review-layout>.review-panel{grid-column:2;grid-row:2}}
+@media(max-width:850px){.review-layout>.review-board-area{grid-column:1;grid-row:1}.review-layout>.review-summary{grid-column:1;grid-row:2}.review-layout>.review-panel{grid-column:1;grid-row:3}}
 </style>
 
 </head>
