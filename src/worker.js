@@ -138,6 +138,33 @@ async function api(request, env, url) {
     if(action==="move" && method==="POST") return roomRequest(env,matchId,user,"move",await request.json().catch(()=>({})));
     if(action==="resign" && method==="POST") return roomRequest(env,matchId,user,"resign");
   }
+  const publicGameRoute=path.match(/^\/api\/public-games\/([a-f0-9-]+)$/i);
+  if(path==="/api/public-games" && method==="POST") {
+    const body=await request.json().catch(()=>null);
+    if(!body||typeof body.ownerToken!=="string"||body.ownerToken.length<32||!body.game||typeof body.game!=="object") return json({error:"Invalid public game."},400);
+    const game=body.game;
+    if(!Array.isArray(game.moves)||game.moves.length>1000||JSON.stringify(game).length>450000) return json({error:"Game is too large or has invalid moves."},413);
+    const id=crypto.randomUUID(),now=Date.now();
+    await env.DB.prepare("INSERT INTO public_games(id,owner_token_hash,game_json,created_at,updated_at) VALUES(?,?,?,?,?)").bind(id,await hash(body.ownerToken),JSON.stringify(game),now,now).run();
+    return json({id,url:"/game.html?id="+id},201);
+  }
+  if(publicGameRoute) {
+    const id=publicGameRoute[1];
+    if(method==="GET") {
+      const row=await env.DB.prepare("SELECT game_json,created_at,updated_at FROM public_games WHERE id=?").bind(id).first();
+      if(!row)return json({error:"Public game not found."},404);
+      try{return json({game:JSON.parse(row.game_json),createdAt:row.created_at,updatedAt:row.updated_at},{status:200,headers:{"cache-control":"public, max-age=60"}})}catch{return json({error:"This public game is unavailable."},500)}
+    }
+    if(method==="PUT") {
+      const ownerToken=request.headers.get("x-game-owner-token")||"";
+      if(ownerToken.length<32)return json({error:"Owner authorization required."},401);
+      const body=await request.json().catch(()=>null);
+      if(!body||!body.game||typeof body.game!=="object"||!Array.isArray(body.game.moves)||body.game.moves.length>1000||JSON.stringify(body.game).length>450000)return json({error:"Invalid public game update."},400);
+      const result=await env.DB.prepare("UPDATE public_games SET game_json=?,updated_at=? WHERE id=? AND owner_token_hash=?").bind(JSON.stringify(body.game),Date.now(),id,await hash(ownerToken)).run();
+      if(!result.meta?.changes)return json({error:"Owner authorization failed or game not found."},403);
+      return json({ok:true,updatedAt:Date.now()});
+    }
+  }
   if(path==="/api/leaderboard" && method==="GET") {
     const category=url.searchParams.get("category")||"blitz";
     const column=category==="rapid"?"rapid_rating":category==="bullet"?"bullet_rating":"blitz_rating";
