@@ -277,6 +277,11 @@ async function engineMove(){
   if(personality!=="randomfish")u=await avoidThreefoldTrap(u);
   const move=glideMove(u.slice(0,2),u.slice(2,4),()=>game.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"}));
   if(move)selected=null;
+  if(move&&personality==="witty"){
+   const alienLine=HISTORICAL_BOT_OPENINGS.witty.find(line=>line.name==="Alien Gambit");
+   const playedLine=game.history({verbose:true}).map(m=>m.from+m.to+(m.promotion||""));
+   if(alienLine&&playedLine.length===alienLine.moves.length&&alienLine.moves.every((uci,i)=>uci===playedLine[i]))toast("Witty: Alien gambittt!");
+  }
   botBusy=false;
   if(game.game_over())finishGame();
   else if(pendingPremove&&mode==="bot"&&game.turn()!==(botSide)){
