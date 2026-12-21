@@ -37,6 +37,24 @@ async function roomRequest(env, matchId, user, action, body={}) {
 }
 async function api(request, env, url) {
   const path=url.pathname, method=request.method;
+  if(path==="/api/analysis" && method==="POST") {
+    if(!env.STOCKFISH_ORIGIN || !env.STOCKFISH_TOKEN) return json({error:"Cloud Stockfish is not configured."},503);
+    const body=await request.json().catch(()=>null);
+    if(!body || typeof body.fen!=="string" || body.fen.length>200 || !Number.isInteger(body.depth) || body.depth<1 || body.depth>24 || !Number.isInteger(body.multi) || body.multi<1 || body.multi>16) return json({error:"Invalid analysis request."},400);
+    try {
+      const upstream=await fetch(new URL("/analyze",env.STOCKFISH_ORIGIN),{
+        method:"POST",
+        headers:{"content-type":"application/json","authorization":"Bearer "+env.STOCKFISH_TOKEN},
+        body:JSON.stringify(body),
+        signal:AbortSignal.timeout(90000)
+      });
+      const payload=await upstream.text();
+      return new Response(payload,{status:upstream.status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
+    } catch(error) {
+      console.error("Stockfish upstream unavailable:",error);
+      return json({error:"Cloud Stockfish is unavailable."},502);
+    }
+  }
   if(path==="/api/auth/register" && method==="POST") {
     const body=await request.json().catch(()=>({}));
     if(!validUsername(body.username)) return json({error:"Username must be 3-20 characters: letters, numbers, underscores."},400);
