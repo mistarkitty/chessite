@@ -99,6 +99,26 @@ input:focus,select:focus,textarea:focus{border-color:#8ab4f8!important}
 .board-preview span{background:var(--board-dark,#7185a5)}
 .board-preview span:nth-child(16n+1),.board-preview span:nth-child(16n+3),.board-preview span:nth-child(16n+5),.board-preview span:nth-child(16n+7),.board-preview span:nth-child(16n+10),.board-preview span:nth-child(16n+12),.board-preview span:nth-child(16n+14),.board-preview span:nth-child(16n+16){background:var(--board-light,#e3e7ef)}
 </style>
+
+<style>
+/* Settings page: use width efficiently without adding dashboard filler */
+body>main{max-width:1120px;padding:24px 22px 40px}
+body>main>h1{font-size:25px;margin:0 0 15px}
+body>main>.panel{padding:18px}
+#signedIn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:22px;align-items:start}
+#signedIn>.profile,#signedIn>.stats,#signedIn>hr,#signedIn>.actions,#signedIn>#notice{grid-column:1/-1}
+#signedIn>#publicDetailsSettings{grid-column:1;grid-row:4}
+#signedIn>#appearanceSettings{grid-column:2;grid-row:4}
+#signedIn>hr:nth-of-type(1){display:none}
+#signedIn>hr:nth-of-type(2){display:none}
+#signedIn>hr:nth-of-type(3){grid-column:1/-1}
+#signedIn>#publicDetailsSettings,#signedIn>#appearanceSettings{min-width:0;padding:15px;background:var(--panel);border:1px solid var(--line)}
+#signedIn>#publicDetailsSettings h2,#signedIn>#appearanceSettings h2{font-size:16px;margin:0 0 14px}
+#signedIn .piece-preview{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
+#signedIn .board-preview{width:min(100%,220px)}
+#signedIn .actions{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
+@media(max-width:700px){body>main{padding:18px 13px 30px}#signedIn{grid-template-columns:1fr}#signedIn>#publicDetailsSettings,#signedIn>#appearanceSettings{grid-column:1;grid-row:auto}#signedIn>.profile,#signedIn>.stats,#signedIn>hr,#signedIn>.actions{grid-column:1}}
+</style>
 </head>
 <body>
 <a class="back-link" href="/">← Back</a>
