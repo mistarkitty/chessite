@@ -87,17 +87,21 @@ a,.back{color:#a3c765}
 @media(max-width:900px){.menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.game-layout{grid-template-columns:1fr;max-width:680px;margin:auto}}
 @media(max-width:520px){.menu-grid{grid-template-columns:1fr 1fr}.menu-card{min-height:92px;padding:13px}.screen{padding:22px 13px}#home.screen{padding-top:30px}}
 
-/* Simple, neutral interface */
-:root{--bg:#18191b;--panel:#222427;--panel2:#292b2f;--line:#383a3f;--text:#ededed;--muted:#a3a5aa;--accent:#8ab4f8;--red:#e06c75}
+/* Simple green Chessite styling */
+:root{--bg:#191b19;--panel:#242824;--panel2:#2d332d;--line:#3d463d;--text:#edf0e9;--muted:#a5ada2;--accent:#91b66b;--red:#e06c75}
 body{background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif}
 h1,h2,h3{letter-spacing:normal}
 .panel,.game-side,.player-card,.settings-row,.bot-picker,.review-summary,.review-panel,.review-stat,.grade,.review-opening,.saved-item,.menu-card,.mode-option{background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:none}
-.btn,.btn.primary{background:var(--accent);color:#17191d;border:1px solid var(--accent);border-radius:4px;box-shadow:none;font-weight:600}
+.menu-grid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;max-width:100%}
+.menu-card{min-height:112px;padding:18px}
+.btn,.btn.primary{background:var(--accent);color:#172016;border:1px solid var(--accent);border-radius:4px;box-shadow:none;font-weight:600}
 .btn:hover{filter:brightness(1.07)}
 .btn.secondary,.btn.alt{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
-input,select,textarea{background:#191a1d!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:4px!important}
+input,select,textarea{background:#1b1f1b!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:4px!important}
 a,.back{color:var(--accent)}
 .status,.opening-card,.result,.bot-preview,.moves,.move-list{background:var(--panel2);border:1px solid var(--line);border-radius:4px}
+@media(max-width:760px){.menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
 </style>
 </head>
 <body>
