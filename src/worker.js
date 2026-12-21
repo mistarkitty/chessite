@@ -23,7 +23,7 @@ const ratingColumn = tc => Number(tc.split("+")[0])<=1?"bullet_rating":Number(tc
 
 async function currentUser(request, env) {
   const token=cookie(request); if(!token) return null;
-  const row=await env.DB.prepare("SELECT u.id,u.username,u.rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.wins,u.losses,u.draws,u.is_banned FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?").bind(await hash(token),Date.now()).first();
+  const row=await env.DB.prepare("SELECT u.id,u.username,u.rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?").bind(await hash(token),Date.now()).first();
   return row||null;
 }
 async function issueSession(user, env) {
@@ -85,11 +85,20 @@ async function api(request, env, url) {
   if(path==="/api/auth/login" && method==="POST") {
     const body=await request.json().catch(()=>({}));
     if(typeof body.username!=="string" || typeof body.password!=="string") return json({error:"Enter your username and password."},400);
-    const row=await env.DB.prepare("SELECT id,username,password_salt,password_hash,rating,rapid_rating,blitz_rating,bullet_rating,wins,losses,draws,is_banned,ban_reason FROM users WHERE username=? COLLATE NOCASE").bind(body.username).first();
+    const row=await env.DB.prepare("SELECT id,username,password_salt,password_hash,rating,rapid_rating,blitz_rating,bullet_rating,wins,losses,draws,is_banned,ban_reason,avatar_data FROM users WHERE username=? COLLATE NOCASE").bind(body.username).first();
     if(!row || await passwordHash(body.password,row.password_salt)!==row.password_hash) return json({error:"Incorrect username or password."},401);
     if(row.is_banned) return json({error:"This account is banned."+(row.ban_reason?" Reason: "+row.ban_reason:"")},403);
-    const user={id:row.id,username:row.username,rating:row.rating,rapid_rating:row.rapid_rating,blitz_rating:row.blitz_rating,bullet_rating:row.bullet_rating,wins:row.wins,losses:row.losses,draws:row.draws,is_banned:row.is_banned};
+    const user={id:row.id,username:row.username,rating:row.rating,rapid_rating:row.rapid_rating,blitz_rating:row.blitz_rating,bullet_rating:row.bullet_rating,wins:row.wins,losses:row.losses,draws:row.draws,is_banned:row.is_banned,avatar_data:row.avatar_data||null};
     return json({user},200,await issueSession(user,env));
+  }
+  if(path==="/api/profile/avatar" && method==="PUT") {
+    const user=await currentUser(request,env);
+    if(!user)return json({error:"Sign in first."},401);
+    const body=await request.json().catch(()=>null);
+    const avatar=body?.avatar;
+    if(avatar!==null && (typeof avatar!=="string" || avatar.length>90000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar))) return json({error:"Upload a JPEG image smaller than 65 KB."},400);
+    await env.DB.prepare("UPDATE users SET avatar_data=? WHERE id=?").bind(avatar,user.id).run();
+    return json({ok:true,avatar_data:avatar});
   }
   if(path==="/api/auth/logout" && method==="POST") {
     const token=cookie(request); if(token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await hash(token)).run();
@@ -108,7 +117,7 @@ async function api(request, env, url) {
       if(!timeControls.has(body.timeControl)) return json({error:"Choose a supported time control."},400);
       const queue=env.MATCHMAKING.get(env.MATCHMAKING.idFromName(body.timeControl));
       return queue.fetch("https://queue/join",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({
-        id:user.id,username:user.username,rating:user[ratingColumn(body.timeControl)],timeControl:body.timeControl
+        id:user.id,username:user.username,rating:user[ratingColumn(body.timeControl)],avatarData:user.avatar_data||null,timeControl:body.timeControl
       })});
     }
     if(action==="status" && method==="GET") {
@@ -125,7 +134,7 @@ async function api(request, env, url) {
   }
   if(path==="/api/matches/current" && method==="GET") {
     const user=await currentUser(request,env); if(!user) return json({error:"Sign in first."},401); if(user.is_banned)return json({error:"This account is banned."},403);
-    const row=await env.DB.prepare("SELECT m.id,m.time_control AS timeControl,CASE WHEN m.white_id=? THEN 'white' ELSE 'black' END AS color, u.username AS opponent,CASE WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=1 THEN u.bullet_rating WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=5 THEN u.blitz_rating ELSE u.rapid_rating END AS opponentRating FROM matches m JOIN users u ON u.id=CASE WHEN m.white_id=? THEN m.black_id ELSE m.white_id END WHERE (m.white_id=? OR m.black_id=?) AND m.white_id!='chessite-randomfish' AND m.black_id!='chessite-randomfish' AND m.status IN ('matched','active') ORDER BY m.created_at DESC LIMIT 1").bind(user.id,user.id,user.id,user.id).first();
+    const row=await env.DB.prepare("SELECT m.id,m.time_control AS timeControl,CASE WHEN m.white_id=? THEN 'white' ELSE 'black' END AS color, u.username AS opponent,u.avatar_data AS opponentAvatar,CASE WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=1 THEN u.bullet_rating WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=5 THEN u.blitz_rating ELSE u.rapid_rating END AS opponentRating FROM matches m JOIN users u ON u.id=CASE WHEN m.white_id=? THEN m.black_id ELSE m.white_id END WHERE (m.white_id=? OR m.black_id=?) AND m.white_id!='chessite-randomfish' AND m.black_id!='chessite-randomfish' AND m.status IN ('matched','active') ORDER BY m.created_at DESC LIMIT 1").bind(user.id,user.id,user.id,user.id).first();
     return json({match:row||null});
   }
   const matchRoute=path.match(/^\/api\/matches\/([a-f0-9-]+)\/(state|move|resign)$/i);
@@ -168,7 +177,7 @@ async function api(request, env, url) {
   if(path==="/api/leaderboard" && method==="GET") {
     const category=url.searchParams.get("category")||"blitz";
     const column=category==="rapid"?"rapid_rating":category==="bullet"?"bullet_rating":"blitz_rating";
-    const rows=await env.DB.prepare("SELECT username,"+column+" AS rating,rapid_rating,blitz_rating,bullet_rating,wins,losses,draws FROM users WHERE is_banned=0 AND id NOT IN ('chessite-randomfish','chessite-blunderfish') AND lower(username) NOT IN ('blunderfish','randomfish') ORDER BY "+column+" DESC, wins DESC LIMIT 100").all();
+    const rows=await env.DB.prepare("SELECT username,avatar_data,"+column+" AS rating,rapid_rating,blitz_rating,bullet_rating,wins,losses,draws FROM users WHERE is_banned=0 AND id NOT IN ('chessite-randomfish','chessite-blunderfish') AND lower(username) NOT IN ('blunderfish','randomfish') ORDER BY "+column+" DESC, wins DESC LIMIT 100").all();
     return json({players:rows.results||[]});
   }
   if(path==="/api/admin/users" && method==="GET") {
@@ -199,7 +208,7 @@ export default {
   async fetch(request,env) {
     const url=new URL(request.url);
     if(!url.pathname.startsWith("/api/")) return new Response("Chessite API",{status:200});
-    if(request.method==="OPTIONS") return new Response(null,{status:204,headers:{"access-control-allow-origin":url.origin,"access-control-allow-credentials":"true","access-control-allow-methods":"GET,POST,OPTIONS","access-control-allow-headers":"content-type"}});
+    if(request.method==="OPTIONS") return new Response(null,{status:204,headers:{"access-control-allow-origin":url.origin,"access-control-allow-credentials":"true","access-control-allow-methods":"GET,POST,PUT,OPTIONS","access-control-allow-headers":"content-type"}});
     try { return await api(request,env,url); } catch(error) { console.error(error); return json({error:"Server error."},500); }
   }
 };
@@ -240,11 +249,11 @@ export class MatchmakingQueue {
           const room=this.env.MATCH_ROOMS.get(this.env.MATCH_ROOMS.idFromName(id));
           await room.fetch("https://match/init",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(match)});
           await this.state.storage.put("match:"+player.id,{
-            id,opponent:opponent.username,opponentRating:opponent.rating,
+            id,opponent:opponent.username,opponentRating:opponent.rating,opponentAvatar:opponent.avatarData||null,
             color:white.id===player.id?"white":"black",timeControl:player.timeControl
           });
           await this.state.storage.put("match:"+opponent.id,{
-            id,opponent:player.username,opponentRating:player.rating,
+            id,opponent:player.username,opponentRating:player.rating,opponentAvatar:player.avatarData||null,
             color:white.id===opponent.id?"white":"black",timeControl:player.timeControl
           });
           return json({status:"matched",match:await this.state.storage.get("match:"+player.id)});
