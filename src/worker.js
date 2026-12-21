@@ -211,7 +211,7 @@ async function api(request, env, url) {
     const columns={rapid:"rapid_rating",blitz:"blitz_rating",bullet:"bullet_rating",ultrabullet:"ultrabullet_rating",classical:"classical_rating"};
     const stats={rapid:["rapid_wins","rapid_losses","rapid_draws"],blitz:["blitz_wins","blitz_losses","blitz_draws"],bullet:["bullet_wins","bullet_losses","bullet_draws"],ultrabullet:["ultrabullet_wins","ultrabullet_losses","ultrabullet_draws"],classical:["classical_wins","classical_losses","classical_draws"]};
     const column=columns[category]||"blitz_rating", [wins,losses,draws]=stats[category]||stats.blitz;
-    const rows=await env.DB.prepare("SELECT username,avatar_data,"+column+" AS rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,"+wins+" AS wins,"+losses+" AS losses,"+draws+" AS draws FROM users WHERE is_banned=0 AND id NOT IN ('chessite-randomfish','chessite-blunderfish') AND lower(username) NOT IN ('blunderfish','randomfish') ORDER BY "+column+" DESC, "+wins+" DESC LIMIT 100").all();
+    const rows=await env.DB.prepare("SELECT username,avatar_data,country_code,"+column+" AS rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,"+wins+" AS wins,"+losses+" AS losses,"+draws+" AS draws FROM users WHERE is_banned=0 AND id NOT IN ('chessite-randomfish','chessite-blunderfish') AND lower(username) NOT IN ('blunderfish','randomfish') ORDER BY "+column+" DESC, "+wins+" DESC LIMIT 100").all();
     return json({players:rows.results||[]});
   }
   if(path==="/api/admin/users" && method==="GET") {
