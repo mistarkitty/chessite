@@ -20,6 +20,7 @@ const validPassword = s => typeof s==="string" && s.length>=10 && s.length<=128;
 const timeControls = new Set(["1+0","1+1","3+0","3+2","5+0","5+3","10+0","10+5","15+10","30+1","30+0","15+2","15+0","inf"]);
 const parseControl = tc => { if(tc==="inf") return {initial:Number.POSITIVE_INFINITY,increment:0}; const [base,increment]=tc.split("+").map(Number); const seconds=tc==="30+1"||tc==="30+0"||tc==="15+2"||tc==="15+0"; return {initial:base*(seconds?1000:60*1000),increment:increment*1000}; };
 const ratingColumn = tc => tc==="inf"?"classical_rating":["30+1","30+0","15+2","15+0"].includes(tc)?"ultrabullet_rating":Number(tc.split("+")[0])<=1?"bullet_rating":Number(tc.split("+")[0])<=5?"blitz_rating":"rapid_rating";
+const recordColumns = tc => { const p=tc==="inf"?"classical": ["30+1","30+0","15+2","15+0"].includes(tc)?"ultrabullet":Number(tc.split("+")[0])<=1?"bullet":Number(tc.split("+")[0])<=5?"blitz":"rapid"; return {wins:p+"_wins",losses:p+"_losses",draws:p+"_draws"}; };
 const detectedCountry = request => { const code=(request.cf?.country||request.headers.get("CF-IPCountry")||"").toUpperCase(); return /^[A-Z]{2}$/.test(code)?code:null; };
 
 async function currentUser(request, env) {
@@ -208,8 +209,9 @@ async function api(request, env, url) {
   if(path==="/api/leaderboard" && method==="GET") {
     const category=url.searchParams.get("category")||"blitz";
     const columns={rapid:"rapid_rating",blitz:"blitz_rating",bullet:"bullet_rating",ultrabullet:"ultrabullet_rating",classical:"classical_rating"};
-    const column=columns[category]||"blitz_rating";
-    const rows=await env.DB.prepare("SELECT username,avatar_data,"+column+" AS rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE is_banned=0 AND id NOT IN ('chessite-randomfish','chessite-blunderfish') AND lower(username) NOT IN ('blunderfish','randomfish') ORDER BY "+column+" DESC, wins DESC LIMIT 100").all();
+    const stats={rapid:["rapid_wins","rapid_losses","rapid_draws"],blitz:["blitz_wins","blitz_losses","blitz_draws"],bullet:["bullet_wins","bullet_losses","bullet_draws"],ultrabullet:["ultrabullet_wins","ultrabullet_losses","ultrabullet_draws"],classical:["classical_wins","classical_losses","classical_draws"]};
+    const column=columns[category]||"blitz_rating", [wins,losses,draws]=stats[category]||stats.blitz;
+    const rows=await env.DB.prepare("SELECT username,avatar_data,"+column+" AS rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,"+wins+" AS wins,"+losses+" AS losses,"+draws+" AS draws FROM users WHERE is_banned=0 AND id NOT IN ('chessite-randomfish','chessite-blunderfish') AND lower(username) NOT IN ('blunderfish','randomfish') ORDER BY "+column+" DESC, "+wins+" DESC LIMIT 100").all();
     return json({players:rows.results||[]});
   }
   if(path==="/api/admin/users" && method==="GET") {
@@ -371,7 +373,7 @@ export class MatchRoom {
   async finish(winner,reason){
     const g=this.data;if(g.status==="finished")return json({game:this.publicState()});
     g.status="finished";g.result=winner==="draw"?"draw":winner;g.reason=reason;g.lastTick=null;
-    const column=ratingColumn(g.timeControl);
+    const column=ratingColumn(g.timeControl), records=recordColumns(g.timeControl);
     const white=await this.env.DB.prepare("SELECT id,"+column+" AS rating FROM users WHERE id=?").bind(g.whiteId).first();
     const black=await this.env.DB.prepare("SELECT id,"+column+" AS rating FROM users WHERE id=?").bind(g.blackId).first();
     if(white&&black){
@@ -380,8 +382,8 @@ export class MatchRoom {
       const delta=Math.round(32*(score-expected));
       const wd=winner==="draw"?0:winner==="white"?1:-1,bd=-wd;
       await this.env.DB.batch([
-        this.env.DB.prepare("UPDATE users SET "+column+"="+column+"+?,wins=wins+?,losses=losses+?,draws=draws+? WHERE id=?").bind(delta,wd===1?1:0,wd===-1?1:0,wd===0?1:0,white.id),
-        this.env.DB.prepare("UPDATE users SET "+column+"="+column+"-?,wins=wins+?,losses=losses+?,draws=draws+? WHERE id=?").bind(delta,bd===1?1:0,bd===-1?1:0,bd===0?1:0,black.id),
+        this.env.DB.prepare("UPDATE users SET "+column+"="+column+"+?,"+records.wins+"="+records.wins+"+?,"+records.losses+"="+records.losses+"+?,"+records.draws+"="+records.draws+"+?,wins=wins+?,losses=losses+?,draws=draws+? WHERE id=?").bind(delta,wd===1?1:0,wd===-1?1:0,wd===0?1:0,wd===1?1:0,wd===-1?1:0,wd===0?1:0,white.id),
+        this.env.DB.prepare("UPDATE users SET "+column+"="+column+"-?,"+records.wins+"="+records.wins+"+?,"+records.losses+"="+records.losses+"+?,"+records.draws+"="+records.draws+"+?,wins=wins+?,losses=losses+?,draws=draws+? WHERE id=?").bind(delta,bd===1?1:0,bd===-1?1:0,bd===0?1:0,bd===1?1:0,bd===-1?1:0,bd===0?1:0,black.id),
         this.env.DB.prepare("UPDATE matches SET status='finished',result=?,finished_at=? WHERE id=?").bind(g.result,Date.now(),g.id)
       ]);
     }
