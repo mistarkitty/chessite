@@ -679,7 +679,9 @@ async function chooseBlunderfishMove(){
  });
  const pool=safe.length?safe:legal;
  // If Blunderfish is completely winning, actively look for a draw instead.
- const advantage=materialBalance(game,root);
+ const evalResult=await engineSearch(game.fen(),4,0,1);
+ const evalWhite=scoreFromInfo(evalResult.info,root);
+ const advantage=evalWhite===null?materialBalance(game,root):(root==="w"?evalWhite:-evalWhite);
  if(advantage>=5){
   const drawMoves=[];
   for(const m of pool){
