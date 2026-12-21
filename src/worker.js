@@ -121,6 +121,7 @@ async function api(request, env, url) {
   if(path==="/api/auth/me" && method==="GET") {
     const user=await currentUser(request,env); return user?json({user}):json({user:null},401);
   }
+  if(path==="/api/my-ranked-games" && method==="GET") { const user=await currentUser(request,env); if(!user)return json({error:"Sign in first."},401); const rows=await env.DB.prepare("SELECT match_id,game_json,created_at FROM ranked_games WHERE user_id=? ORDER BY created_at DESC LIMIT 200").bind(user.id).all(); const games=(rows.results||[]).map(row=>{try{return {...JSON.parse(row.game_json),id:"ranked-"+row.match_id,rankedMatchId:row.match_id}}catch{return null}}).filter(Boolean); return json({games},200,{"cache-control":"no-store"}); }
   const publicUserRoute=path.match(/^\/api\/users\/([^/]+)$/i);
   if(publicUserRoute && method==="GET") {
     let username; try { username=decodeURIComponent(publicUserRoute[1]); } catch { return json({error:"Invalid username."},400); }
@@ -414,8 +415,8 @@ export class MatchRoom {
     const g=this.data;if(g.status==="finished")return json({game:this.publicState()});
     g.status="finished";g.result=winner==="draw"?"draw":winner;g.reason=reason;g.lastTick=null;
     const column=ratingColumn(g.timeControl), records=recordColumns(g.timeControl);
-    const white=await this.env.DB.prepare("SELECT id,"+column+" AS rating FROM users WHERE id=?").bind(g.whiteId).first();
-    const black=await this.env.DB.prepare("SELECT id,"+column+" AS rating FROM users WHERE id=?").bind(g.blackId).first();
+    const white=await this.env.DB.prepare("SELECT id,username,"+column+" AS rating FROM users WHERE id=?").bind(g.whiteId).first();
+    const black=await this.env.DB.prepare("SELECT id,username,"+column+" AS rating FROM users WHERE id=?").bind(g.blackId).first();
     if(white&&black){
       const score=winner==="draw"?0.5:winner==="white"?1:0;
       const expected=1/(1+Math.pow(10,(black.rating-white.rating)/400));
@@ -426,6 +427,9 @@ export class MatchRoom {
         this.env.DB.prepare("UPDATE users SET "+column+"="+column+"-?,"+records.wins+"="+records.wins+"+?,"+records.losses+"="+records.losses+"+?,"+records.draws+"="+records.draws+"+?,wins=wins+?,losses=losses+?,draws=draws+? WHERE id=?").bind(delta,bd===1?1:0,bd===-1?1:0,bd===0?1:0,bd===1?1:0,bd===-1?1:0,bd===0?1:0,black.id),
         this.env.DB.prepare("UPDATE matches SET status='finished',result=?,finished_at=? WHERE id=?").bind(g.result,Date.now(),g.id)
       ]);
+      const savedGame={name:(white.username||"White")+" vs "+(black.username||"Black"),date:new Date().toISOString(),mode:"online",white:white.username||"White",black:black.username||"Black",whiteElo:white.rating,blackElo:black.rating,result:winner==="draw"?"1/2-1/2":winner==="white"?"1-0":"0-1",timeControl:g.timeControl,startFen:new Chess().fen(),moves:(g.moves||[]).map(m=>({from:m.from,to:m.to,san:m.san,promotion:m.promotion||null})),analysis:null};
+      const savedJson=JSON.stringify(savedGame),created=Date.now();
+      await this.env.DB.batch([this.env.DB.prepare("INSERT OR IGNORE INTO ranked_games(id,user_id,match_id,game_json,created_at) VALUES(?,?,?,?,?)").bind(g.id+"-"+white.id,white.id,g.id,savedJson,created),this.env.DB.prepare("INSERT OR IGNORE INTO ranked_games(id,user_id,match_id,game_json,created_at) VALUES(?,?,?,?,?)").bind(g.id+"-"+black.id,black.id,g.id,savedJson,created)]);
     }
     await this.state.storage.put("game",g);
     return json({game:this.publicState()});
