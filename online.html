@@ -41,11 +41,22 @@ input,select,textarea{background:#191c17!important;color:#e9ecdf!important;borde
 .table th{background:#2b3027;color:#b9c4ac}.table td{border-color:#3b4335}
 .game-side,.match{background:#22251f;border:1px solid #3b4335;border-radius:3px}.moves{background:#191c17;border:1px solid #353d30}
 a{color:#a3c765}
-</style>
+
+/* Simple, neutral interface */
+:root{--bg:#18191b;--panel:#222427;--panel2:#292b2f;--line:#383a3f;--text:#ededed;--muted:#a3a5aa;--accent:#8ab4f8;--red:#e06c75}
+body{background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif}
+h1,h2,h3{letter-spacing:normal}
+.panel,.game-side,.player-card,.settings-row,.bot-picker,.review-summary,.review-panel,.review-stat,.grade,.review-opening,.saved-item,.menu-card,.mode-option{background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:none}
+.btn,.btn.primary{background:var(--accent);color:#17191d;border:1px solid var(--accent);border-radius:4px;box-shadow:none;font-weight:600}
+.btn:hover{filter:brightness(1.07)}
+.btn.secondary,.btn.alt{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+input,select,textarea{background:#191a1d!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:4px!important}
+a,.back{color:var(--accent)}
+.status,.opening-card,.result,.bot-preview,.moves,.move-list{background:var(--panel2);border:1px solid var(--line);border-radius:4px}
+.back-link{display:inline-block;margin:18px 22px 0;color:var(--muted);text-decoration:none}.back-link:hover{color:var(--accent)}</style>
 </head>
 <body>
-<header class="top"><div class="brand">CHESS<span>ITE</span></div><nav style="display:flex;gap:18px"><a href="/profile.html">Profile Settings</a><a class="back-link" href="/">← Back</a></nav></header>
-<main>
+<a class="back-link" href="/">← Back</a>\n<main>
 <div id="lobby">
 <h1>Online Ranked</h1>
 <div class="grid">
