@@ -276,7 +276,7 @@ export class MatchRoom {
     await this.state.storage.put("game",this.data);
     return this.publicState();
   }
-  publicState(){const g=this.data,chess=new Chess(g.fen);return {status:g.status,fen:g.fen,moves:g.moves,legalMoves:g.status==="finished"?[]:chess.moves({verbose:true}).map(m=>({from:m.from,to:m.to,capture:!!m.captured,promotion:m.promotion||null})),clocks:g.clocks,turn:g.fen.split(" ")[1]==="w"?"white":"black",whiteId:g.whiteId,blackId:g.blackId,result:g.result,reason:g.reason,startedAt:g.startedAt};}
+  publicState(){const g=this.data,chess=new Chess(g.fen),history=new Chess(),historyFens=[history.fen()];for(const m of g.moves){try{history.move({from:m.from,to:m.to,promotion:m.promotion||"q"});historyFens.push(history.fen())}catch{break}}return {status:g.status,fen:g.fen,historyFens,moves:g.moves,legalMoves:g.status==="finished"?[]:chess.moves({verbose:true}).map(m=>({from:m.from,to:m.to,capture:!!m.captured,promotion:m.promotion||null})),clocks:g.clocks,turn:g.fen.split(" ")[1]==="w"?"white":"black",whiteId:g.whiteId,blackId:g.blackId,result:g.result,reason:g.reason,startedAt:g.startedAt};}
   async play(side,body){
     const g=this.data;
     if(g.status==="finished")return json({error:"This game is already over.",game:this.publicState()},409);
