@@ -722,6 +722,16 @@ async function engineMove(){
   }else if(personality==="mittens"){
    const result=await engineSearch(game.fen(),16,20,1);
    u=result.best;
+  }else if(personality==="maya"){
+   const legal=game.moves({verbose:true});
+   if(Math.random()<.38){
+    const pick=legal[Math.floor(Math.random()*legal.length)];
+    u=pick?pick.from+pick.to+(pick.promotion||""):null;
+   }else{
+    const result=await engineSearch(game.fen(),3,0,Math.min(8,legal.length));
+    const picked=chooseRatedMove(result,personality,250);
+    u=picked?picked.from+picked.to+(picked.promotion||""):result.best;
+   }
   }else if(personality==="kitty"){
    const opening=kittyOpeningMove();
    if(opening)u=opening;
