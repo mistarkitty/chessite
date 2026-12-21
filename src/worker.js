@@ -17,8 +17,8 @@ const passwordHash = async (password, salt) => {
 const cookie = request => (request.headers.get("Cookie")||"").split(";").map(x=>x.trim()).find(x=>x.startsWith("chessite_session="))?.slice(17) || null;
 const validUsername = s => typeof s==="string" && /^[A-Za-z0-9_]{3,20}$/.test(s);
 const validPassword = s => typeof s==="string" && s.length>=10 && s.length<=128;
-const timeControls = new Set(["1+0","1+1","3+0","3+2","5+0","5+3","10+0","10+5","15+10"]);
-const parseControl = tc => { const [minutes,increment]=tc.split("+").map(Number); return {initial:minutes*60*1000,increment:increment*1000}; };
+const timeControls = new Set(["1+0","1+1","3+0","3+2","5+0","5+3","10+0","10+5","15+10","30+1","30+0","15+2","15+0","inf"]);
+const parseControl = tc => { if(tc==="inf") return {initial:Number.POSITIVE_INFINITY,increment:0}; const [minutes,increment]=tc.split("+").map(Number); return {initial:minutes*60*1000,increment:increment*1000}; };
 const ratingColumn = tc => Number(tc.split("+")[0])<=1?"bullet_rating":Number(tc.split("+")[0])<=5?"blitz_rating":"rapid_rating";
 
 async function currentUser(request, env) {
