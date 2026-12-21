@@ -267,7 +267,7 @@ async function api(request, env, url) {
     const admin=await currentUser(request,env); if(!admin||admin.username.toLowerCase()!=="mistarkitty")return json({error:"Admin access required."},403);
     const username=(url.searchParams.get("username")||"").trim();
     if(!validUsername(username))return json({error:"Enter a valid username."},400);
-    const target=await env.DB.prepare("SELECT id,username FROM users WHERE username=? COLLATE NOCASE").bind(username).first();
+    const target=await env.DB.prepare("SELECT id,username,is_banned,ban_reason FROM users WHERE username=? COLLATE NOCASE").bind(username).first();
     if(!target)return json({error:"User not found."},404);
     const [ranked,published,saved]=await Promise.all([
       env.DB.prepare("SELECT match_id,game_json,created_at FROM ranked_games WHERE user_id=? ORDER BY created_at DESC LIMIT 500").bind(target.id).all(),
@@ -279,7 +279,7 @@ async function api(request, env, url) {
       ...(published.results||[]).map(row=>{try{return {...JSON.parse(row.game_json),id:row.id,createdAt:row.created_at,source:"Published game"}}catch{return null}}),
       ...(saved.results||[]).map(row=>{try{return {...JSON.parse(row.game_json),id:row.id,createdAt:row.created_at,source:"Saved game"}}catch{return null}})
     ].filter(Boolean).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).filter((game,index,all)=>all.findIndex(other=>other.id===game.id)===index);
-    return json({username:target.username,games},200,{"cache-control":"no-store"});
+    return json({username:target.username,is_banned:!!target.is_banned,ban_reason:target.ban_reason||"",games},200,{"cache-control":"no-store"});
   }
   if(path==="/api/admin/user-game" && method==="GET") {
     const admin=await currentUser(request,env); if(!admin||admin.username.toLowerCase()!=="mistarkitty")return json({error:"Admin access required."},403);
@@ -295,6 +295,20 @@ async function api(request, env, url) {
     }
     if(!row)return json({error:"Saved game not found."},404);
     try{return json({game:JSON.parse(row.game_json),username:target.username},200,{"cache-control":"no-store"})}catch{return json({error:"Saved game data is invalid."},500)}
+  }
+  if(path==="/api/admin/delete-user" && method==="POST") {
+    const admin=await currentUser(request,env); if(!admin||admin.username.toLowerCase()!=="mistarkitty")return json({error:"Admin access required."},403);
+    const body=await request.json().catch(()=>({}));
+    if(typeof body.username!=="string")return json({error:"Enter a username."},400);
+    const target=await env.DB.prepare("SELECT id,username FROM users WHERE username=? COLLATE NOCASE").bind(body.username.trim()).first();
+    if(!target)return json({error:"User not found."},404);
+    if(target.username.toLowerCase()==="mistarkitty")return json({error:"The admin account cannot be deleted."},400);
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM matches WHERE white_id=? OR black_id=?").bind(target.id,target.id),
+      env.DB.prepare("DELETE FROM public_games WHERE user_id=?").bind(target.id),
+      env.DB.prepare("DELETE FROM users WHERE id=?").bind(target.id)
+    ]);
+    return json({ok:true,deleted:true,username:target.username});
   }
   if(path==="/api/admin/users" && method==="GET") {
     const admin=await currentUser(request,env); if(!admin||admin.username.toLowerCase()!=="mistarkitty")return json({error:"Admin access required."},403);
