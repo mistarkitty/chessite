@@ -429,8 +429,8 @@ async function avoidThreefoldTrap(preferred){if(!preferred||preferred==="(none)"
 async function chooseKingfishMove(legal){const root=game.turn(),candidates=legal.filter(m=>game.get(m.from)?.type==="k"),choices=candidates.length?candidates:legal;if(!choices.length)return null;if(choices.length===1)return choices[0];const history=game.history({verbose:true}),recentKingSquares=history.filter(m=>m.piece==="k"&&m.color===root).slice(-6).flatMap(m=>[m.from,m.to]),lastKing=history.slice().reverse().find(m=>m.piece==="k"&&m.color===root);let best=-Infinity,bestMoves=[];for(const move of choices){const after=new Chess(game.fen());const played=after.move({from:move.from,to:move.to,promotion:move.promotion||"q"});if(!played)continue;const result=await engineSearch(after.fen(),10,20,1);const lines=(result.info||"").split("\\n").filter(line=>/\\bscore (cp|mate) -?\\d+/.test(line));const score=lines.length?scoreFromInfo(lines[lines.length-1],after.turn()):null;if(score===null)continue;const rootScore=root==="w"?score:-score;const file="abcdefgh".indexOf(move.to[0]),rank=Number(move.to[1]);const center=1-(Math.abs(file-3.5)+Math.abs(rank-4.5))/7;const oldDistance=lastKing?Math.abs(Number(lastKing.to[1])-rank)+Math.abs("abcdefgh".indexOf(lastKing.to[0])-file):0;let activity=center*0.09+(oldDistance>0?0.025:0);if(recentKingSquares.slice(0,-1).includes(move.to))activity-=0.18;if(lastKing&&move.to===lastKing.from)activity-=0.55;if(lastKing&&move.from===lastKing.to&&move.to===lastKing.from)activity-=0.65;const scoreWithActivity=rootScore+activity;if(scoreWithActivity>best+0.0001){best=scoreWithActivity;bestMoves=[move]}else if(Math.abs(scoreWithActivity-best)<=0.0001)bestMoves.push(move)}if(bestMoves.length)return bestMoves[Math.floor(Math.random()*bestMoves.length)];return choices[Math.floor(Math.random()*choices.length)]}function botDecision(personality,score,mate){
  const neverResigns=["blunderfish","randomfish","kingfish"].includes(personality);
  if(personality==="blunderfish"&&(mate>0||score>=5))return "draw";
- if(!neverResigns&&((mate!==null&&mate<0)||score<=-7))return "resign";
- if(score<=-1.2&&score>-7)return "draw";
+ if(!neverResigns&&((mate!==null&&mate<=-5)||score<=-10))return "resign";
+ if(score<=-2&&score>-10)return "draw";
  return "play";
 }
 async function resolveBotDrawOffer(personality,offerScore){
@@ -468,13 +468,6 @@ async function engineMove(){
   if(decision==="draw"){drawOffersThisGame.add(personality);
    const accepted=await resolveBotDrawOffer(personality,decisionScore??0);
    if(accepted){botBusy=false;return}
-   if(!["blunderfish","randomfish","kingfish"].includes(personality)&&((decisionMate!==null&&decisionMate<0)||(decisionScore??0)<=-4.5)){
-    manualResult=botColor==="w"?"0-1":"1-0";
-    botBusy=false;
-    $("engineStatus").textContent=botLabel(personality)+" resigns after the draw offer is declined.";
-    finishGame();
-    return;
-   }
   }
   let u;
   if(personality==="trickyfish"){
