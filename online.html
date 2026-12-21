@@ -98,6 +98,23 @@ input:focus,select:focus,textarea:focus{border-color:#8ab4f8!important}
 
 .sq.light{background:var(--board-light,#e3e7ef)!important;color:#222!important}.sq.dark{background:var(--board-dark,#7185a5)!important;color:#18202a!important}.sq.legal:after{background:#8ab4f866!important}.sq.legal.capture-target:after{border-color:#8ab4f888!important}.board{border-color:#383a3f!important}
 </style>
+
+<style>
+/* Ranked lobby: bring the actual queue and leaderboard into view */
+body>main{max-width:1240px;padding:24px 24px 42px}
+#lobby>h1{font-size:25px;margin:0 0 16px}
+#lobby>.grid{display:grid;grid-template-columns:minmax(280px,.85fr) minmax(420px,1.15fr);gap:12px;align-items:start}
+#rankedPanel,.grid>.panel{padding:16px}
+#rankedPanel h2,.grid>.panel h2{font-size:16px;margin:0 0 13px}
+#rankedPanel .status{margin-top:10px;padding:9px 11px}
+#rankedPanel .actions{margin:12px 0}
+#rankedPanel #adminPanel{margin-top:14px}
+#leaderboard{font-variant-numeric:tabular-nums}
+.table th,.table td{padding:10px 9px}
+#gameView h1{font-size:24px;margin:0 0 5px}
+#gameView .game-layout{max-width:1060px;margin:12px auto 0;grid-template-columns:minmax(0,650px) minmax(250px,330px);gap:16px}
+@media(max-width:760px){body>main{padding:18px 13px 32px}#lobby>.grid{grid-template-columns:1fr}#gameView .game-layout{grid-template-columns:1fr}}
+</style>
 </head>
 <body>
 <a class="back-link" href="/">← Back</a>
