@@ -538,6 +538,7 @@ async function engineMove(){
     u=picked?picked.from+picked.to+(picked.promotion||""):r.best;
    }else{const m=await chooseJokeMove(personality);u=m?m.from+m.to+(m.promotion||""):null}
   }
+  if(isGameOver(game)||manualResult){botBusy=false;return;}
   if(!u||u==="(none)"||u==="0000")throw new Error("Engine did not return a move");
   if(personality!=="randomfish")u=await avoidThreefoldTrap(u);
   const move=glideMove(u.slice(0,2),u.slice(2,4),()=>game.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"}));
@@ -566,7 +567,7 @@ async function engineMove(){
 }
 
 function clockText(ms){ms=Math.max(0,Math.ceil(ms/1000));return String(Math.floor(ms/60)).padStart(2,"0")+":"+String(ms%60).padStart(2,"0")}
-function renderClocks(){for(const color of ["w","b"]){const el=$(color==="w"?"whiteClock":"blackClock");if(!el)continue;el.classList.toggle("hidden",!clockEnabled);el.classList.toggle("active",clockEnabled&&game&&game.turn()===color&&!isGameOver(game));el.textContent=clockText(clockRemaining[color]);}}
+function renderClocks(){for(const color of ["w","b"]){const el=$(color==="w"?"whiteClock":"blackClock");if(!el)continue;el.classList.toggle("hidden",!clockEnabled);el.classList.toggle("active",clockEnabled&&game&&game.turn()===color&&!isGameOver(game)&&!manualResult);el.textContent=clockText(clockRemaining[color]);}}
 function syncClock(){if(!clockEnabled||!game)return;const now=Date.now(),elapsed=Math.max(0,now-clockLastAt);clockRemaining[clockTurn]=Math.max(0,clockRemaining[clockTurn]-elapsed);clockLastAt=now;if(clockRemaining[clockTurn]<=0){manualResult=clockTurn==="w"?"0-1":"1-0";clearInterval(clockTimer);clockTimer=null;finishGame();}renderClocks()}
 function clockMoveCompleted(mover){if(!clockEnabled)return;syncClock();if(clockRemaining[mover]<=0)return;clockRemaining[mover]+=clockIncrement;clockTurn=game.turn();clockLastAt=Date.now();renderClocks()}
 function startLocalClock(){const value=$("localTimeControl").value.split("+");const seconds=value[0]==="inf"?0:Number(value[0]);clockEnabled=$("timeControlEnabled").checked&&seconds>0;clockIncrement=Number(value[1]||0)*1000;clockRemaining={w:seconds*1000,b:seconds*1000};clockTurn=game.turn();clockLastAt=Date.now();renderClocks();if(clockEnabled&&seconds>0){clockTimer=setInterval(()=>{syncClock();if(clockRemaining.w<=0||clockRemaining.b<=0){clearInterval(clockTimer);clockTimer=null}},100)}}
