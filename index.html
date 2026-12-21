@@ -355,7 +355,7 @@ async function renderOngoingGames(){
  const games=Array.isArray(data.games)?data.games:[];games.sort((a,b)=>(b.whiteElo+b.blackElo)-(a.whiteElo+a.blackElo));box.innerHTML="";
  if(!games.length){box.innerHTML='<div class="empty">No ranked games are currently ongoing.</div>';return}
  games.forEach(g=>{const card=document.createElement("div");card.className="published-item";const info=document.createElement("div"),title=document.createElement("strong"),meta=document.createElement("small"),stats=document.createElement("small");
- title.textContent=(g.white||"White")+" ("+g.whiteElo+") vs "+(g.black||"Black")+" ("+g.blackElo+")";meta.textContent=(g.timeControl||"Ranked")+" · "+(g.moves||0)+" plies · "+(g.status==="matched"?"Starting":"In progress");stats.textContent="Combined ELO: "+(g.whiteElo+g.blackElo);info.append(title,meta,stats);
+ title.textContent=(g.white||"White")+" ("+g.whiteElo+") vs "+(g.black||"Black")+" ("+g.blackElo+")";meta.textContent=(g.timeControl||"Ranked")+" · "+(g.status==="matched"?"Starting":"In progress");stats.textContent="Combined ELO: "+(g.whiteElo+g.blackElo);info.append(title,meta,stats);
  const view=document.createElement("button");view.className="btn secondary";view.textContent="Spectate";view.onclick=()=>watchMatch(g.id);card.append(info,view);box.appendChild(card)});
  }catch(error){box.innerHTML="";const empty=document.createElement("div");empty.className="empty";empty.textContent="Could not load ongoing games: "+error.message;box.appendChild(empty)}
 }
