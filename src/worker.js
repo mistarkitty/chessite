@@ -429,7 +429,7 @@ export class MatchRoom {
     if(!side)return json({error:"You are not a player in this match."},403);
     if(url.pathname==="/state")return json(await this.snapshot());
     if(url.pathname==="/move")return this.play(side,body);
-    if(url.pathname==="/resign")return this.finish(side==="white"?"black":"white","resignation");
+    if(url.pathname==="/resign")return this.resign(side);
     return json({error:"Not found."},404);
   }
   async snapshot(){
@@ -444,6 +444,18 @@ export class MatchRoom {
     return this.publicState();
   }
   publicState(){const g=this.data,chess=new Chess(g.fen),history=new Chess(),historyFens=[history.fen()];for(const m of g.moves){try{history.move({from:m.from,to:m.to,promotion:m.promotion||"q"});historyFens.push(history.fen())}catch{break}}return {status:g.status,fen:g.fen,historyFens,moves:g.moves,legalMoves:g.status==="finished"?[]:chess.moves({verbose:true}).map(m=>({from:m.from,to:m.to,capture:!!m.captured,promotion:m.promotion||null})),clocks:g.clocks,turn:g.fen.split(" ")[1]==="w"?"white":"black",whiteId:g.whiteId,blackId:g.blackId,result:g.result,reason:g.reason,startedAt:g.startedAt};}
+  async resign(side){
+    const g=this.data;
+    if(g.status==="finished")return json({game:this.publicState()});
+    const now=Date.now();
+    if(g.status==="active"&&g.lastTick!==null){
+      const turn=g.fen.split(" ")[1]==="w"?"white":"black";
+      g.clocks[turn]-=Math.max(0,now-g.lastTick);
+      g.lastTick=now;
+      if(g.clocks[turn]<=0)return this.finish(turn==="white"?"black":"white","timeout");
+    }
+    return this.finish(side==="white"?"black":"white","resignation");
+  }
   async play(side,body){
     const g=this.data;
     if(g.status==="finished")return json({error:"This game is already over.",game:this.publicState()},409);
