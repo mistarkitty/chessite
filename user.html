@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#18191b"><link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<title>CHESSITE | Player Profile</title>
+<style>
+:root{color-scheme:dark;--bg:#18191b;--panel:#222427;--panel2:#292b2f;--line:#383a3f;--text:#ededed;--muted:#a3a5aa;--accent:#8ab4f8}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Arial,Helvetica,sans-serif}a{color:var(--accent);text-decoration:none}a:hover{color:#b7d2fb}.back{display:inline-block;margin:18px 22px;background:var(--panel2);border:1px solid var(--line);padding:8px 12px;color:var(--text)}main{max-width:760px;margin:auto;padding:28px 22px}h1{font-size:30px;margin:0 0 22px}.panel{background:var(--panel);border:1px solid var(--line);padding:24px}.identity{display:flex;align-items:center;gap:18px}.avatar{width:88px;height:88px;flex:none;border:1px solid var(--line);background:#17191d;object-fit:cover;display:grid;place-items:center;font-size:30px;font-weight:800}.username{font-size:25px;font-weight:750}.muted{color:var(--muted);font-size:13px}.rating{font-size:32px;font-weight:800;color:var(--accent);margin-left:auto;font-variant-numeric:tabular-nums}.stats{display:flex;gap:18px;flex-wrap:wrap;margin-top:22px;color:var(--muted)}.ratings{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:22px}.rating-box{background:var(--panel2);border:1px solid var(--line);padding:14px}.rating-box strong{display:block;font-size:22px}.status{padding:16px;background:var(--panel2);border:1px solid var(--line)}@media(max-width:520px){.panel{padding:16px}.avatar{width:68px;height:68px}.ratings{grid-template-columns:1fr}.rating{font-size:24px}}
+</style>
+</head>
+<body>
+<a class="back" href="/online.html">← Chessite</a>
+<main><h1>Player profile</h1><section class="panel" id="profile"><div class="status">Loading profile…</div></section></main>
+<script>
+(()=>{"use strict";
+const root=document.getElementById("profile");
+const username=new URLSearchParams(location.search).get("username");
+if(!username){root.textContent="No username was provided.";return}
+fetch("/api/users/"+encodeURIComponent(username)).then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Could not load profile.");return d.user}).then(u=>{
+document.title="CHESSITE | "+u.username;
+root.innerHTML="";
+const identity=document.createElement("div");identity.className="identity";
+const avatar=u.avatar_data?document.createElement("img"):document.createElement("div");avatar.className="avatar";
+if(u.avatar_data){avatar.src=u.avatar_data;avatar.alt=u.username+" profile picture"}else{avatar.textContent=u.username.slice(0,1).toUpperCase()}
+identity.appendChild(avatar);
+const name=document.createElement("div");const label=document.createElement("div");label.className="muted";label.textContent="CHESSITE PLAYER";const title=document.createElement("div");title.className="username";title.textContent=u.username;name.append(label,title);identity.appendChild(name);
+const rating=document.createElement("div");rating.className="rating";rating.textContent=u.blitz_rating??1000;identity.appendChild(rating);root.appendChild(identity);
+const stats=document.createElement("div");stats.className="stats";stats.textContent="Wins "+u.wins+" · Losses "+u.losses+" · Draws "+u.draws;root.appendChild(stats);
+const ratings=document.createElement("div");ratings.className="ratings";
+for(const [label,value] of [["Rapid",u.rapid_rating],["Blitz",u.blitz_rating],["Bullet",u.bullet_rating]]){const box=document.createElement("div");box.className="rating-box";const l=document.createElement("div");l.className="muted";l.textContent=label;const v=document.createElement("strong");v.textContent=value??1000;box.append(l,v);ratings.appendChild(box)}
+root.appendChild(ratings);
+}).catch(e=>{root.innerHTML="";const msg=document.createElement("div");msg.className="status";msg.textContent=e.message;root.appendChild(msg)});
+})();
+</script>
+</body></html>
