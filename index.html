@@ -467,7 +467,7 @@ async function engineMove(){
   const decisionSearch=await engineSearch(game.fen(),12,20,1);
   const decisionScore=scoreFromInfo(decisionSearch.info,botColor);
   const decisionMate=mateFromInfo(decisionSearch.info,botColor);
-  let decision=botDecision(personality,decisionScore??0,decisionMate); if(decision==="draw"&&drawOffersThisGame.has(personality))decision="play";
+  const decision="play"; // Bots never offer draws or resign.
   if(decision==="resign"){
    manualResult=botColor==="w"?"0-1":"1-0";
    botBusy=false;
