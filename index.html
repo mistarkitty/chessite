@@ -237,18 +237,54 @@ function engineSearch(fen,depth,skill,multi){const task=engineSearchQueue.then((
 let postGameEngine=null,postGameEngineReady=false,postGameEngineInitPromise=null,postGameEngineWait=null,postGameSearchQueue=Promise.resolve();
 function ensurePostGameEngine(){if(postGameEngineReady&&postGameEngine)return Promise.resolve();if(postGameEngineInitPromise)return postGameEngineInitPromise;postGameEngineInitPromise=new Promise((resolve,reject)=>{let settled=false,timeout=null,index=0;const paths=engineWorkerPaths();const fail=error=>{if(settled)return;clearTimeout(timeout);postGameEngineWait=null;if(postGameEngine){postGameEngine.terminate();postGameEngine=null}postGameEngineReady=false;if(index<paths.length){startNext();return}settled=true;reject(error)};const ready=()=>{if(settled)return;settled=true;clearTimeout(timeout);postGameEngineWait=null;resolve()};const startNext=()=>{clearTimeout(timeout);if(postGameEngine){postGameEngine.terminate();postGameEngine=null}const path=paths[index++];try{postGameEngine=new Worker(path);postGameEngine.onmessage=e=>{const line=String(e.data||"");if(line==="uciok"){const threads=window.crossOriginIsolated?Math.max(1,Math.min(2,(navigator.hardwareConcurrency||2)-1)):1;postGameEngine.postMessage("setoption name Threads value "+threads);postGameEngine.postMessage("setoption name Hash value 128");postGameEngine.postMessage("setoption name MultiPV value 1");postGameEngine.postMessage("isready");return}if(line==="readyok"){postGameEngineReady=true;if(postGameEngineWait){postGameEngineWait();postGameEngineWait=null}return}if(postGameEngineWait&&line.startsWith("info ")){if(!/\bmultipv\s+\d+/.test(line)||/\bmultipv\s+1\b/.test(line))postGameEngineWait.info=line;if(postGameEngineWait.infos)postGameEngineWait.infos.push(line);return}if(postGameEngineWait&&line.startsWith("bestmove ")){const w=postGameEngineWait;postGameEngineWait=null;w.resolve(line.split(/\s+/)[1])}};postGameEngine.onerror=e=>fail(new Error("Post-game worker failed at "+path+": "+(e.message||"worker load error")));postGameEngine.onmessageerror=()=>fail(new Error("Post-game worker sent unreadable data"));postGameEngineWait=ready;timeout=setTimeout(()=>fail(new Error("Post-game engine took too long to initialize")),30000);postGameEngine.postMessage("uci")}catch(e){fail(e)}};startNext()}).catch(error=>{postGameEngineInitPromise=null;throw error});return postGameEngineInitPromise}
 function localPostGameSearch(fen,depth,multi=8){const task=postGameSearchQueue.then(()=>ensurePostGameEngine()).then(()=>new Promise((resolve,reject)=>{const begin=()=>{const wait={info:"",infos:[],resolve:best=>resolve({best,info:wait.info,infos:wait.infos})};postGameEngineWait=wait;postGameEngine.postMessage("setoption name Skill Level value 20");postGameEngine.postMessage("setoption name MultiPV value "+multi);postGameEngine.postMessage("position fen "+fen);postGameEngine.postMessage("go depth "+depth)};if(postGameEngineReady)begin();else{const poll=()=>postGameEngineReady?begin():setTimeout(poll,80);poll()}}));postGameSearchQueue=task.then(()=>undefined,()=>undefined);return task}
-let cloudAnalysisAbort=null,cloudAnalysisStopped=false,analysisEngineMode="cloud";
+let cloudAnalysisAbort=null,cloudAnalysisStopped=false,analysisEngineMode="lichess",lichessCooldownUntil=0,lichessRequestQueue=Promise.resolve();
+async function requestLichessCloudEval(fen,multi=1,signal){
+ if(Date.now()<lichessCooldownUntil)throw new Error("Lichess rate-limit cooldown is active.");
+ const task=lichessRequestQueue.then(async()=>{
+  const url=new URL("https://chessite-api.mistarkitty.workers.dev/api/cloud-eval");
+  url.searchParams.set("fen",fen);url.searchParams.set("multiPv",String(Math.max(1,Math.min(5,multi))));url.searchParams.set("variant","standard");
+  const response=await fetch(url.toString(),{method:"GET",signal});
+  if(response.status===429){lichessCooldownUntil=Date.now()+60000;throw new Error("Lichess rate limit reached. Cloud requests paused for 60 seconds.");}
+  if(!response.ok)throw new Error("Lichess Cloud Eval returned HTTP "+response.status);
+  return await response.json();
+ });
+ lichessRequestQueue=task.then(()=>undefined,()=>undefined);
+ return task;
+}
+function cloudEvalToSearch(data,fen,depth){
+ if(!data||!Array.isArray(data.pvs)||!data.pvs.length||!Number.isFinite(data.depth)||data.depth<16)throw new Error("Position is not available in Lichess's cloud database.");
+ const turn=(fen.trim().split(/\\s+/)[1]||"w"),infos=[];
+ data.pvs.slice(0,5).forEach((pv,index)=>{
+  if(typeof pv.moves!=="string"||!pv.moves.trim())return;
+  const moves=pv.moves.trim().split(/\\s+/),sideSign=turn==="w"?1:-1;
+  let score;
+  if(Number.isFinite(pv.cp))score="cp "+Math.round(pv.cp*sideSign);
+  else if(Number.isFinite(pv.mate))score="mate "+Math.round(pv.mate*sideSign);
+  else return;
+  infos.push("info depth "+depth+" multipv "+(index+1)+" score "+score+" pv "+moves.join(" "));
+ });
+ if(!infos.length)throw new Error("Lichess returned no usable principal variation.");
+ const first=infos[0],best=first.match(/\\bpv ([a-h][1-8][a-h][1-8][qrbn]?)/)?.[1];
+ if(!best)throw new Error("Lichess returned an invalid principal variation.");
+ return {best,info:first,infos,source:"Lichess Cloud",cloudDepth:data.depth,cloudKnodes:data.knodes||0};
+}
 async function postGameSearch(fen,depth,multi=8){
- const controller=new AbortController();cloudAnalysisAbort=controller;const timeout=setTimeout(()=>controller.abort(),90000);
+ const controller=new AbortController();cloudAnalysisAbort=controller;const timeout=setTimeout(()=>controller.abort(),12000);
  try{
-  const response=await fetch("https://chessite-api.mistarkitty.workers.dev/api/analysis",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({fen,depth,multi}),signal:controller.signal});
-  if(!response.ok)throw new Error("Cloud Stockfish returned HTTP "+response.status);
-  const result=await response.json();
-  if(!result||typeof result.best!=="string"||typeof result.info!=="string"||!Array.isArray(result.infos))throw new Error("Cloud Stockfish returned an invalid analysis response");
-  analysisEngineMode="cloud";return result;
- }catch(error){
-  if(cloudAnalysisStopped)throw error;
-  analysisEngineMode="local";$("analysisStatus").textContent="Cloud engine unavailable. Switching to local Stockfish…";
+  if(multi<=5){
+   try{
+    const cached=await requestLichessCloudEval(fen,5,controller.signal);
+    const result=cloudEvalToSearch(cached,fen,depth);
+    analysisEngineMode="lichess";
+    $("engineLine").textContent="Lichess Cloud · cached depth "+result.cloudDepth;
+    return result;
+   }catch(error){
+    if(cloudAnalysisStopped)throw error;
+    if(lichessCooldownUntil>Date.now())$("analysisStatus").textContent="Lichess rate limited the cloud lookup. Switching to local Stockfish…";
+   }
+  }
+  if(cloudAnalysisStopped)throw new Error("Analysis stopped.");
+  analysisEngineMode="local";$("analysisStatus").textContent="Position not cached by Lichess. Switching to local Stockfish…";
   return await localPostGameSearch(fen,depth,multi);
  }finally{clearTimeout(timeout);if(cloudAnalysisAbort===controller)cloudAnalysisAbort=null}
 }
