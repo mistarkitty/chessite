@@ -546,6 +546,7 @@ async function resolveBotDrawOffer(personality,offerScore){
 }
 function kittyOpeningMove(){
  const legal=game.moves({verbose:true}),history=game.history({verbose:true}),uci=m=>m.from+m.to+(m.promotion||"");
+ for(const m of legal){const test=new Chess(game.fen());if(test.move({from:m.from,to:m.to,promotion:m.promotion||"q"})&&test.in_checkmate())return uci(m);}
  const find=x=>legal.some(m=>uci(m)===x)?x:null;
  if(history.length===0){if(game.turn()==="w")return find("e2e4");return null;}
  if(history.length===1&&game.turn()==="b"){const first=history[0].from+history[0].to;if(first==="e2e4")return find("e7e5");if(first==="d2d4")return find("d7d5");}
