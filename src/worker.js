@@ -96,7 +96,7 @@ async function api(request, env, url) {
     if(!user)return json({error:"Sign in first."},401);
     const body=await request.json().catch(()=>null);
     const avatar=body?.avatar;
-    if(avatar!==null && (typeof avatar!=="string" || avatar.length>90000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar))) return json({error:"Upload a JPEG image smaller than 65 KB."},400);
+    if(avatar!==null && (typeof avatar!=="string" || avatar.length>24000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar))) return json({error:"Upload a JPEG image smaller than 18 KB."},400);
     await env.DB.prepare("UPDATE users SET avatar_data=? WHERE id=?").bind(avatar,user.id).run();
     return json({ok:true,avatar_data:avatar});
   }
