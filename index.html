@@ -989,7 +989,7 @@ async function evaluateVariation(){
     const afterScore=next.mate!==null&&next.mate!==undefined?(next.mate>0?10:-10):next.score;
     const loss=beforeScore===null||afterScore===null?0:Math.max(0,Math.min(10,(beforeScore-afterScore)*mover));
     const same=!!(prev.uci&&prev.uci.slice(0,4)===move.from+move.to&&(prev.uci.length<5||prev.uci[4]===(move.promotion||"")));
-    const after=variationPosition(v,i+1),reply=v.moves[i+1],replyPosition=i+1<v.moves.length?variationPosition(v,i+2):null;const matingDeflection=isMatingDeflection(before,move,next.mate);const stalemateSacrifice=isStalemateSacrifice(after,{...move,color:before.turn()});const sacrificed=isPieceSacrifice(before,after,{...move,from:move.from,to:move.to},reply,replyPosition)||matingDeflection||stalemateSacrifice;next.moveGrade=classify(loss,{...move,color:before.turn()},i,beforeScore,afterScore,sacrificed,same,before.moves().length,matingDeflection,false,stalemateSacrifice);
+    const after=variationPosition(v,i+1),reply=v.moves[i+1],replyPosition=i+1<v.moves.length?variationPosition(v,i+2):null;const matingDeflection=isMatingDeflection(before,move,reply,next.mate);const stalemateSacrifice=isStalemateSacrifice(after,{...move,color:before.turn()});const sacrificed=isPieceSacrifice(before,after,{...move,from:move.from,to:move.to},reply,replyPosition)||matingDeflection||stalemateSacrifice;next.moveGrade=classify(loss,{...move,color:before.turn()},i,beforeScore,afterScore,sacrificed,same,before.moves().length,matingDeflection,false,stalemateSacrifice);
     next.loss=loss;
    }
    persistVariations();
