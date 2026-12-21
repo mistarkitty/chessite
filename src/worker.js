@@ -173,6 +173,13 @@ async function api(request, env, url) {
     if(action==="resign" && method==="POST") return roomRequest(env,matchId,user,"resign");
   }
   const publicGameRoute=path.match(/^\/api\/public-games\/([a-f0-9-]+)$/i);
+  const publicGameReactionRoute=path.match(/^\/api\/public-games\/([a-f0-9-]+)\/reaction$/i);
+  if(path==="/api/public-games" && method==="GET") {
+    const viewer=await currentUser(request,env);
+    const rows=await env.DB.prepare("SELECT pg.id,pg.game_json,pg.created_at,u.username AS publisher,(SELECT COUNT(*) FROM public_game_reactions r WHERE r.game_id=pg.id AND r.liked=1) AS likes,CASE WHEN EXISTS(SELECT 1 FROM public_game_reactions r WHERE r.game_id=pg.id AND r.user_id=? AND r.liked=1) THEN 1 ELSE 0 END AS liked,CASE WHEN EXISTS(SELECT 1 FROM public_game_reactions r WHERE r.game_id=pg.id AND r.user_id=? AND r.favorited=1) THEN 1 ELSE 0 END AS favorited FROM public_games pg LEFT JOIN users u ON u.id=pg.user_id ORDER BY pg.created_at DESC LIMIT 100").bind(viewer?.id||"",viewer?.id||"").all();
+    const games=(rows.results||[]).map(row=>{let game={};try{game=JSON.parse(row.game_json)}catch{}return {id:row.id,name:game.name||"Untitled game",white:game.white||"White",black:game.black||"Black",result:game.result||"*",createdAt:row.created_at,moves:Array.isArray(game.moves)?game.moves.length:0,timeControl:game.timeControl||null,publisher:row.publisher||"Guest",likes:row.likes||0,liked:!!row.liked,favorited:!!row.favorited}});
+    return json({games},200,{"cache-control":"no-store"});
+  }
   if(path==="/api/public-games" && method==="POST") {
     const body=await request.json().catch(()=>null);
     if(!body||typeof body.ownerToken!=="string"||body.ownerToken.length<32||!body.game||typeof body.game!=="object") return json({error:"Invalid public game."},400);
@@ -182,12 +189,29 @@ async function api(request, env, url) {
     await env.DB.prepare("INSERT INTO public_games(id,owner_token_hash,game_json,created_at,updated_at,user_id) VALUES(?,?,?,?,?,?)").bind(id,await hash(body.ownerToken),JSON.stringify(game),now,now,owner?.id||null).run();
     return json({id,url:"/game.html?id="+id},201);
   }
+  if(publicGameReactionRoute && method==="POST") {
+    const user=await currentUser(request,env);
+    if(!user)return json({error:"Sign in first."},401);
+    if(user.is_banned)return json({error:"This account is banned."},403);
+    const id=publicGameReactionRoute[1],body=await request.json().catch(()=>null);
+    if(!body||!["like","favorite"].includes(body.kind)||typeof body.active!=="boolean")return json({error:"Invalid reaction."},400);
+    const exists=await env.DB.prepare("SELECT id FROM public_games WHERE id=?").bind(id).first();
+    if(!exists)return json({error:"Public game not found."},404);
+    const previous=await env.DB.prepare("SELECT liked,favorited FROM public_game_reactions WHERE game_id=? AND user_id=?").bind(id,user.id).first();
+    const liked=body.kind==="like"?(body.active?1:0):(previous?.liked||0);
+    const favorited=body.kind==="favorite"?(body.active?1:0):(previous?.favorited||0);
+    if(!liked&&!favorited)await env.DB.prepare("DELETE FROM public_game_reactions WHERE game_id=? AND user_id=?").bind(id,user.id).run();
+    else await env.DB.prepare("INSERT INTO public_game_reactions(game_id,user_id,liked,favorited,created_at,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(game_id,user_id) DO UPDATE SET liked=excluded.liked,favorited=excluded.favorited,updated_at=excluded.updated_at").bind(id,user.id,liked,favorited,Date.now(),Date.now()).run();
+    const likes=await env.DB.prepare("SELECT COUNT(*) AS count FROM public_game_reactions WHERE game_id=? AND liked=1").bind(id).first();
+    return json({ok:true,likes:likes?.count||0,liked:!!liked,favorited:!!favorited});
+  }
   if(publicGameRoute) {
     const id=publicGameRoute[1];
     if(method==="GET") {
-      const row=await env.DB.prepare("SELECT game_json,created_at,updated_at FROM public_games WHERE id=?").bind(id).first();
+      const viewer=await currentUser(request,env);
+      const row=await env.DB.prepare("SELECT pg.game_json,pg.created_at,pg.updated_at,u.username AS publisher,(SELECT COUNT(*) FROM public_game_reactions r WHERE r.game_id=pg.id AND r.liked=1) AS likes,CASE WHEN EXISTS(SELECT 1 FROM public_game_reactions r WHERE r.game_id=pg.id AND r.user_id=? AND r.liked=1) THEN 1 ELSE 0 END AS liked,CASE WHEN EXISTS(SELECT 1 FROM public_game_reactions r WHERE r.game_id=pg.id AND r.user_id=? AND r.favorited=1) THEN 1 ELSE 0 END AS favorited FROM public_games pg LEFT JOIN users u ON u.id=pg.user_id WHERE pg.id=?").bind(viewer?.id||"",viewer?.id||"",id).first();
       if(!row)return json({error:"Public game not found."},404);
-      try{return json({game:JSON.parse(row.game_json),createdAt:row.created_at,updatedAt:row.updated_at},200,{"cache-control":"no-store"})}catch{return json({error:"This public game is unavailable."},500)}
+      try{return json({game:JSON.parse(row.game_json),publisher:row.publisher||"Guest",likes:row.likes||0,liked:!!row.liked,favorited:!!row.favorited,createdAt:row.created_at,updatedAt:row.updated_at},200,{"cache-control":"no-store"})}catch{return json({error:"This public game is unavailable."},500)}
     }
     if(method==="PUT") {
       const ownerToken=request.headers.get("x-game-owner-token")||"";
