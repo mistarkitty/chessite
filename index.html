@@ -419,7 +419,7 @@ function savePublishedGameToLibrary(){
  delete copy.publicId;delete copy.ownerToken;delete copy.liked;delete copy.favorited;delete copy.likes;delete copy.publisher;
  all.unshift(copy);setSaved(all);refreshPublicGameActions();toast("Game and its analysis saved to your library.");
 }
-function setSaved(a){localStorage.setItem("chessite-games",JSON.stringify(a));renderHomeRecent()}
+function setSaved(a){localStorage.setItem("chessite-games",JSON.stringify(a));renderHomeRecent();fetch("/api/my-saved-games",{method:"PUT",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({games:a.slice(0,300)})}).catch(e=>console.warn("Could not sync saved games:",e))}
 function saveAnalysis(id,data){const a=getSaved(),g=a.find(x=>x.id===id);if(g){g.analysis=data;setSaved(a);if(reviewGame)reviewGame=g;if(g.publicId&&g.ownerToken)syncPublishedGame(g).catch(e=>console.warn("Could not update public game:",e))}}
 function getLast(g){const h=g.history({verbose:true});return h[h.length-1]||null}
 function isDeadPosition(g){
