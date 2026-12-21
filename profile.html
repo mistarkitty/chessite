@@ -10,6 +10,7 @@
 /* Lichess-inspired green interface */
 :root{--bg:#171916;--panel:#20241f;--panel2:#292f27;--line:#394136;--text:#e8ebdf;--muted:#a0a89a;--accent:#91b64b;--red:#d97979}
 body{background:#171916;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.back-link{color:var(--muted);text-decoration:none;font-size:14px}.back-link:hover{color:var(--text)}
 .top{height:54px;background:#20241f;border-bottom:1px solid #343b30;padding:0 clamp(16px,3vw,42px)}
 .brand{letter-spacing:.08em;font-size:17px}
 main{max-width:760px;padding:32px 22px}
@@ -41,7 +42,7 @@ input,select,textarea{background:#191c17!important;color:#e9ecdf!important;borde
 </style>
 </head>
 <body>
-<header class="top"><div class="brand">CHESS<span>ITE</span></div><a href="/">← Main site</a></header>
+<header class="top"><div class="brand">CHESS<span>ITE</span></div><a class="back-link" href="/">← Back</a></header>
 <main>
 <h1>Profile Settings</h1>
 <section class="panel">
