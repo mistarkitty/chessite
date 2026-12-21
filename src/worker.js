@@ -49,7 +49,7 @@ async function api(request, env, url) {
         signal:AbortSignal.timeout(90000)
       });
       const payload=await upstream.text();
-      return new Response(payload,{status:upstream.status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store"}});
+      return new Response(payload,{status:upstream.status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"no-store","access-control-allow-origin":request.headers.get("Origin")||"*","vary":"Origin"}});
     } catch(error) {
       console.error("Stockfish upstream unavailable:",error);
       return json({error:"Cloud Stockfish is unavailable."},502);
