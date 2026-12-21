@@ -278,7 +278,7 @@ async function api(request, env, url) {
       ...(ranked.results||[]).map(row=>{try{return {...JSON.parse(row.game_json),id:"ranked-"+row.match_id,createdAt:row.created_at,source:"Ranked saved game",matchId:row.match_id}}catch{return null}}),
       ...(published.results||[]).map(row=>{try{return {...JSON.parse(row.game_json),id:row.id,createdAt:row.created_at,source:"Published game"}}catch{return null}}),
       ...(saved.results||[]).map(row=>{try{return {...JSON.parse(row.game_json),id:row.id,createdAt:row.created_at,source:"Saved game"}}catch{return null}})
-    ].filter(Boolean).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+    ].filter(Boolean).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).filter((game,index,all)=>all.findIndex(other=>other.id===game.id)===index);
     return json({username:target.username,games},200,{"cache-control":"no-store"});
   }
   if(path==="/api/admin/users" && method==="GET") {
