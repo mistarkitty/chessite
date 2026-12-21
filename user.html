@@ -53,6 +53,14 @@ if(!data.games?.length){const empty=document.createElement("div");empty.classNam
     const section=document.createElement("section");section.style.marginTop="30px";
     const heading=document.createElement("h2");heading.textContent="Admin: All player games";section.appendChild(heading);
     const note=document.createElement("div");note.className="muted";note.textContent="Includes automatically saved ranked games and published games.";section.appendChild(note);
+    const moderation=document.createElement("div");moderation.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0";
+    const moderationStatus=document.createElement("div");moderationStatus.className="muted";moderationStatus.style.width="100%";
+    moderationStatus.textContent=payload.is_banned?"Banned"+(payload.ban_reason?" · "+payload.ban_reason:""):"Account is active.";
+    const ban=document.createElement("button");ban.type="button";ban.textContent=payload.is_banned?"Unban account":"Ban account";ban.style.cssText="background:#292b2f;color:#ededed;border:1px solid #555;padding:9px 13px;cursor:pointer";
+    ban.addEventListener("click",async()=>{try{ban.disabled=true;const response=await fetch(payload.is_banned?"/api/admin/unban":"/api/admin/ban",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify(payload.is_banned?{username}:{username,reason:prompt("Reason for ban (optional):")||""})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"Moderation action failed.");location.reload()}catch(error){moderationStatus.textContent=error.message;ban.disabled=false}});
+    const remove=document.createElement("button");remove.type="button";remove.textContent="Delete account permanently";remove.style.cssText="background:#4a2024;color:#fff;border:1px solid #814047;padding:9px 13px;cursor:pointer";
+    remove.addEventListener("click",async()=>{if(!confirm("PERMANENTLY delete "+username+"'s account, profile, games, and login sessions? This cannot be undone."))return;if(prompt("Type DELETE to confirm account deletion:")!=="DELETE")return;try{remove.disabled=true;const response=await fetch("/api/admin/delete-user",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({username})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"Account deletion failed.");location.href="/online.html"}catch(error){moderationStatus.textContent=error.message;remove.disabled=false}});
+    moderation.append(moderationStatus,ban,remove);section.appendChild(moderation);
     const list=document.createElement("div");list.className="games";
     if(!payload.games?.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="No server-saved games found.";list.appendChild(empty)}
     for(const game of payload.games||[]){
