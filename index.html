@@ -196,6 +196,54 @@ input:focus,select:focus,textarea:focus{border-color:#8ab4f8!important}
 @media(max-width:760px){#home .home-layout{grid-template-columns:1fr}#home .menu-card{min-height:108px}}
 @media(max-width:520px){#home.screen{padding:24px 13px}#home .menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}#home .menu-card{padding:13px;min-height:100px}}
 </style>
+
+<style>
+/* Larger home menu and mode selection */
+#home.screen{max-width:1500px;padding:48px 42px 58px}
+#home .hero{margin-bottom:32px}
+#home .hero h1{font-size:34px}
+#home .home-layout{grid-template-columns:minmax(0,1.45fr) minmax(340px,.9fr);gap:20px}
+#home .menu-grid{gap:14px}
+#home .menu-card{min-height:158px;padding:22px 24px}
+#home .menu-card .symbol{font-size:31px}
+#home .menu-card strong{font-size:20px}
+#home .menu-card small{font-size:13px;margin-top:7px}
+#home .home-recent{padding:21px 22px}
+#home .home-recent-head h2{font-size:18px}
+#home .home-recent-game{padding:15px 3px}
+#home .home-recent-info strong{font-size:14px}
+#home .home-recent-info small{font-size:12px}
+#modes.screen{max-width:1120px;padding:42px 34px 56px}
+#modes .section-head{margin-bottom:28px}
+#modes .section-head h2{font-size:32px}
+#modes .mode-list{gap:12px}
+#modes .mode-option{min-height:96px;padding:22px 25px;gap:22px}
+#modes .mode-icon{width:44px;font-size:33px}
+#modes .mode-option strong{font-size:20px}
+#modes .mode-arrow{font-size:28px}
+#modes #fenSetup,#modes #modeSettings{max-width:none;width:100%}
+#modes #modeSettings{padding:20px;gap:16px}
+@media(max-width:760px){
+ #home.screen{padding:30px 18px}
+ #home .home-layout{grid-template-columns:1fr}
+ #home .menu-card{min-height:132px;padding:18px}
+ #modes.screen{padding:30px 18px}
+ #modes .mode-option{min-height:82px;padding:18px}
+}
+@media(max-width:520px){
+ #home.screen{padding:24px 13px}
+ #home .menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+ #home .menu-card{min-height:112px;padding:14px}
+ #home .menu-card .symbol{font-size:25px}
+ #home .menu-card strong{font-size:16px}
+ #home .menu-card small{font-size:11px}
+ #modes.screen{padding:24px 13px}
+ #modes .mode-option{min-height:74px;padding:15px;gap:13px}
+ #modes .mode-option strong{font-size:17px}
+ #modes .mode-icon{font-size:27px;width:34px}
+}
+</style>
+
 </head>
 <body>
 <header class="topbar"><div class="brand">CHESS<span>ITE</span></div></header>
