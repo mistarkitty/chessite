@@ -122,7 +122,7 @@ input:focus,select:focus,textarea:focus{border-color:#8ab4f8!important}
 <h2>Board &amp; Pieces</h2>
 <div class="field"><label for="pieceStyle">Piece style</label><select id="pieceStyle"><option value="default">Default</option><option value="fantasy">Fantasy</option><option value="cardinal">Cardinal</option><option value="caliente">Caliente</option><option value="fresca">Fresca</option><option value="cooke">Cooke</option><option value="pixel">Pixel</option></select></div>
 <div class="piece-preview" id="piecePreview" aria-label="Preview of all chess pieces"></div>
-<div class="field"><label for="boardStyle">Board style</label><select id="boardStyle"><option value="default">Default</option><option value="brown">Brown</option><option value="green">Green</option><option value="blackwhite">Black &amp; White</option></select></div>
+<div class="field"><label for="boardStyle">Board style</label><select id="boardStyle"><option value="default">Default</option><option value="brown">Brown</option><option value="green">Green</option><option value="blackwhite">Black &amp; White</option><option value="red">Red</option><option value="dark">Dark</option><option value="light">Light</option></select></div>
 <div class="board-preview" id="boardPreview" aria-label="Board color preview"></div>
 <p class="muted">These settings apply to offline games, online games, saved games, and analysis on this browser.</p>
 </section>
@@ -140,7 +140,7 @@ let authMode="login",user=null;
 const pieceNames=["P","N","B","R","Q","K"];
 function pieceStyle(){return localStorage.getItem("chessite-piece-style")||"default"}
 function boardStyle(){return localStorage.getItem("chessite-board-style")||"default"}
-function boardColors(style){return ({default:["#e3e7ef","#7185a5"],brown:["#f0d9b5","#b58863"],green:["#eeeed2","#769656"],blackwhite:["#ffffff","#000000"]})[style]||["#e3e7ef","#7185a5"]}
+function boardColors(style){return ({default:["#e3e7ef","#7185a5"],brown:["#f0d9b5","#b58863"],green:["#eeeed2","#769656"],blackwhite:["#ffffff","#000000"],red:["#f0d0d0","#b65d5d"],dark:["#242424","#000000"],light:["#ffffff","#bdbdbd"]})[style]||["#e3e7ef","#7185a5"]}
 function applyBoardStyle(style){const c=boardColors(style);document.documentElement.style.setProperty("--board-light",c[0]);document.documentElement.style.setProperty("--board-dark",c[1])}
 function renderAppearance(){const ps=pieceStyle(),bs=boardStyle();$("pieceStyle").value=ps;$("boardStyle").value=bs;const preview=$("piecePreview");preview.innerHTML="";for(const color of ["w","b"])for(const piece of pieceNames){const img=document.createElement("img");img.src=(ps==="default"?"/pieces/":"/"+ps+"/")+color+piece+".svg";img.alt=(color==="w"?"White ":"Black ")+({P:"pawn",N:"knight",B:"bishop",R:"rook",Q:"queen",K:"king"}[piece]);preview.appendChild(img)}const board=$("boardPreview");board.innerHTML="";for(let i=0;i<64;i++)board.appendChild(document.createElement("span"));applyBoardStyle(bs)}
 $("pieceStyle").addEventListener("change",()=>{localStorage.setItem("chessite-piece-style",$("pieceStyle").value);renderAppearance()});
