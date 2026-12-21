@@ -37,6 +37,23 @@ async function roomRequest(env, matchId, user, action, body={}) {
 }
 async function api(request, env, url) {
   const path=url.pathname, method=request.method;
+  if(path==="/api/cloud-eval" && method==="GET") {
+    const fen=url.searchParams.get("fen")||"",multiPv=Number(url.searchParams.get("multiPv")||"5"),variant=url.searchParams.get("variant")||"standard";
+    const cors={"access-control-allow-origin":request.headers.get("Origin")||"*","vary":"Origin"};
+    if(!fen || fen.length>200 || !Number.isInteger(multiPv) || multiPv<1 || multiPv>5 || variant!=="standard") return json({error:"Invalid cloud evaluation request."},400,cors);
+    try {
+      const upstreamUrl=new URL("https://lichess.org/api/cloud-eval");
+      upstreamUrl.searchParams.set("fen",fen);
+      upstreamUrl.searchParams.set("multiPv",String(multiPv));
+      upstreamUrl.searchParams.set("variant",variant);
+      const upstream=await fetch(upstreamUrl.toString(),{headers:{"user-agent":"Chessite chess analysis"},signal:AbortSignal.timeout(10000)});
+      const payload=await upstream.text();
+      return new Response(payload,{status:upstream.status,headers:{"content-type":"application/json; charset=utf-8","cache-control":"public, max-age=30",...cors}});
+    } catch(error) {
+      console.error("Lichess cloud evaluation unavailable:",error);
+      return json({error:"Lichess cloud evaluation is unavailable."},502,cors);
+    }
+  }
   if(path==="/api/analysis" && method==="POST") {
     if(!env.STOCKFISH_ORIGIN || !env.STOCKFISH_TOKEN) return json({error:"Cloud Stockfish is not configured."},503);
     const body=await request.json().catch(()=>null);
