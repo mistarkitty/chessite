@@ -1,9 +1,8 @@
-export async function onRequest({ request, env }) {
-  if (!env.CHESSITE_API_ORIGIN) {
-    return Response.json({ error: "Ranked API is not configured on this Pages project." }, { status: 503 });
-  }
+const API_ORIGIN = "https://chessite-api.mistarkitty.workers.dev";
+
+export async function onRequest({ request }) {
   const incoming = new URL(request.url);
-  const upstream = new URL(incoming.pathname + incoming.search, env.CHESSITE_API_ORIGIN);
+  const upstream = new URL(incoming.pathname + incoming.search, API_ORIGIN);
   const headers = new Headers(request.headers);
   headers.delete("host");
   const response = await fetch(upstream, {
