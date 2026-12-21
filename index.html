@@ -668,6 +668,43 @@ function kittyKnightFork(legal){
  }
  candidates.sort((a,b)=>b.score-a.score);return candidates.length?candidates[0].uci:null;
 }
+async function chooseBlunderfishMove(){
+ const legal=game.moves({verbose:true});
+ if(!legal.length)return null;
+ const root=game.turn(),uci=m=>m.from+m.to+(m.promotion||"");
+ const safe=legal.filter(m=>{
+  const after=new Chess(game.fen());
+  after.move({from:m.from,to:m.to,promotion:m.promotion||"q"});
+  return !after.in_checkmate();
+ });
+ const pool=safe.length?safe:legal;
+ // If Blunderfish is completely winning, actively look for a draw instead.
+ const advantage=materialBalance(game,root);
+ if(advantage>=5){
+  const drawMoves=[];
+  for(const m of pool){
+   const after=new Chess(game.fen());
+   after.move({from:m.from,to:m.to,promotion:m.promotion||"q"});
+   if(after.is_stalemate()||after.in_threefold_repetition()){drawMoves.push(m);continue}
+   for(const reply of after.moves({verbose:true})){
+    const next=new Chess(after.fen());
+    next.move({from:reply.from,to:reply.to,promotion:reply.promotion||"q"});
+    if(next.is_stalemate()||next.in_threefold_repetition()){
+     drawMoves.push(m);break;
+    }
+   }
+  }
+  if(drawMoves.length)return drawMoves[Math.floor(Math.random()*drawMoves.length)];
+ }
+ // Prefer hanging the piece that just moved, but never deliberately deliver mate.
+ const hanging=pool.filter(m=>{
+  const after=new Chess(game.fen());
+  after.move({from:m.from,to:m.to,promotion:m.promotion||"q"});
+  return after.moves({verbose:true}).some(reply=>reply.to===m.to&&reply.captured);
+ });
+ const choices=hanging.length&&Math.random()<.72?hanging:pool;
+ return choices[Math.floor(Math.random()*choices.length)];
+}
 async function engineMove(){
  if(isGameOver(game)||mode==="local"||botBusy)return;
  botBusy=true;
@@ -676,23 +713,10 @@ async function engineMove(){
  try{
   const personality=botTypes[game.turn()],botColor=game.turn();
   await ensureEngine();
-  const decisionSearch=await engineSearch(game.fen(),12,20,1);
-  const decisionScore=scoreFromInfo(decisionSearch.info,botColor);
-  const decisionMate=mateFromInfo(decisionSearch.info,botColor);
-  const decision="play"; // Bots never offer draws or resign.
-  if(decision==="resign"){
-   manualResult=botColor==="w"?"0-1":"1-0";
-   botBusy=false;
-   $("engineStatus").textContent=botLabel(personality)+" resigns.";
-   finishGame();
-   return;
-  }
-  if(decision==="draw"){drawOffersThisGame.add(personality);
-   const accepted=await resolveBotDrawOffer(personality,decisionScore??0);
-   if(accepted){botBusy=false;return}
-  }
   let u;
-  if(personality==="trickyfish"){
+  if(personality==="blunderfish"){
+   u=await chooseBlunderfishMove();
+  }else if(personality==="trickyfish"){
    const legal=game.moves({verbose:true}),root=game.turn(),sign=root==="w"?1:-1;
    const depth=18,multi=Math.min(16,legal.length),result=await engineSearch(game.fen(),depth,20,multi),latest=new Map();
    for(const line of result.infos||[]){
@@ -758,7 +782,7 @@ async function engineMove(){
   }
   if(isGameOver(game)||manualResult){botBusy=false;return;}
   if(!u||u==="(none)"||u==="0000")throw new Error("Engine did not return a move");
-  if(personality!=="randomfish")u=await avoidThreefoldTrap(u);
+  if(personality!=="randomfish"&&personality!=="blunderfish")u=await avoidThreefoldTrap(u);
   const move=glideMove(u.slice(0,2),u.slice(2,4),()=>game.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"}));
   if(move){clockMoveCompleted(botColor);selected=null;}
   if(move){
