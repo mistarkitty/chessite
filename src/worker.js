@@ -107,7 +107,7 @@ async function api(request, env, url) {
   if(path==="/api/auth/me" && method==="GET") {
     const user=await currentUser(request,env); return user?json({user}):json({user:null},401);
   }
-  if(path.startsWith("/api/queue/")) {
+  const publicUserRoute=path.match(/^\\/api\\/users\\/([^/]+)$/i);\n  if(publicUserRoute && method==="GET") {\n    let username; try { username=decodeURIComponent(publicUserRoute[1]); } catch { return json({error:"Invalid username."},400); }\n    if(!validUsername(username)) return json({error:"User not found."},404);\n    const row=await env.DB.prepare("SELECT username,avatar_data,rapid_rating,blitz_rating,bullet_rating,wins,losses,draws FROM users WHERE username=? COLLATE NOCASE AND is_banned=0").bind(username).first();\n    if(!row) return json({error:"User not found."},404);\n    return json({user:row},200,{"cache-control":"public, max-age=30"});\n  }\n  if(path.startsWith("/api/queue/")) {
     const user=await currentUser(request,env); if(!user) return json({error:"Sign in first."},401); if(user.is_banned)return json({error:"This account is banned."},403);
     const action=path.split("/").pop();
     if(action==="join" && method==="POST") {
