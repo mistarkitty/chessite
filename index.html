@@ -52,6 +52,43 @@ const glyph={w:{k:"♔",q:"♕",r:"♖",b:"♗",n:"♘",p:"♙"},b:{k:"♚",q:"�
 const BOT_ROSTER=[{category:"Beginner Bots",bots:[["maya","Maya",250],["eric","Eric",300],["dave","Dave",450],["liam","Liam",500]]},{category:"Casual Bots",bots:[["david","David",650],["sophia","Sophia",750],["dale","Dale",850],["lincoln","Lincoln",1000]]},{category:"Intermediate Bots",bots:[["jennifer","Jennifer",1150],["bob","Bob",1250],["james","James",1400],["billy","Billy",1550]]},{category:"Hard Bots",bots:[["junior","Junior",1655],["penny","Penny",1850],["witty","Witty",1990],["bonnie","Bonnie",2000]]},{category:"Serious Bots",bots:[["tushi","Tushi",2230],["levy","Levy",2400]]},{category:"Grandmaster Bots",bots:[["gukesh","Gukesh",2600],["hikaru","Hikaru",2792],["fischer","Fischer",2780],["magnus","Magnus",2880]]},{category:"Joke Bots",bots:[["blunderfish","Blunderfish",1],["randomfish","Randomfish",0],["kingfish","Kingfish",50],["brilliantfish","Brilliantfish",3650]]},{category:"Engine",bots:[["stockfish","Stockfish",3700]]}];const BOT_MAP=Object.fromEntries(BOT_ROSTER.flatMap(c=>c.bots.map(([id,name,elo])=>[id,{id,name,elo,category:c.category}])));let chosenBots={w:"maya",b:"eric"};let game=new Chess(),startFen=(new Chess()).fen(),currentRatings={w:1200,b:1200},mode="local",selected=null,dragFrom=null,dragBoardId=null,dragGhost=null,suppressClick=false,flipped=false,reviewGame=null,reviewPly=0,reviewMoves=[],analysisToken=0,analysisRunning=false,manualResult=null,engine=null,engineReady=false,engineInitPromise=null,engineBusy=false,engineQueue=[],engineSearchQueue=Promise.resolve(),engineWait=null,botTimer=null,botSide="b",botStrength=6,botDelay=650,botBusy=false,pendingPremove=null,botTypes={w:"stockfish",b:"stockfish"},reviewResults=[],liveMoveAnalysis=[],currentEval=0,gameArrows=[],reviewArrows=[],gameCircles=[],reviewCircles=[],arrowDrag=null,activeVariationId=null,variationPly=0,variationSelected=null,variationAnalysisToken=0;
 function show(id){screens.forEach(s=>$(s).classList.toggle("hidden",s!==id));}
 function toast(t){$("toast").textContent=t;$("toast").classList.remove("hidden");clearTimeout(toast.timer);toast.timer=setTimeout(()=>$("toast").classList.add("hidden"),2500);}
+const BOT_DIALOGUE={
+ maya:{start:["Okay, let's try this.","I have a plan. Probably.","This should be interesting."],move:["Wait, I meant to do that.","I think that works?","Let's see what happens.","Not my worst move."]},
+ eric:{start:["Ready when you are.","I've been practicing.","Let's play."],move:["Solid. I think.","That was intentional.","Keeping it simple.","Your move."]},
+ dave:{start:["Let's have a good game.","I've got a few ideas."],move:["That's a useful move.","Let's keep developing.","I like this position."]},
+ liam:{start:["Let's do this.","Time to focus."],move:["One move at a time.","That improves my position.","Still in the game."]},
+ david:{start:["Let's see what you've got."],move:["A sensible move.","I'll take that.","Let's keep going."]},
+ sophia:{start:["Good luck. You'll need it."],move:["I saw that coming.","Interesting choice.","Let's put on some pressure."]},
+ dale:{start:["Ready to play."],move:["That seems right.","No need to rush.","Position first."]},
+ lincoln:{start:["Let's get started."],move:["A little development.","I can work with this.","Keeping the pressure on."]},
+ jennifer:{start:["Let's make this interesting."],move:["That creates a threat.","I'll improve my position.","You have to watch that square."]},
+ bob:{start:["Time for chess."],move:["Calculated.","That's a decent move.","Let's see the reply."]},
+ james:{start:["Let's play properly."],move:["The position is changing.","I like my chances.","That was necessary."]},
+ billy:{start:["Here we go!"],move:["Didn't miss that one.","That's a move.","Let's keep moving."]},
+ junior:{start:["Ready? Let's play."],move:["You should reconsider that.","I have a follow-up.","Pressure is building."]},
+ penny:{start:["Let's have a sharp game."],move:["A useful improvement.","I planned for that.","The position is getting interesting."]},
+ bonnie:{start:["Let's see how this goes."],move:["I found a better square.","That should hold.","Your move."]},
+ tushi:{start:["Try not to disappoint me.","Let's see you defend."],move:["Is that really your move?","I was hoping you'd do that.","This is going to hurt your position."]},
+ levy:{start:["Chat, we're playing chess.","Okay, let's see what we've got."],move:["That's a move. It's definitely a move.","Wait, that's actually interesting.","You cannot just leave that hanging!","We take those."]},
+ witty:{start:["Greetings, Earth chess player.","Prepare for extraterrestrial theory."],move:["The galaxy approves.","A calculated transmission.","Earthlings rarely see that coming."]},
+ gukesh:{start:["Let's begin."],move:["I will stay patient.","The position matters.","Let's calculate carefully."]},
+ hikaru:{start:["Alright, let's go.","This should be fun."],move:["Pretty straightforward.","I like this.","Okay, that's interesting.","Speedrun time."]},
+ fischer:{start:["I intend to win."],move:["A precise move.","That is the correct idea.","Chess is about the truth of the position."]},
+ magnus:{start:["Let's play."],move:["Nothing unusual.","A small improvement.","The position speaks for itself."]},
+ blunderfish:{start:["I am objectively winning."],move:["Brilliant. Absolutely brilliant.","I meant to hang that.","Still better. Somehow.","Calculated with 400% accuracy."]},
+ randomfish:{start:["b7??"],move:["I have selected a move.","The dice have spoken.","That square looked nice.","Randomness is a strategy."]},
+ kingfish:{start:["The king shall lead."],move:["The king advances.","A king is a fighting piece.","No retreat. Only king.","Royal activity."]},
+ brilliantfish:{start:["Prepare for perfection."],move:["A masterpiece.","The engine fears me.","That was probably brilliant."]},
+ stockfish:{start:[""],move:[""]}
+};
+function botDialogue(personality,move){
+ const lines=BOT_DIALOGUE[personality];if(!lines)return null;
+ if(game.in_checkmate())return lines.mate?.[0]||"Checkmate.";
+ if(game.in_check())return lines.check?.[Math.floor(Math.random()*lines.check.length)]||"Check.";
+ if(move&&move.captured)return lines.capture?.[Math.floor(Math.random()*lines.capture.length)]||null;
+ if(Math.random()>.22)return null;
+ const pool=lines.move||[];return pool.length?pool[Math.floor(Math.random()*pool.length)]:null;
+}
 const soundFiles={move:"Move.mp3",capture:"Capture.mp3",select:"Select.mp3",check:"Check.mp3",checkmate:"Checkmate.mp3",draw:"Draw.mp3"},soundCache={};
 function playSound(name){const file=soundFiles[name];if(!file)return;let audio=soundCache[name];if(!audio){audio=new Audio("/"+file);soundCache[name]=audio}try{audio.pause();audio.currentTime=0;const playing=audio.play();if(playing&&playing.catch)playing.catch(()=>{})}catch(e){}}
 function playMoveSound(move){if(game.in_checkmate())playSound("checkmate");else if(game.in_draw())playSound("draw");else if(game.in_check())playSound("check");else if(move&&move.captured)playSound("capture");else playSound("move");}
@@ -277,10 +314,15 @@ async function engineMove(){
   if(personality!=="randomfish")u=await avoidThreefoldTrap(u);
   const move=glideMove(u.slice(0,2),u.slice(2,4),()=>game.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"}));
   if(move)selected=null;
-  if(move&&personality==="witty"){
-   const alienLine=HISTORICAL_BOT_OPENINGS.witty.find(line=>line.name==="Alien Gambit");
-   const playedLine=game.history({verbose:true}).map(m=>m.from+m.to+(m.promotion||""));
-   if(alienLine&&playedLine.length===alienLine.moves.length&&alienLine.moves.every((uci,i)=>uci===playedLine[i]))toast("Witty: Alien gambittt!");
+  if(move){
+   let dialogue=null;
+   if(personality==="witty"){
+    const alienLine=HISTORICAL_BOT_OPENINGS.witty.find(line=>line.name==="Alien Gambit");
+    const playedLine=game.history({verbose:true}).map(m=>m.from+m.to+(m.promotion||""));
+    if(alienLine&&playedLine.length===alienLine.moves.length&&alienLine.moves.every((uci,i)=>uci===playedLine[i]))dialogue="Alien gambittt!";
+   }
+   if(!dialogue)dialogue=botDialogue(personality,move);
+   if(dialogue)toast(botLabel(personality)+": "+dialogue);
   }
   botBusy=false;
   if(game.game_over())finishGame();
