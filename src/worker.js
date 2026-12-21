@@ -20,10 +20,12 @@ const validPassword = s => typeof s==="string" && s.length>=10 && s.length<=128;
 const timeControls = new Set(["1+0","1+1","3+0","3+2","5+0","5+3","10+0","10+5","15+10","30+1","30+0","15+2","15+0","inf"]);
 const parseControl = tc => { if(tc==="inf") return {initial:Number.POSITIVE_INFINITY,increment:0}; const [base,increment]=tc.split("+").map(Number); const seconds=tc==="30+1"||tc==="30+0"||tc==="15+2"||tc==="15+0"; return {initial:base*(seconds?1000:60*1000),increment:increment*1000}; };
 const ratingColumn = tc => Number(tc.split("+")[0])<=1?"bullet_rating":Number(tc.split("+")[0])<=5?"blitz_rating":"rapid_rating";
+const detectedCountry = request => { const code=(request.cf?.country||request.headers.get("CF-IPCountry")||"").toUpperCase(); return /^[A-Z]{2}$/.test(code)?code:null; };
 
 async function currentUser(request, env) {
   const token=cookie(request); if(!token) return null;
   const row=await env.DB.prepare("SELECT u.id,u.username,u.rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data,u.profile_description,u.country_code FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?").bind(await hash(token),Date.now()).first();
+  if(row&&!row.country_code){const country=detectedCountry(request);if(country){await env.DB.prepare("UPDATE users SET country_code=? WHERE id=? AND (country_code IS NULL OR country_code='')").bind(country,row.id).run();row.country_code=country;}}
   return row||null;
 }
 async function issueSession(user, env) {
@@ -76,10 +78,10 @@ async function api(request, env, url) {
     const body=await request.json().catch(()=>({}));
     if(!validUsername(body.username)) return json({error:"Username must be 3-20 characters: letters, numbers, underscores."},400);
     if(!validPassword(body.password)) return json({error:"Password must be 10-128 characters."},400);
-    const salt=randomToken().slice(0,32), digest=await passwordHash(body.password,salt), id=crypto.randomUUID(), now=Date.now();
-    try { await env.DB.prepare("INSERT INTO users(id,username,password_salt,password_hash,created_at) VALUES(?,?,?,?,?)").bind(id,body.username,salt,digest,now).run(); }
+    const salt=randomToken().slice(0,32), digest=await passwordHash(body.password,salt), id=crypto.randomUUID(), now=Date.now(), country=detectedCountry(request);
+    try { await env.DB.prepare("INSERT INTO users(id,username,password_salt,password_hash,created_at,country_code) VALUES(?,?,?,?,?,?)").bind(id,body.username,salt,digest,now,country).run(); }
     catch { return json({error:"That username is already taken."},409); }
-    const user={id,username:body.username,rating:1000,rapid_rating:1000,blitz_rating:1000,bullet_rating:1000,wins:0,losses:0,draws:0,is_banned:0,profile_description:"",country_code:null};
+    const user={id,username:body.username,rating:1000,rapid_rating:1000,blitz_rating:1000,bullet_rating:1000,wins:0,losses:0,draws:0,is_banned:0,profile_description:"",country_code:country};
     return json({user},201,await issueSession(user,env));
   }
   if(path==="/api/auth/login" && method==="POST") {
@@ -88,6 +90,7 @@ async function api(request, env, url) {
     const row=await env.DB.prepare("SELECT id,username,password_salt,password_hash,rating,rapid_rating,blitz_rating,bullet_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code FROM users WHERE username=? COLLATE NOCASE").bind(body.username).first();
     if(!row || await passwordHash(body.password,row.password_salt)!==row.password_hash) return json({error:"Incorrect username or password."},401);
     if(row.is_banned) return json({error:"This account is banned."+(row.ban_reason?" Reason: "+row.ban_reason:"")},403);
+    if(!row.country_code){const country=detectedCountry(request);if(country){await env.DB.prepare("UPDATE users SET country_code=? WHERE id=? AND (country_code IS NULL OR country_code='')").bind(country,row.id).run();row.country_code=country;}}
     const user={id:row.id,username:row.username,rating:row.rating,rapid_rating:row.rapid_rating,blitz_rating:row.blitz_rating,bullet_rating:row.bullet_rating,wins:row.wins,losses:row.losses,draws:row.draws,is_banned:row.is_banned,avatar_data:row.avatar_data||null,profile_description:row.profile_description||"",country_code:row.country_code||null};
     return json({user},200,await issueSession(user,env));
   }
