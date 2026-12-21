@@ -162,7 +162,7 @@ async function api(request, env, url) {
     if(method==="GET") {
       const row=await env.DB.prepare("SELECT game_json,created_at,updated_at FROM public_games WHERE id=?").bind(id).first();
       if(!row)return json({error:"Public game not found."},404);
-      try{return json({game:JSON.parse(row.game_json),createdAt:row.created_at,updatedAt:row.updated_at},200,{"cache-control":"public, max-age=60"})}catch{return json({error:"This public game is unavailable."},500)}
+      try{return json({game:JSON.parse(row.game_json),createdAt:row.created_at,updatedAt:row.updated_at},200,{"cache-control":"no-store"})}catch{return json({error:"This public game is unavailable."},500)}
     }
     if(method==="PUT") {
       const ownerToken=request.headers.get("x-game-owner-token")||"";
