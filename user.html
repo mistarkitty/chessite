@@ -59,8 +59,8 @@ if(!data.games?.length){const empty=document.createElement("div");empty.classNam
       const item=document.createElement("div");item.className="game";item.style.display="block";
       const title=document.createElement("div");title.className="game-title";title.textContent=game.name||((game.white||"White")+" vs "+(game.black||"Black"));
       const meta=document.createElement("div");meta.className="game-meta";meta.textContent=[game.source,game.createdAt?new Date(game.createdAt).toLocaleString():"",game.result||"*",Array.isArray(game.moves)?game.moves.length+" plies":"",game.timeControl||""].filter(Boolean).join(" · ");
-      const moves=document.createElement("div");moves.className="game-meta";moves.style.marginTop="8px";moves.style.whiteSpace="normal";moves.textContent=(game.moves||[]).map((m,i)=>(i%2===0?(Math.floor(i/2)+1)+". ":"")+(m.san||"")).join(" ")||"No moves recorded.";
-      item.append(title,meta,moves);list.appendChild(item);
+      const open=document.createElement("a");open.href="/?adminGame="+encodeURIComponent(game.id)+"&username="+encodeURIComponent(username);open.className="game";open.style.display="inline-flex";open.style.marginTop="10px";open.textContent="Open game →";
+      item.append(title,meta,open);list.appendChild(item);
     }
     section.appendChild(list);root.appendChild(section);
   }catch(error){const msg=document.createElement("div");msg.className="status";msg.textContent="Admin game view: "+error.message;root.appendChild(msg)}
