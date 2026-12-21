@@ -61,6 +61,31 @@ a:hover{color:#c0df83}
 
 .topbar{display:none!important}
 .topbar{display:none!important}
+/* Lichess-like layout */
+:root{--bg:#171916;--panel:#22251f;--panel2:#2b3027;--line:#3b4335;--text:#e9ecdf;--muted:#a0a797;--accent:#91b64b}
+body{background:#171916;color:#e9ecdf;font:14px Arial,Helvetica,sans-serif}
+.screen{max-width:1180px;padding:28px 22px}
+#home.screen{padding-top:54px}
+.hero{margin:0 0 28px;text-align:left;max-width:none}
+.hero h1{font-size:28px;letter-spacing:0;font-weight:700;margin:0}
+.menu-grid{max-width:none;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.menu-card{min-height:104px;padding:17px 18px;background:#22251f;border:1px solid #3b4335;border-radius:3px;box-shadow:none}
+.menu-card strong{font-size:16px}.menu-card .symbol{font-size:23px;color:#a3c765}
+.menu-card:hover,.mode-option:hover{background:#2b3027;border-color:#91b64b}
+.mode-list{max-width:none;gap:7px}.mode-option{background:#22251f;border:1px solid #3b4335;border-radius:3px;padding:14px 16px}
+.game-layout{grid-template-columns:minmax(0,min(68vh,680px)) minmax(280px,360px);gap:16px}
+.player-card,.game-side,.settings-row,.bot-picker,.review-summary,.review-panel,.review-stat,.grade,.review-opening,.saved-item{background:#22251f;border:1px solid #3b4335;border-radius:3px;box-shadow:none}
+.game-side{padding:10px}.side-tabs{border-bottom:1px solid #3b4335}
+.side-tabs button{background:transparent;color:#a0a797;border-bottom:2px solid transparent;padding:9px 13px}
+.side-tabs button.active{color:#e9ecdf;border-color:#91b64b}
+.moves,.move-list{background:#191c17;border:1px solid #353d30;border-radius:2px}
+.status,.opening-card,.result,.bot-preview{background:#2b3027;border:1px solid #3b4335;border-radius:2px}
+.btn,.btn.primary{background:#91b64b;color:#17200e;border:1px solid #91b64b;border-radius:3px;font-weight:700;padding:8px 13px}
+.btn:hover{background:#a5c95f}.btn.secondary{background:#343b2e;color:#e9ecdf;border:1px solid #48513e}
+input,select,textarea{background:#191c17!important;color:#e9ecdf!important;border:1px solid #414a3a!important;border-radius:2px!important}
+a,.back{color:#a3c765}
+@media(max-width:900px){.menu-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.game-layout{grid-template-columns:1fr;max-width:680px;margin:auto}}
+@media(max-width:520px){.menu-grid{grid-template-columns:1fr 1fr}.menu-card{min-height:92px;padding:13px}.screen{padding:22px 13px}#home.screen{padding-top:30px}}
 </style>
 </head>
 <body>
