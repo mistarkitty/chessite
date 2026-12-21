@@ -281,6 +281,21 @@ async function api(request, env, url) {
     ].filter(Boolean).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0)).filter((game,index,all)=>all.findIndex(other=>other.id===game.id)===index);
     return json({username:target.username,games},200,{"cache-control":"no-store"});
   }
+  if(path==="/api/admin/user-game" && method==="GET") {
+    const admin=await currentUser(request,env); if(!admin||admin.username.toLowerCase()!=="mistarkitty")return json({error:"Admin access required."},403);
+    const username=(url.searchParams.get("username")||"").trim(), id=url.searchParams.get("id")||"";
+    if(!validUsername(username)||!id||id.length>200)return json({error:"Invalid game request."},400);
+    const target=await env.DB.prepare("SELECT id,username FROM users WHERE username=? COLLATE NOCASE").bind(username).first();
+    if(!target)return json({error:"User not found."},404);
+    let row=null;
+    if(id.startsWith("ranked-")) row=await env.DB.prepare("SELECT game_json FROM ranked_games WHERE user_id=? AND match_id=? ORDER BY created_at DESC LIMIT 1").bind(target.id,id.slice(7)).first();
+    else {
+      row=await env.DB.prepare("SELECT game_json FROM public_games WHERE user_id=? AND id=?").bind(target.id,id).first();
+      if(!row)row=await env.DB.prepare("SELECT game_json FROM user_saved_games WHERE user_id=? AND id=?").bind(target.id,id).first();
+    }
+    if(!row)return json({error:"Saved game not found."},404);
+    try{return json({game:JSON.parse(row.game_json),username:target.username},200,{"cache-control":"no-store"})}catch{return json({error:"Saved game data is invalid."},500)}
+  }
   if(path==="/api/admin/users" && method==="GET") {
     const admin=await currentUser(request,env); if(!admin||admin.username.toLowerCase()!=="mistarkitty")return json({error:"Admin access required."},403);
     const rows=await env.DB.prepare("SELECT username,is_banned,ban_reason FROM users WHERE lower(username)!='mistarkitty' ORDER BY username COLLATE NOCASE LIMIT 250").all();
