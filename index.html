@@ -49,7 +49,7 @@
 "use strict";
 const $=id=>document.getElementById(id), screens=["home","modes","games","play","review"];
 const glyph={w:{k:"♔",q:"♕",r:"♖",b:"♗",n:"♘",p:"♙"},b:{k:"♚",q:"♛",r:"♜",b:"♝",n:"♞",p:"♟"}};
-const BOT_ROSTER=[{category:"Beginner Bots",bots:[["maya","Maya",250],["eric","Eric",300],["dave","Dave",450],["liam","Liam",500]]},{category:"Casual Bots",bots:[["david","David",650],["sophia","Sophia",750],["dale","Dale",850],["lincoln","Lincoln",1000]]},{category:"Intermediate Bots",bots:[["jennifer","Jennifer",1150],["bob","Bob",1250],["james","James",1400],["billy","Billy",1550]]},{category:"Hard Bots",bots:[["junior","Junior",1655],["penny","Penny",1850],["witty","Witty",1990],["bonnie","Bonnie",2000]]},{category:"Serious Bots",bots:[["tushi","Tushi",2230],["levy","Levy",2400]]},{category:"Grandmaster Bots",bots:[["gukesh","Gukesh",2600],["hikaru","Hikaru",2792],["fischer","Fischer",2780],["magnus","Magnus",2880]]},{category:"Joke Bots",bots:[["blunderfish","Blunderfish",1],["randomfish","Randomfish",0],["kingfish","Kingfish",50],["alienfish","Alienfish",100],["brilliantfish","Brilliantfish",3650]]},{category:"Engine",bots:[["stockfish","Stockfish",3700]]}];const BOT_MAP=Object.fromEntries(BOT_ROSTER.flatMap(c=>c.bots.map(([id,name,elo])=>[id,{id,name,elo,category:c.category}])));let chosenBots={w:"maya",b:"eric"};let game=new Chess(),startFen=(new Chess()).fen(),currentRatings={w:1200,b:1200},mode="local",selected=null,dragFrom=null,dragBoardId=null,dragGhost=null,suppressClick=false,flipped=false,reviewGame=null,reviewPly=0,reviewMoves=[],analysisToken=0,analysisRunning=false,manualResult=null,engine=null,engineReady=false,engineInitPromise=null,engineBusy=false,engineQueue=[],engineSearchQueue=Promise.resolve(),engineWait=null,botTimer=null,botSide="b",botStrength=6,botDelay=650,botBusy=false,pendingPremove=null,drawOffersThisGame=new Set(),botTypes={w:"stockfish",b:"stockfish"},reviewResults=[],liveMoveAnalysis=[],currentEval=0,gameArrows=[],reviewArrows=[],gameCircles=[],reviewCircles=[],arrowDrag=null,activeVariationId=null,variationPly=0,variationSelected=null,variationAnalysisToken=0;
+const BOT_ROSTER=[{category:"Beginner Bots",bots:[["maya","Maya",250],["eric","Eric",300],["dave","Dave",450],["liam","Liam",500]]},{category:"Casual Bots",bots:[["david","David",650],["sophia","Sophia",750],["dale","Dale",850],["lincoln","Lincoln",1000]]},{category:"Intermediate Bots",bots:[["jennifer","Jennifer",1150],["bob","Bob",1250],["james","James",1400],["billy","Billy",1550]]},{category:"Hard Bots",bots:[["junior","Junior",1655],["penny","Penny",1850],["witty","Witty",1990],["bonnie","Bonnie",2000]]},{category:"Serious Bots",bots:[["tushi","Tushi",2230],["levy","Levy",2400]]},{category:"Grandmaster Bots",bots:[["gukesh","Gukesh",2600],["hikaru","Hikaru",2792],["fischer","Fischer",2780],["magnus","Magnus",2880]]},{category:"Joke Bots",bots:[["blunderfish","Blunderfish",1],["randomfish","Randomfish",0],["kingfish","Kingfish",50],["trickyfish","Trickyfish",100],["brilliantfish","Brilliantfish",3650]]},{category:"Engine",bots:[["stockfish","Stockfish",3700]]}];const BOT_MAP=Object.fromEntries(BOT_ROSTER.flatMap(c=>c.bots.map(([id,name,elo])=>[id,{id,name,elo,category:c.category}])));let chosenBots={w:"maya",b:"eric"};let game=new Chess(),startFen=(new Chess()).fen(),currentRatings={w:1200,b:1200},mode="local",selected=null,dragFrom=null,dragBoardId=null,dragGhost=null,suppressClick=false,flipped=false,reviewGame=null,reviewPly=0,reviewMoves=[],analysisToken=0,analysisRunning=false,manualResult=null,engine=null,engineReady=false,engineInitPromise=null,engineBusy=false,engineQueue=[],engineSearchQueue=Promise.resolve(),engineWait=null,botTimer=null,botSide="b",botStrength=6,botDelay=650,botBusy=false,pendingPremove=null,drawOffersThisGame=new Set(),botTypes={w:"stockfish",b:"stockfish"},reviewResults=[],liveMoveAnalysis=[],currentEval=0,gameArrows=[],reviewArrows=[],gameCircles=[],reviewCircles=[],arrowDrag=null,activeVariationId=null,variationPly=0,variationSelected=null,variationAnalysisToken=0;
 function show(id){screens.forEach(s=>$(s).classList.toggle("hidden",s!==id));}
 function toast(t){$("toast").textContent=t;$("toast").classList.remove("hidden");clearTimeout(toast.timer);toast.timer=setTimeout(()=>$("toast").classList.add("hidden"),2500);}
 const BOT_DIALOGUE={
@@ -78,8 +78,8 @@ const BOT_DIALOGUE={
  blunderfish:{start:["I am objectively winning."],move:["Brilliant. Absolutely brilliant.","I meant to hang that.","Still better. Somehow.","Calculated with 400% accuracy."]},
  randomfish:{start:["b7??"],move:["I have selected a move.","The dice have spoken.","That square looked nice.","Randomness is a strategy."]},
  kingfish:{start:["The king shall lead."],move:["The king advances.","A king is a fighting piece.","No retreat. Only king.","Royal activity."]},
- alienfish:{start:["The Caro-Kann is perfectly safe."],move:["That exchange is completely harmless.","I have this under control.","Nothing unusual about this position.","A perfectly reasonable pawn sacrifice."]},
  brilliantfish:{start:["Prepare for perfection."],move:["A masterpiece.","The engine fears me.","That was probably brilliant."]},
+ trickyfish:{start:["Let us make this awkward."],move:["There is a catch here.","You have to find the answer.","This position is getting sharp.","A tempting offer."]},
  stockfish:{start:[""],move:[""]}
 };
 function botDialogue(personality,move){
@@ -272,7 +272,7 @@ async function engineMove(){
   const decisionSearch=await engineSearch(game.fen(),12,20,1);
   const decisionScore=scoreFromInfo(decisionSearch.info,botColor);
   const decisionMate=mateFromInfo(decisionSearch.info,botColor);
-  let decision=personality==="alienfish"?"play":botDecision(personality,decisionScore??0,decisionMate); if(decision==="draw"&&drawOffersThisGame.has(personality))decision="play";
+  let decision=botDecision(personality,decisionScore??0,decisionMate); if(decision==="draw"&&drawOffersThisGame.has(personality))decision="play";
   if(decision==="resign"){
    manualResult=botColor==="w"?"0-1":"1-0";
    botBusy=false;
@@ -292,11 +292,19 @@ async function engineMove(){
    }
   }
   let u;
-  if(personality==="alienfish"){
-   const history=historyUci(game.history({verbose:true})),alienLine=HISTORICAL_BOT_OPENINGS.witty.find(line=>line.name==="Alien Gambit"),next=alienLine&&alienLine.moves[history.length],matches=!!(alienLine&&history.length<alienLine.moves.length&&alienLine.moves.slice(0,history.length).every((uci,i)=>uci===history[i])),legal=game.moves({verbose:true});
-   const canPlay=botColor==="b"&&botTypes.w==="witty"&&matches&&legal.some(m=>m.from+m.to+(m.promotion||"")===next);
-   if(canPlay)u=next;
-   else{const r=await engineSearch(game.fen(),10,3,1);u=r.best}
+  if(personality==="trickyfish"){
+   const legal=game.moves({verbose:true}),candidates=[];
+   for(const move of legal){
+    const after=new Chess(game.fen()),played=after.move({from:move.from,to:move.to,promotion:move.promotion||"q"});if(!played)continue;
+    const result=await engineSearch(after.fen(),6,20,1),replyScore=scoreFromInfo(result.info,after.turn());if(replyScore===null)continue;
+    const candidateScore=-replyScore,loss=Math.max(0,(decisionScore??candidateScore)-candidateScore),piece=after.get(move.to);
+    const offersPiece=!!(piece&&piece.type!=="p"&&piece.type!=="k"&&after.moves({verbose:true}).some(reply=>reply.to===move.to&&reply.captured));
+    const tactical=played.san.includes("+")||offersPiece;
+    if(tactical)candidates.push({uci:move.from+move.to+(move.promotion||""),loss,inRange:loss>=.25&&loss<=.65});
+   }
+   const inRange=candidates.filter(x=>x.inRange).sort((a,b)=>Math.abs(a.loss-.45)-Math.abs(b.loss-.45));
+   const pool=inRange.length?inRange:candidates.sort((a,b)=>Math.abs(a.loss-.45)-Math.abs(b.loss-.45));
+   u=pool.length?pool[0].uci:decisionSearch.best;
   }else if(personality==="kingfish"){
    const legal=game.moves({verbose:true}),history=game.history();
    if(game.turn()==="w"&&history.length===0&&legal.some(m=>m.from==="e2"&&m.to==="e3"))u="e2e3";
