@@ -121,6 +121,15 @@ async function api(request, env, url) {
   if(path==="/api/auth/me" && method==="GET") {
     const user=await currentUser(request,env); return user?json({user}):json({user:null},401);
   }
+  if(path==="/api/my-saved-games" && method==="PUT") {
+    const user=await currentUser(request,env); if(!user)return json({error:"Sign in first."},401); if(user.is_banned)return json({error:"This account is banned."},403);
+    const body=await request.json().catch(()=>null);
+    if(!body||!Array.isArray(body.games)||body.games.length>300||JSON.stringify(body.games).length>450000)return json({error:"Invalid saved games payload."},400);
+    const valid=body.games.filter(g=>g&&typeof g.id==="string"&&g.id.length<=160&&Array.isArray(g.moves)&&g.moves.length<=2000);
+    const statements=[env.DB.prepare("DELETE FROM user_saved_games WHERE user_id=?").bind(user.id),...valid.map(g=>env.DB.prepare("INSERT INTO user_saved_games(id,user_id,game_json,created_at,updated_at) VALUES(?,?,?,?,?)").bind(g.id,user.id,JSON.stringify(g),Number.isFinite(Date.parse(g.date))?Date.parse(g.date):Date.now(),Date.now()))];
+    await env.DB.batch(statements);
+    return json({ok:true,saved:valid.length});
+  }
   if(path==="/api/my-ranked-games" && method==="GET") { const user=await currentUser(request,env); if(!user)return json({error:"Sign in first."},401); const rows=await env.DB.prepare("SELECT match_id,game_json,created_at FROM ranked_games WHERE user_id=? ORDER BY created_at DESC LIMIT 200").bind(user.id).all(); const games=(rows.results||[]).map(row=>{try{return {...JSON.parse(row.game_json),id:"ranked-"+row.match_id,rankedMatchId:row.match_id}}catch{return null}}).filter(Boolean); return json({games},200,{"cache-control":"no-store"}); }
   const publicUserRoute=path.match(/^\/api\/users\/([^/]+)$/i);
   if(publicUserRoute && method==="GET") {
@@ -260,13 +269,15 @@ async function api(request, env, url) {
     if(!validUsername(username))return json({error:"Enter a valid username."},400);
     const target=await env.DB.prepare("SELECT id,username FROM users WHERE username=? COLLATE NOCASE").bind(username).first();
     if(!target)return json({error:"User not found."},404);
-    const [ranked,published]=await Promise.all([
+    const [ranked,published,saved]=await Promise.all([
       env.DB.prepare("SELECT match_id,game_json,created_at FROM ranked_games WHERE user_id=? ORDER BY created_at DESC LIMIT 500").bind(target.id).all(),
-      env.DB.prepare("SELECT id,game_json,created_at FROM public_games WHERE user_id=? ORDER BY created_at DESC LIMIT 500").bind(target.id).all()
+      env.DB.prepare("SELECT id,game_json,created_at FROM public_games WHERE user_id=? ORDER BY created_at DESC LIMIT 500").bind(target.id).all(),
+      env.DB.prepare("SELECT id,game_json,created_at FROM user_saved_games WHERE user_id=? ORDER BY created_at DESC LIMIT 500").bind(target.id).all()
     ]);
     const games=[
       ...(ranked.results||[]).map(row=>{try{return {...JSON.parse(row.game_json),id:"ranked-"+row.match_id,createdAt:row.created_at,source:"Ranked saved game",matchId:row.match_id}}catch{return null}}),
-      ...(published.results||[]).map(row=>{try{return {...JSON.parse(row.game_json),id:row.id,createdAt:row.created_at,source:"Published game"}}catch{return null}})
+      ...(published.results||[]).map(row=>{try{return {...JSON.parse(row.game_json),id:row.id,createdAt:row.created_at,source:"Published game"}}catch{return null}}),
+      ...(saved.results||[]).map(row=>{try{return {...JSON.parse(row.game_json),id:row.id,createdAt:row.created_at,source:"Saved game"}}catch{return null}})
     ].filter(Boolean).sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
     return json({username:target.username,games},200,{"cache-control":"no-store"});
   }
