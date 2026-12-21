@@ -23,7 +23,7 @@ const ratingColumn = tc => Number(tc.split("+")[0])<=1?"bullet_rating":Number(tc
 
 async function currentUser(request, env) {
   const token=cookie(request); if(!token) return null;
-  const row=await env.DB.prepare("SELECT u.id,u.username,u.rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?").bind(await hash(token),Date.now()).first();
+  const row=await env.DB.prepare("SELECT u.id,u.username,u.rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data,u.profile_description,u.country_code FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?").bind(await hash(token),Date.now()).first();
   return row||null;
 }
 async function issueSession(user, env) {
@@ -79,17 +79,27 @@ async function api(request, env, url) {
     const salt=randomToken().slice(0,32), digest=await passwordHash(body.password,salt), id=crypto.randomUUID(), now=Date.now();
     try { await env.DB.prepare("INSERT INTO users(id,username,password_salt,password_hash,created_at) VALUES(?,?,?,?,?)").bind(id,body.username,salt,digest,now).run(); }
     catch { return json({error:"That username is already taken."},409); }
-    const user={id,username:body.username,rating:1000,rapid_rating:1000,blitz_rating:1000,bullet_rating:1000,wins:0,losses:0,draws:0,is_banned:0};
+    const user={id,username:body.username,rating:1000,rapid_rating:1000,blitz_rating:1000,bullet_rating:1000,wins:0,losses:0,draws:0,is_banned:0,profile_description:"",country_code:null};
     return json({user},201,await issueSession(user,env));
   }
   if(path==="/api/auth/login" && method==="POST") {
     const body=await request.json().catch(()=>({}));
     if(typeof body.username!=="string" || typeof body.password!=="string") return json({error:"Enter your username and password."},400);
-    const row=await env.DB.prepare("SELECT id,username,password_salt,password_hash,rating,rapid_rating,blitz_rating,bullet_rating,wins,losses,draws,is_banned,ban_reason,avatar_data FROM users WHERE username=? COLLATE NOCASE").bind(body.username).first();
+    const row=await env.DB.prepare("SELECT id,username,password_salt,password_hash,rating,rapid_rating,blitz_rating,bullet_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code FROM users WHERE username=? COLLATE NOCASE").bind(body.username).first();
     if(!row || await passwordHash(body.password,row.password_salt)!==row.password_hash) return json({error:"Incorrect username or password."},401);
     if(row.is_banned) return json({error:"This account is banned."+(row.ban_reason?" Reason: "+row.ban_reason:"")},403);
-    const user={id:row.id,username:row.username,rating:row.rating,rapid_rating:row.rapid_rating,blitz_rating:row.blitz_rating,bullet_rating:row.bullet_rating,wins:row.wins,losses:row.losses,draws:row.draws,is_banned:row.is_banned,avatar_data:row.avatar_data||null};
+    const user={id:row.id,username:row.username,rating:row.rating,rapid_rating:row.rapid_rating,blitz_rating:row.blitz_rating,bullet_rating:row.bullet_rating,wins:row.wins,losses:row.losses,draws:row.draws,is_banned:row.is_banned,avatar_data:row.avatar_data||null,profile_description:row.profile_description||"",country_code:row.country_code||null};
     return json({user},200,await issueSession(user,env));
+  }
+  if(path==="/api/profile/details" && method==="PUT") {
+    const user=await currentUser(request,env);
+    if(!user)return json({error:"Sign in first."},401);
+    const body=await request.json().catch(()=>null);
+    if(!body||typeof body.description!=="string"||body.description.length>160)return json({error:"Description must be 160 characters or fewer."},400);
+    const country=body.countryCode===""?null:typeof body.countryCode==="string"?body.countryCode.toUpperCase():null;
+    if(country!==null&&!/^[A-Z]{2}$/.test(country))return json({error:"Country must be a two-letter country code."},400);
+    await env.DB.prepare("UPDATE users SET profile_description=?,country_code=? WHERE id=?").bind(body.description.trim(),country,user.id).run();
+    return json({ok:true,profile_description:body.description.trim(),country_code:country});
   }
   if(path==="/api/profile/avatar" && method==="PUT") {
     const user=await currentUser(request,env);
@@ -111,9 +121,12 @@ async function api(request, env, url) {
   if(publicUserRoute && method==="GET") {
     let username; try { username=decodeURIComponent(publicUserRoute[1]); } catch { return json({error:"Invalid username."},400); }
     if(!validUsername(username)) return json({error:"User not found."},404);
-    const row=await env.DB.prepare("SELECT username,avatar_data,rapid_rating,blitz_rating,bullet_rating,wins,losses,draws FROM users WHERE username=? COLLATE NOCASE AND is_banned=0").bind(username).first();
+    const row=await env.DB.prepare("SELECT id,username,avatar_data,profile_description,country_code,rapid_rating,blitz_rating,bullet_rating,wins,losses,draws FROM users WHERE username=? COLLATE NOCASE AND is_banned=0").bind(username).first();
     if(!row) return json({error:"User not found."},404);
-    return json({user:row},200,{"cache-control":"public, max-age=30"});
+    const published=await env.DB.prepare("SELECT id,game_json,created_at FROM public_games WHERE user_id=? ORDER BY created_at DESC LIMIT 50").bind(row.id).all();
+    const games=(published.results||[]).map(item=>{let game={};try{game=JSON.parse(item.game_json)}catch{}return {id:item.id,name:typeof game.name==="string"?game.name:"",white:game.white||"White",black:game.black||"Black",result:game.result||"*",createdAt:item.created_at,moves:Array.isArray(game.moves)?game.moves.length:0,timeControl:game.timeControl||null}});
+    delete row.id;
+    return json({user:row,games},200,{"cache-control":"public, max-age=30"});
   }
   if(path.startsWith("/api/queue/")) {
     const user=await currentUser(request,env); if(!user) return json({error:"Sign in first."},401); if(user.is_banned)return json({error:"This account is banned."},403);
@@ -161,8 +174,8 @@ async function api(request, env, url) {
     if(!body||typeof body.ownerToken!=="string"||body.ownerToken.length<32||!body.game||typeof body.game!=="object") return json({error:"Invalid public game."},400);
     const game=body.game;
     if(!Array.isArray(game.moves)||game.moves.length>1000||JSON.stringify(game).length>450000) return json({error:"Game is too large or has invalid moves."},413);
-    const id=crypto.randomUUID(),now=Date.now();
-    await env.DB.prepare("INSERT INTO public_games(id,owner_token_hash,game_json,created_at,updated_at) VALUES(?,?,?,?,?)").bind(id,await hash(body.ownerToken),JSON.stringify(game),now,now).run();
+    const id=crypto.randomUUID(),now=Date.now(),owner=await currentUser(request,env);
+    await env.DB.prepare("INSERT INTO public_games(id,owner_token_hash,game_json,created_at,updated_at,user_id) VALUES(?,?,?,?,?,?)").bind(id,await hash(body.ownerToken),JSON.stringify(game),now,now,owner?.id||null).run();
     return json({id,url:"/game.html?id="+id},201);
   }
   if(publicGameRoute) {
