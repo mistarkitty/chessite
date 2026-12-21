@@ -25,7 +25,41 @@
 .rating-input{width:88px!important}.bot-picker{max-width:760px;margin:20px auto;padding:20px;background:var(--panel);border:1px solid var(--line)}.bot-picks{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.bot-picks label{display:grid;gap:7px;color:var(--muted);font-size:12px}.bot-picks select{width:100%;padding:12px;background:#111511;border:1px solid var(--line);color:var(--text)}.bot-preview{margin-top:14px;padding:12px;background:var(--panel2);color:var(--muted);font-size:13px}.bot-category{font-weight:800;color:var(--accent)}@media(max-width:520px){.bot-picks{grid-template-columns:1fr}}
 @media(max-width:600px){.review-summary{grid-template-columns:1fr}.review-stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:850px){.review-layout{grid-template-columns:minmax(0,1fr);max-width:650px;margin:auto}.review-board-area{max-width:650px;width:100%}.review-panel{width:100%}.review-layout>.analysis-table{grid-column:1}}@media(max-width:850px){.game-layout{grid-template-columns:1fr;max-width:650px;margin:auto}.screen{padding:32px 16px}.game-layout{gap:15px}.topbar{height:58px}}@media(max-width:520px){.menu-grid{grid-template-columns:1fr}.menu-card{min-height:120px;padding:20px}.hero{margin:22px auto 38px}.hero p{font-size:14px}.section-head h2{font-size:25px}.piece{font-size:clamp(27px,10vw,48px)}.grade-list{grid-template-columns:1fr 1fr}}
-.opening-card{background:var(--panel2);border:1px solid var(--line);padding:12px;margin:0 0 14px}.opening-card strong{display:block;color:var(--accent);font-size:15px}.opening-eco,.opening-next{font-size:11px;color:var(--muted);margin-top:4px}.opening-next{padding-top:6px;border-top:1px solid var(--line);overflow-wrap:anywhere}.move-list .move{display:inline-flex;align-items:center}.move-list .move-rating-dot{width:16px;height:16px;font-size:9px;margin-left:-4px;margin-right:2px}.review-opening{grid-column:1/-1;background:var(--panel2);border:1px solid var(--line);padding:12px}.review-opening strong{display:block;color:var(--accent)}.piece-cursor-ghost{position:fixed;z-index:10000;width:clamp(42px,7vw,76px);height:clamp(42px,7vw,76px);object-fit:contain;pointer-events:none;transform:translate(-50%,-50%);filter:drop-shadow(0 3px 4px #0009)}body.piece-dragging{cursor:grabbing!important}.review-panel #analysisStatus,.review-panel .progress,.review-panel #engineLine{display:none!important}</style>
+.opening-card{background:var(--panel2);border:1px solid var(--line);padding:12px;margin:0 0 14px}.opening-card strong{display:block;color:var(--accent);font-size:15px}.opening-eco,.opening-next{font-size:11px;color:var(--muted);margin-top:4px}.opening-next{padding-top:6px;border-top:1px solid var(--line);overflow-wrap:anywhere}.move-list .move{display:inline-flex;align-items:center}.move-list .move-rating-dot{width:16px;height:16px;font-size:9px;margin-left:-4px;margin-right:2px}.review-opening{grid-column:1/-1;background:var(--panel2);border:1px solid var(--line);padding:12px}.review-opening strong{display:block;color:var(--accent)}.piece-cursor-ghost{position:fixed;z-index:10000;width:clamp(42px,7vw,76px);height:clamp(42px,7vw,76px);object-fit:contain;pointer-events:none;transform:translate(-50%,-50%);filter:drop-shadow(0 3px 4px #0009)}body.piece-dragging{cursor:grabbing!important}.review-panel #analysisStatus,.review-panel .progress,.review-panel #engineLine{display:none!important}
+/* Lichess-inspired green interface */
+:root{--bg:#171916;--panel:#20241f;--panel2:#292f27;--line:#394136;--text:#e8ebdf;--muted:#a0a89a;--accent:#91b64b;--light:#dce7c5;--dark:#647f35;--red:#d97979}
+body{background:#171916;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+.topbar{height:54px;background:#20241f;border-bottom:1px solid #343b30;padding:0 clamp(16px,3vw,42px)}
+.brand{letter-spacing:.08em;font-size:17px}
+.screen{max-width:1240px;padding:30px 24px}
+.hero{text-align:left;max-width:920px;margin:38px auto 30px}
+.hero h1{font-size:clamp(38px,6vw,64px);letter-spacing:-.055em}
+.hero p{font-size:15px;max-width:620px}
+.menu-grid{max-width:920px;gap:10px}
+.menu-card,.mode-option{background:#20241f;border:1px solid #353d31;transition:background .12s,border-color .12s}
+.menu-card{min-height:126px;padding:20px}
+.menu-card:hover,.mode-option:hover,.saved-item:hover{background:#282e25;border-color:#91b64b}
+.menu-card strong{font-size:18px}
+.menu-card .symbol,.mode-icon{color:#a6c96b}
+.section-head{margin-bottom:20px}
+.section-head h2{font-size:25px;letter-spacing:-.025em}
+.btn,.btn.primary{background:#91b64b;color:#17200e;border:1px solid #91b64b;font-weight:700;border-radius:3px}
+.btn:hover{background:#a2c95b}
+.btn.secondary,.back,.subtle{border-radius:3px}
+.btn.secondary{background:#30372d;border:1px solid #424b3b;color:#e8ebdf}
+.btn.secondary:hover{background:#3a4434;border-color:#91b64b}
+input,select,textarea{background:#171b16;border:1px solid #414a3b;color:#e8ebdf;border-radius:2px}
+input:focus,select:focus,textarea:focus{border-color:#91b64b;outline:none}
+.panel,.review-summary,.game-side,.player-card,.opening-card,.accuracy-card,.review-stat,.grade,.saved-item,.status,.settings-row{border-radius:3px}
+.panel,.review-summary,.game-side{background:#20241f;border-color:#394136}
+.saved-item{background:#20241f;border:1px solid #394136}
+.board-wrap{border-radius:2px}
+.eyebrow,.top-meta{letter-spacing:.1em}
+a{color:#a6c96b}
+a:hover{color:#c0df83}
+@media(max-width:650px){.screen{padding:22px 14px}.hero{margin:22px auto 24px}.menu-grid{gap:8px}.menu-card{min-height:112px;padding:15px}}
+
+</style>
 </head>
 <body>
 <header class="topbar"><div class="brand">CHESS<span>ITE</span></div></header>
