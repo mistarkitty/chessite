@@ -19,12 +19,12 @@ const validUsername = s => typeof s==="string" && /^[A-Za-z0-9_]{3,20}$/.test(s)
 const validPassword = s => typeof s==="string" && s.length>=10 && s.length<=128;
 const timeControls = new Set(["1+0","1+1","3+0","3+2","5+0","5+3","10+0","10+5","15+10","30+1","30+0","15+2","15+0","inf"]);
 const parseControl = tc => { if(tc==="inf") return {initial:Number.POSITIVE_INFINITY,increment:0}; const [base,increment]=tc.split("+").map(Number); const seconds=tc==="30+1"||tc==="30+0"||tc==="15+2"||tc==="15+0"; return {initial:base*(seconds?1000:60*1000),increment:increment*1000}; };
-const ratingColumn = tc => Number(tc.split("+")[0])<=1?"bullet_rating":Number(tc.split("+")[0])<=5?"blitz_rating":"rapid_rating";
+const ratingColumn = tc => tc==="inf"?"classical_rating":["30+1","30+0","15+2","15+0"].includes(tc)?"ultrabullet_rating":Number(tc.split("+")[0])<=1?"bullet_rating":Number(tc.split("+")[0])<=5?"blitz_rating":"rapid_rating";
 const detectedCountry = request => { const code=(request.cf?.country||request.headers.get("CF-IPCountry")||"").toUpperCase(); return /^[A-Z]{2}$/.test(code)?code:null; };
 
 async function currentUser(request, env) {
   const token=cookie(request); if(!token) return null;
-  const row=await env.DB.prepare("SELECT u.id,u.username,u.rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data,u.profile_description,u.country_code FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?").bind(await hash(token),Date.now()).first();
+  const row=await env.DB.prepare("SELECT u.id,u.username,u.rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.ultrabullet_rating,u.classical_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data,u.profile_description,u.country_code FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?").bind(await hash(token),Date.now()).first();
   if(row&&!row.country_code){const country=detectedCountry(request);if(country){await env.DB.prepare("UPDATE users SET country_code=? WHERE id=? AND (country_code IS NULL OR country_code='')").bind(country,row.id).run();row.country_code=country;}}
   return row||null;
 }
@@ -81,17 +81,17 @@ async function api(request, env, url) {
     const salt=randomToken().slice(0,32), digest=await passwordHash(body.password,salt), id=crypto.randomUUID(), now=Date.now(), country=detectedCountry(request);
     try { await env.DB.prepare("INSERT INTO users(id,username,password_salt,password_hash,created_at,country_code) VALUES(?,?,?,?,?,?)").bind(id,body.username,salt,digest,now,country).run(); }
     catch { return json({error:"That username is already taken."},409); }
-    const user={id,username:body.username,rating:1000,rapid_rating:1000,blitz_rating:1000,bullet_rating:1000,wins:0,losses:0,draws:0,is_banned:0,profile_description:"",country_code:country};
+    const user={id,username:body.username,rating:1000,rapid_rating:1000,blitz_rating:1000,bullet_rating:1000,ultrabullet_rating:1000,classical_rating:1000,wins:0,losses:0,draws:0,is_banned:0,profile_description:"",country_code:country};
     return json({user},201,await issueSession(user,env));
   }
   if(path==="/api/auth/login" && method==="POST") {
     const body=await request.json().catch(()=>({}));
     if(typeof body.username!=="string" || typeof body.password!=="string") return json({error:"Enter your username and password."},400);
-    const row=await env.DB.prepare("SELECT id,username,password_salt,password_hash,rating,rapid_rating,blitz_rating,bullet_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code FROM users WHERE username=? COLLATE NOCASE").bind(body.username).first();
+    const row=await env.DB.prepare("SELECT id,username,password_salt,password_hash,rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code FROM users WHERE username=? COLLATE NOCASE").bind(body.username).first();
     if(!row || await passwordHash(body.password,row.password_salt)!==row.password_hash) return json({error:"Incorrect username or password."},401);
     if(row.is_banned) return json({error:"This account is banned."+(row.ban_reason?" Reason: "+row.ban_reason:"")},403);
     if(!row.country_code){const country=detectedCountry(request);if(country){await env.DB.prepare("UPDATE users SET country_code=? WHERE id=? AND (country_code IS NULL OR country_code='')").bind(country,row.id).run();row.country_code=country;}}
-    const user={id:row.id,username:row.username,rating:row.rating,rapid_rating:row.rapid_rating,blitz_rating:row.blitz_rating,bullet_rating:row.bullet_rating,wins:row.wins,losses:row.losses,draws:row.draws,is_banned:row.is_banned,avatar_data:row.avatar_data||null,profile_description:row.profile_description||"",country_code:row.country_code||null};
+    const user={id:row.id,username:row.username,rating:row.rating,rapid_rating:row.rapid_rating,blitz_rating:row.blitz_rating,bullet_rating:row.bullet_rating,ultrabullet_rating:row.ultrabullet_rating,classical_rating:row.classical_rating,wins:row.wins,losses:row.losses,draws:row.draws,is_banned:row.is_banned,avatar_data:row.avatar_data||null,profile_description:row.profile_description||"",country_code:row.country_code||null};
     return json({user},200,await issueSession(user,env));
   }
   if(path==="/api/profile/details" && method==="PUT") {
@@ -124,7 +124,7 @@ async function api(request, env, url) {
   if(publicUserRoute && method==="GET") {
     let username; try { username=decodeURIComponent(publicUserRoute[1]); } catch { return json({error:"Invalid username."},400); }
     if(!validUsername(username)) return json({error:"User not found."},404);
-    const row=await env.DB.prepare("SELECT id,username,avatar_data,profile_description,country_code,rapid_rating,blitz_rating,bullet_rating,wins,losses,draws FROM users WHERE username=? COLLATE NOCASE AND is_banned=0").bind(username).first();
+    const row=await env.DB.prepare("SELECT id,username,avatar_data,profile_description,country_code,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE username=? COLLATE NOCASE AND is_banned=0").bind(username).first();
     if(!row) return json({error:"User not found."},404);
     const published=await env.DB.prepare("SELECT id,game_json,created_at FROM public_games WHERE user_id=? ORDER BY created_at DESC LIMIT 50").bind(row.id).all();
     const games=(published.results||[]).map(item=>{let game={};try{game=JSON.parse(item.game_json)}catch{}return {id:item.id,name:typeof game.name==="string"?game.name:"",white:game.white||"White",black:game.black||"Black",result:game.result||"*",createdAt:item.created_at,moves:Array.isArray(game.moves)?game.moves.length:0,timeControl:game.timeControl||null}});
@@ -158,7 +158,7 @@ async function api(request, env, url) {
   }
   if(path==="/api/matches/current" && method==="GET") {
     const user=await currentUser(request,env); if(!user) return json({error:"Sign in first."},401); if(user.is_banned)return json({error:"This account is banned."},403);
-    const row=await env.DB.prepare("SELECT m.id,m.time_control AS timeControl,CASE WHEN m.white_id=? THEN 'white' ELSE 'black' END AS color, u.username AS opponent,u.avatar_data AS opponentAvatar,CASE WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=1 THEN u.bullet_rating WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=5 THEN u.blitz_rating ELSE u.rapid_rating END AS opponentRating FROM matches m JOIN users u ON u.id=CASE WHEN m.white_id=? THEN m.black_id ELSE m.white_id END WHERE (m.white_id=? OR m.black_id=?) AND m.white_id!='chessite-randomfish' AND m.black_id!='chessite-randomfish' AND m.status IN ('matched','active') ORDER BY m.created_at DESC LIMIT 1").bind(user.id,user.id,user.id,user.id).first();
+    const row=await env.DB.prepare("SELECT m.id,m.time_control AS timeControl,CASE WHEN m.white_id=? THEN 'white' ELSE 'black' END AS color, u.username AS opponent,u.avatar_data AS opponentAvatar,CASE WHEN m.time_control='inf' THEN u.classical_rating WHEN m.time_control IN ('30+1','30+0','15+2','15+0') THEN u.ultrabullet_rating WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=1 THEN u.bullet_rating WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=5 THEN u.blitz_rating ELSE u.rapid_rating END AS opponentRating FROM matches m JOIN users u ON u.id=CASE WHEN m.white_id=? THEN m.black_id ELSE m.white_id END WHERE (m.white_id=? OR m.black_id=?) AND m.white_id!='chessite-randomfish' AND m.black_id!='chessite-randomfish' AND m.status IN ('matched','active') ORDER BY m.created_at DESC LIMIT 1").bind(user.id,user.id,user.id,user.id).first();
     return json({match:row||null});
   }
   const matchRoute=path.match(/^\/api\/matches\/([a-f0-9-]+)\/(state|move|resign)$/i);
@@ -207,8 +207,9 @@ async function api(request, env, url) {
   }
   if(path==="/api/leaderboard" && method==="GET") {
     const category=url.searchParams.get("category")||"blitz";
-    const column=category==="rapid"?"rapid_rating":category==="bullet"?"bullet_rating":"blitz_rating";
-    const rows=await env.DB.prepare("SELECT username,avatar_data,"+column+" AS rating,rapid_rating,blitz_rating,bullet_rating,wins,losses,draws FROM users WHERE is_banned=0 AND id NOT IN ('chessite-randomfish','chessite-blunderfish') AND lower(username) NOT IN ('blunderfish','randomfish') ORDER BY "+column+" DESC, wins DESC LIMIT 100").all();
+    const columns={rapid:"rapid_rating",blitz:"blitz_rating",bullet:"bullet_rating",ultrabullet:"ultrabullet_rating",classical:"classical_rating"};
+    const column=columns[category]||"blitz_rating";
+    const rows=await env.DB.prepare("SELECT username,avatar_data,"+column+" AS rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE is_banned=0 AND id NOT IN ('chessite-randomfish','chessite-blunderfish') AND lower(username) NOT IN ('blunderfish','randomfish') ORDER BY "+column+" DESC, wins DESC LIMIT 100").all();
     return json({players:rows.results||[]});
   }
   if(path==="/api/admin/users" && method==="GET") {
