@@ -253,10 +253,10 @@ async function requestLichessCloudEval(fen,multi=1,signal){
 }
 function cloudEvalToSearch(data,fen,depth){
  if(!data||!Array.isArray(data.pvs)||!data.pvs.length||!Number.isFinite(data.depth)||data.depth<16)throw new Error("Position is not available in Lichess's cloud database.");
- const turn=(fen.trim().split(/\\s+/)[1]||"w"),infos=[];
+ const turn=(fen.trim().split(/\s+/)[1]||"w"),infos=[];
  data.pvs.slice(0,5).forEach((pv,index)=>{
   if(typeof pv.moves!=="string"||!pv.moves.trim())return;
-  const moves=pv.moves.trim().split(/\\s+/),sideSign=turn==="w"?1:-1;
+  const moves=pv.moves.trim().split(/\s+/),sideSign=turn==="w"?1:-1;
   let score;
   if(Number.isFinite(pv.cp))score="cp "+Math.round(pv.cp*sideSign);
   else if(Number.isFinite(pv.mate))score="mate "+Math.round(pv.mate*sideSign);
@@ -264,7 +264,7 @@ function cloudEvalToSearch(data,fen,depth){
   infos.push("info depth "+depth+" multipv "+(index+1)+" score "+score+" pv "+moves.join(" "));
  });
  if(!infos.length)throw new Error("Lichess returned no usable principal variation.");
- const first=infos[0],best=first.match(/\\bpv ([a-h][1-8][a-h][1-8][qrbn]?)/)?.[1];
+ const first=infos[0],best=first.match(/\bpv ([a-h][1-8][a-h][1-8][qrbn]?)/)?.[1];
  if(!best)throw new Error("Lichess returned an invalid principal variation.");
  return {best,info:first,infos,source:"Lichess Cloud",cloudDepth:data.depth,cloudKnodes:data.knodes||0};
 }
