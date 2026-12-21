@@ -193,12 +193,15 @@ async function api(request, env, url) {
     return json({games},200,{"cache-control":"no-store"});
   }
   if(path==="/api/public-games" && method==="POST") {
+    const owner=await currentUser(request,env);
+    if(!owner)return json({error:"Sign in to publish games."},401);
+    if(owner.is_banned)return json({error:"This account is banned."},403);
     const body=await request.json().catch(()=>null);
     if(!body||typeof body.ownerToken!=="string"||body.ownerToken.length<32||!body.game||typeof body.game!=="object") return json({error:"Invalid public game."},400);
     const game=body.game;
     if(!Array.isArray(game.moves)||game.moves.length>1000||JSON.stringify(game).length>450000) return json({error:"Game is too large or has invalid moves."},413);
-    const id=crypto.randomUUID(),now=Date.now(),owner=await currentUser(request,env);
-    await env.DB.prepare("INSERT INTO public_games(id,owner_token_hash,game_json,created_at,updated_at,user_id) VALUES(?,?,?,?,?,?)").bind(id,await hash(body.ownerToken),JSON.stringify(game),now,now,owner?.id||null).run();
+    const id=crypto.randomUUID(),now=Date.now();
+    await env.DB.prepare("INSERT INTO public_games(id,owner_token_hash,game_json,created_at,updated_at,user_id) VALUES(?,?,?,?,?,?)").bind(id,await hash(body.ownerToken),JSON.stringify(game),now,now,owner.id).run();
     return json({id,url:"/game.html?id="+id},201);
   }
   if(publicGameReactionRoute && method==="POST") {
