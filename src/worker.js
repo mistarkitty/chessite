@@ -173,6 +173,13 @@ async function api(request, env, url) {
       if(!result.meta?.changes)return json({error:"Owner authorization failed or game not found."},403);
       return json({ok:true,updatedAt:Date.now()});
     }
+    if(method==="DELETE") {
+      const ownerToken=request.headers.get("x-game-owner-token")||"";
+      if(ownerToken.length<32)return json({error:"Owner authorization required."},401);
+      const result=await env.DB.prepare("DELETE FROM public_games WHERE id=? AND owner_token_hash=?").bind(id,await hash(ownerToken)).run();
+      if(!result.meta?.changes)return json({error:"Owner authorization failed or game not found."},403);
+      return json({ok:true});
+    }
   }
   if(path==="/api/leaderboard" && method==="GET") {
     const category=url.searchParams.get("category")||"blitz";
