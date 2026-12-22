@@ -213,9 +213,22 @@ async function api(request, env, url) {
     }
   }
   if(path==="/api/ongoing-games" && method==="GET") {
-    const rows=await env.DB.prepare("SELECT m.id,m.status,m.time_control AS timeControl,m.created_at,w.username AS white,b.username AS black,CASE WHEN m.time_control IN ('inf','1h+0','30m+1','30m+0') THEN w.classical_rating WHEN m.time_control IN ('10s+1','10s+0','30+1','30+0','15+2','15+0') THEN w.ultrabullet_rating WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=2 THEN w.bullet_rating WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=5 THEN w.blitz_rating ELSE w.rapid_rating END AS whiteElo,CASE WHEN m.time_control IN ('inf','1h+0','30m+1','30m+0') THEN b.classical_rating WHEN m.time_control IN ('10s+1','10s+0','30+1','30+0','15+2','15+0') THEN b.ultrabullet_rating WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=2 THEN b.bullet_rating WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=5 THEN b.blitz_rating ELSE b.rapid_rating END AS blackElo FROM matches m JOIN users w ON w.id=m.white_id JOIN users b ON b.id=m.black_id WHERE m.status IN ('matched','active') AND m.white_id!='chessite-randomfish' AND m.black_id!='chessite-randomfish' ORDER BY m.created_at ASC LIMIT 100").all();
-    const games=(rows.results||[]).map(g=>({...g,whiteElo:Number(g.whiteElo)||0,blackElo:Number(g.blackElo)||0}));
+    const filter=url.searchParams.get("type")||"all",sort=url.searchParams.get("sort")||"watching-desc",cutoff=Date.now()-10000;
+    const rows=await env.DB.prepare("SELECT m.id,m.status,m.time_control AS timeControl,m.created_at,m.rated,w.username AS white,b.username AS black,COALESCE((SELECT COUNT(*) FROM match_spectators s WHERE s.match_id=m.id AND s.last_seen>?),0) AS spectators,CASE WHEN m.time_control IN ('inf','1h+0','30m+1','30m+0') THEN w.classical_rating WHEN m.time_control IN ('10s+1','10s+0','30+1','30+0','15+2','15+0') THEN w.ultrabullet_rating WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=2 THEN w.bullet_rating WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=5 THEN w.blitz_rating ELSE w.rapid_rating END AS whiteElo,CASE WHEN m.time_control IN ('inf','1h+0','30m+1','30m+0') THEN b.classical_rating WHEN m.time_control IN ('10s+1','10s+0','30+1','30+0','15+2','15+0') THEN b.ultrabullet_rating WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=2 THEN b.bullet_rating WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=5 THEN b.blitz_rating ELSE b.rapid_rating END AS blackElo FROM matches m JOIN users w ON w.id=m.white_id JOIN users b ON b.id=m.black_id WHERE m.status IN ('matched','active') AND m.white_id!='chessite-randomfish' AND m.black_id!='chessite-randomfish' AND (?='all' OR (?='ranked' AND m.rated=1) OR (?='unranked' AND m.rated=0)) LIMIT 200").bind(cutoff,filter,filter,filter).all();
+    const games=(rows.results||[]).map(g=>({...g,whiteElo:Number(g.whiteElo)||0,blackElo:Number(g.blackElo)||0,spectators:Number(g.spectators)||0,rated:!!g.rated}));
+    const compare=(a,b)=>sort==="watching-asc"?a.spectators-b.spectators:sort==="newest"?b.created_at-a.created_at:sort==="oldest"?a.created_at-b.created_at:sort==="rating"?((b.whiteElo+b.blackElo)-(a.whiteElo+a.blackElo)):b.spectators-a.spectators;
+    games.sort(compare);
     return json({games},200,{"cache-control":"no-store"});
+  }
+  const spectatorPresence=path.match(/^\/api\/matches\/([a-f0-9-]+)\/spectator-presence$/i);
+  if(spectatorPresence&&(method==="POST"||method==="DELETE")) {
+    const matchId=spectatorPresence[1],body=method==="POST"?await request.json().catch(()=>({})):{},viewerId=typeof body.viewerId==="string"?body.viewerId:"";
+    if(!/^[a-zA-Z0-9-]{12,80}$/.test(viewerId))return json({error:"Invalid spectator session."},400);
+    const match=await env.DB.prepare("SELECT id FROM matches WHERE id=? AND status IN ('matched','active')").bind(matchId).first();
+    if(!match)return json({error:"Ongoing game not found."},404);
+    if(method==="POST")await env.DB.prepare("INSERT INTO match_spectators(match_id,viewer_id,last_seen) VALUES(?,?,?) ON CONFLICT(match_id,viewer_id) DO UPDATE SET last_seen=excluded.last_seen").bind(matchId,viewerId,Date.now()).run();
+    else await env.DB.prepare("DELETE FROM match_spectators WHERE match_id=? AND viewer_id=?").bind(matchId,viewerId).run();
+    return json({ok:true});
   }
   if(path==="/api/matches/current" && method==="GET") {
     const user=await currentUser(request,env); if(!user) return json({error:"Sign in first."},401); if(user.is_banned)return json({error:"This account is banned."},403);
@@ -229,7 +242,7 @@ async function api(request, env, url) {
     const stub=env.MATCH_ROOMS.get(env.MATCH_ROOMS.idFromName(matchId));
     return stub.fetch("https://match/spectate");
   }
-  const matchRoute=path.match(/^\/api\/matches\/([a-f0-9-]+)\/(state|move|resign)$/i);
+  const matchRoute=path.match(/^\/api\/matches\/([a-f0-9-]+)\/(state|move|resign|claim)$/i);
   if(matchRoute) {
     const user=await currentUser(request,env); if(!user) return json({error:"Sign in first."},401); if(user.is_banned)return json({error:"This account is banned."},403);
     const [,matchId,action]=matchRoute;
@@ -238,6 +251,7 @@ async function api(request, env, url) {
     if(action==="state" && method==="GET") return roomRequest(env,matchId,user,"state");
     if(action==="move" && method==="POST") return roomRequest(env,matchId,user,"move",await request.json().catch(()=>({})));
     if(action==="resign" && method==="POST") return roomRequest(env,matchId,user,"resign");
+    if(action==="claim" && method==="POST") return roomRequest(env,matchId,user,"claim");
   }
   const publicGameRoute=path.match(/^\/api\/public-games\/([a-f0-9-]+)$/i);
   const publicGameReactionRoute=path.match(/^\/api\/public-games\/([a-f0-9-]+)\/reaction$/i);
@@ -467,11 +481,12 @@ export class MatchRoom {
     await this.ready;
     const url=new URL(request.url);
     if(url.pathname==="/init" && request.method==="POST"){
-      if(!this.data){const m=await request.json();const tc=parseControl(m.timeControl);const startFen=m.fen||new Chess().fen();new Chess(startFen);this.data={...m,startFen,fen:startFen,moves:[],clocks:{white:tc.initial,black:tc.initial},increment:tc.increment,startedAt:null,lastTick:null,status:"matched",result:null,reason:null,rated:m.rated!==false};await this.state.storage.put("game",this.data);}
+      if(!this.data){const m=await request.json();const tc=parseControl(m.timeControl);const startFen=new Chess(m.fen||new Chess().fen()).fen(),customFen=startFen!==new Chess().fen();this.data={...m,startFen,fen:startFen,moves:[],clocks:{white:tc.initial,black:tc.initial},increment:tc.increment,startedAt:null,lastTick:null,turnStartedAt:null,status:"matched",result:null,reason:null,rated:m.rated!==false&&!customFen};await this.state.storage.put("game",this.data);}
       return json({ok:true});
     }
     if(!this.data)return json({error:"Match is not ready."},404);
     if(url.pathname==="/spectate" && request.method==="GET")return json(await this.snapshot());
+    if(url.pathname==="/claim" && request.method==="POST")return this.claim(side);
     const body=request.method==="POST"?await request.json().catch(()=>({})):{};
     const side=body.userId===this.data.whiteId?"white":body.userId===this.data.blackId?"black":null;
     if(!side)return json({error:"You are not a player in this match."},403);
@@ -482,7 +497,7 @@ export class MatchRoom {
   }
   async snapshot(){
     const g=this.data;
-    if(g.status==="matched"){g.status="active";g.startedAt=Date.now();g.lastTick=g.startedAt;await this.env.DB.prepare("UPDATE matches SET status='active' WHERE id=?").bind(g.id).run();}
+    if(g.status==="matched"){g.status="active";g.startedAt=Date.now();g.lastTick=g.startedAt;g.turnStartedAt=g.startedAt;await this.env.DB.prepare("UPDATE matches SET status='active' WHERE id=?").bind(g.id).run();}
     if(g.status==="active" && g.lastTick!==null){
       const now=Date.now(),turn=g.fen.split(" ")[1]==="w"?"white":"black";
       g.clocks[turn]-=Math.max(0,now-g.lastTick);g.lastTick=now;
@@ -491,7 +506,17 @@ export class MatchRoom {
     await this.state.storage.put("game",this.data);
     return this.publicState();
   }
-  publicState(){const g=this.data,chess=new Chess(g.fen),history=new Chess(g.startFen||new Chess().fen()),historyFens=[history.fen()];for(const m of g.moves){try{history.move({from:m.from,to:m.to,promotion:m.promotion||"q"});historyFens.push(history.fen())}catch{break}}return {status:g.status,fen:g.fen,historyFens,moves:g.moves,legalMoves:g.status==="finished"?[]:chess.moves({verbose:true}).map(m=>({from:m.from,to:m.to,capture:!!m.captured,promotion:m.promotion||null})),clocks:g.clocks,turn:g.fen.split(" ")[1]==="w"?"white":"black",whiteId:g.whiteId,blackId:g.blackId,result:g.result,reason:g.reason,startedAt:g.startedAt};}
+  publicState(){const g=this.data,chess=new Chess(g.fen),history=new Chess(g.startFen||new Chess().fen()),historyFens=[history.fen()];for(const m of g.moves){try{history.move({from:m.from,to:m.to,promotion:m.promotion||"q"});historyFens.push(history.fen())}catch{break}}return {status:g.status,fen:g.fen,historyFens,moves:g.moves,legalMoves:g.status==="finished"?[]:chess.moves({verbose:true}).map(m=>({from:m.from,to:m.to,capture:!!m.captured,promotion:m.promotion||null})),clocks:g.clocks,turn:g.fen.split(" ")[1]==="w"?"white":"black",whiteId:g.whiteId,blackId:g.blackId,result:g.result,reason:g.reason,startedAt:g.startedAt,turnStartedAt:g.turnStartedAt,isClassical:classicalControls.has(g.timeControl)};}
+  async claim(side){
+    const g=this.data;
+    if(g.status==="finished")return json({game:this.publicState()});
+    if(!classicalControls.has(g.timeControl))return json({error:"The inactivity claim is only available in classical games."},400);
+    const turn=g.fen.split(" ")[1]==="w"?"white":"black";
+    if(turn===side)return json({error:"Your opponent is not currently to move."},409);
+    const elapsed=Date.now()-(g.turnStartedAt||g.startedAt||Date.now());
+    if(elapsed<15*60*1000)return json({error:"Your opponent has not been inactive for 15 minutes yet."},409);
+    return this.finish(side,"inactive");
+  }
   async resign(side){
     const g=this.data;
     if(g.status==="finished")return json({game:this.publicState()});
@@ -507,7 +532,7 @@ export class MatchRoom {
   async play(side,body){
     const g=this.data;
     if(g.status==="finished")return json({error:"This game is already over.",game:this.publicState()},409);
-    if(g.status==="matched"){g.status="active";g.startedAt=Date.now();g.lastTick=g.startedAt;await this.env.DB.prepare("UPDATE matches SET status='active' WHERE id=?").bind(g.id).run();}
+    if(g.status==="matched"){g.status="active";g.startedAt=Date.now();g.lastTick=g.startedAt;g.turnStartedAt=g.startedAt;await this.env.DB.prepare("UPDATE matches SET status='active' WHERE id=?").bind(g.id).run();}
     const turn=g.fen.split(" ")[1]==="w"?"white":"black";
     if(turn!==side)return json({error:"It is not your turn.",game:this.publicState()},409);
     const now=Date.now();if(g.lastTick!==null){g.clocks[side]-=Math.max(0,now-g.lastTick);if(g.clocks[side]<=0){await this.finish(side==="white"?"black":"white","flagged");return json({error:"Your clock ran out.",game:this.publicState()},409);}}
@@ -515,7 +540,7 @@ export class MatchRoom {
     let move;try{move=chess.move({from:body.from,to:body.to,promotion:body.promotion||"q"});}catch{move=null;}
     if(!move){g.lastTick=now;await this.state.storage.put("game",g);return json({error:"Illegal move.",game:this.publicState()},400);}
     g.fen=chess.fen();g.moves.push({san:move.san,from:move.from,to:move.to,promotion:move.promotion||null,color:side});
-    g.clocks[side]+=g.increment;g.lastTick=now;g.status="active";
+    g.clocks[side]+=g.increment;g.lastTick=now;g.turnStartedAt=now;g.status="active";
     if(chess.isGameOver()){
       let winner=null,reason="draw";
       if(chess.isCheckmate()){winner=side;reason="checkmate";}
