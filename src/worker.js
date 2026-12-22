@@ -304,7 +304,10 @@ async function api(request, env, url) {
     if(!target)return json({error:"User not found."},404);
     if(target.username.toLowerCase()==="mistarkitty")return json({error:"The admin account cannot be deleted."},400);
     await env.DB.batch([
+      env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(target.id),
       env.DB.prepare("DELETE FROM matches WHERE white_id=? OR black_id=?").bind(target.id,target.id),
+      env.DB.prepare("DELETE FROM ranked_games WHERE user_id=?").bind(target.id),
+      env.DB.prepare("DELETE FROM user_saved_games WHERE user_id=?").bind(target.id),
       env.DB.prepare("DELETE FROM public_games WHERE user_id=?").bind(target.id),
       env.DB.prepare("DELETE FROM users WHERE id=?").bind(target.id)
     ]);
