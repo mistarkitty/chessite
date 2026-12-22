@@ -175,4 +175,5 @@ $("backBtn").onclick=()=>{if(gamePoll)clearInterval(gamePoll);gamePoll=null;acti
 (async()=>{await loadLeaderboard();try{const data=await request("/api/auth/me");renderUser(data.user);const current=await request("/api/matches/current");if(current.match)await acceptMatch(current.match)}catch{if(!user)renderUser(null)}})();
 })();
 </script>
+<script src="/challenge.js"></script>
 </body></html>
