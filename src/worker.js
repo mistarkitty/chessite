@@ -135,12 +135,14 @@ async function api(request, env, url) {
   if(publicUserRoute && method==="GET") {
     let username; try { username=decodeURIComponent(publicUserRoute[1]); } catch { return json({error:"Invalid username."},400); }
     if(!validUsername(username)) return json({error:"User not found."},404);
-    const row=await env.DB.prepare("SELECT id,username,avatar_data,profile_description,country_code,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE username=? COLLATE NOCASE AND is_banned=0").bind(username).first();
-    if(!row) return json({error:"User not found."},404);
+    const viewer=await currentUser(request,env);
+    const isAdmin=!!viewer&&viewer.username.toLowerCase()==="mistarkitty";
+    const row=await env.DB.prepare("SELECT id,username,avatar_data,profile_description,country_code,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned FROM users WHERE username=? COLLATE NOCASE").bind(username).first();
+    if(!row || (row.is_banned&&!isAdmin)) return json({error:"User not found."},404);
     const published=await env.DB.prepare("SELECT id,game_json,created_at FROM public_games WHERE user_id=? ORDER BY created_at DESC LIMIT 50").bind(row.id).all();
     const games=(published.results||[]).map(item=>{let game={};try{game=JSON.parse(item.game_json)}catch{}return {id:item.id,name:typeof game.name==="string"?game.name:"",white:game.white||"White",black:game.black||"Black",result:game.result||"*",createdAt:item.created_at,moves:Array.isArray(game.moves)?game.moves.length:0,timeControl:game.timeControl||null}});
     delete row.id;
-    return json({user:row,games},200,{"cache-control":"public, max-age=30"});
+    return json({user:row,games},200,{"cache-control":"private, no-store"});
   }
   if(path.startsWith("/api/queue/")) {
     const user=await currentUser(request,env); if(!user) return json({error:"Sign in first."},401); if(user.is_banned)return json({error:"This account is banned."},403);
