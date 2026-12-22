@@ -481,7 +481,7 @@ export class MatchRoom {
     await this.ready;
     const url=new URL(request.url);
     if(url.pathname==="/init" && request.method==="POST"){
-      if(!this.data){const m=await request.json();const tc=parseControl(m.timeControl);const startFen=new Chess(m.fen||new Chess().fen()).fen(),customFen=startFen!==new Chess().fen();this.data={...m,startFen,fen:startFen,moves:[],clocks:{white:tc.initial,black:tc.initial},increment:tc.increment,startedAt:null,lastTick:null,turnStartedAt:null,status:"matched",result:null,reason:null,rated:m.rated!==false&&!customFen};await this.state.storage.put("game",this.data);}
+      if(!this.data){const m=await request.json();const tc=parseControl(m.timeControl);const startFen=new Chess(m.fen||new Chess().fen()).fen(),customFen=startFen!==new Chess().fen();this.data={...m,startFen,fen:startFen,moves:[],clocks:{white:tc.initial,black:tc.initial},increment:tc.increment,startedAt:null,lastTick:null,turnStartedAt:null,status:"matched",result:null,reason:null,rated:m.rated!==false&&!customFen};if(customFen)await this.env.DB.prepare("UPDATE matches SET rated=0 WHERE id=?").bind(m.id).run();await this.state.storage.put("game",this.data);}
       return json({ok:true});
     }
     if(!this.data)return json({error:"Match is not ready."},404);
@@ -498,6 +498,7 @@ export class MatchRoom {
   async snapshot(){
     const g=this.data;
     if(g.status==="matched"){g.status="active";g.startedAt=Date.now();g.lastTick=g.startedAt;g.turnStartedAt=g.startedAt;await this.env.DB.prepare("UPDATE matches SET status='active' WHERE id=?").bind(g.id).run();}
+    if(g.status==="active" && !g.turnStartedAt)g.turnStartedAt=Date.now();
     if(g.status==="active" && g.lastTick!==null){
       const now=Date.now(),turn=g.fen.split(" ")[1]==="w"?"white":"black";
       g.clocks[turn]-=Math.max(0,now-g.lastTick);g.lastTick=now;
@@ -513,7 +514,8 @@ export class MatchRoom {
     if(!classicalControls.has(g.timeControl))return json({error:"The inactivity claim is only available in classical games."},400);
     const turn=g.fen.split(" ")[1]==="w"?"white":"black";
     if(turn===side)return json({error:"Your opponent is not currently to move."},409);
-    const elapsed=Date.now()-(g.turnStartedAt||g.startedAt||Date.now());
+    if(!g.turnStartedAt){g.turnStartedAt=Date.now();await this.state.storage.put("game",g);return json({error:"The inactivity timer has just started. Wait 15 minutes before claiming."},409)}
+    const elapsed=Date.now()-g.turnStartedAt;
     if(elapsed<15*60*1000)return json({error:"Your opponent has not been inactive for 15 minutes yet."},409);
     return this.finish(side,"inactive");
   }
