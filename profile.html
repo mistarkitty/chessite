@@ -135,13 +135,13 @@ body>main>.panel{padding:18px}
 </form><p class="muted">Username and password only. No email address.</p>
 </div>
 <div id="signedIn" class="hidden">
-<div class="profile"><div class="avatar-row"><div class="avatar" id="avatarPreview" aria-label="Profile picture"></div><div><div class="muted">SIGNED IN AS</div><h2 id="profileName"></h2></div></div><div class="rating" id="profileRating">1000</div></div><div style="margin-top:18px"><div class="muted">PROFILE PICTURE</div><div class="avatar-actions"><input class="file-input" id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp"><button class="btn alt" id="removeAvatar" type="button">Remove picture</button></div><p class="muted">Images are center-cropped to a square and saved as a small JPEG (18 KB max).</p></div>
+<div class="profile"><div class="avatar-row"><div class="avatar" id="avatarPreview" aria-label="Profile picture"></div><div><div class="muted">SIGNED IN AS</div><h2 id="profileName"></h2></div></div><div class="rating" id="profileRating">1000</div></div><div style="margin-top:18px"><div class="avatar-actions"><input class="file-input" id="avatarFile" type="file" accept="image/png,image/jpeg,image/webp"><button class="btn alt" id="removeAvatar" type="button">Remove picture</button></div></div>
 <div class="stats" id="profileStats"></div><div class="stats" id="eloStats" style="margin-top:8px"></div>
 <hr class="divider">
 <section id="publicDetailsSettings"><h2>Public profile</h2>
 <div class="field"><label for="profileDescription">Description</label><textarea id="profileDescription" maxlength="160" rows="3" placeholder="A short description (160 characters max)"></textarea></div>
 <div class="field"><label for="profileCountry">Country code</label><input id="profileCountry" maxlength="2" pattern="[A-Za-z]{2}" placeholder="US" autocomplete="country"></div>
-<p class="muted">Use a two-letter ISO country code, such as US, GB, or JP. It appears as a flag on your public profile.</p>
+<p class="muted">ex: US, GB, or JP.</p>
 <button class="btn alt" id="savePublicDetails" type="button">Save public profile</button></section>
 <hr class="divider">
 <section id="appearanceSettings">
@@ -150,7 +150,7 @@ body>main>.panel{padding:18px}
 <div class="piece-preview" id="piecePreview" aria-label="Preview of all chess pieces"></div>
 <div class="field"><label for="boardStyle">Board style</label><select id="boardStyle"><option value="default">Default</option><option value="brown">Brown</option><option value="green">Green</option><option value="blackwhite">Black &amp; White</option><option value="red">Red</option><option value="dark">Dark</option><option value="light">Light</option><option value="checkers">Checkers</option><option value="darkbrown">Dark Brown</option><option value="switch">Switch</option><option value="monochrome">Monochrome</option><option value="rgb">RGB</option></select></div>
 <div class="board-preview" id="boardPreview" aria-label="Board color preview"></div>
-<p class="muted">These settings apply to offline games, online games, saved games, and analysis on this browser.</p>
+
 </section>
 <hr class="divider">
 <div class="actions"><a class="btn alt" id="publicProfileLink" href="#" target="_blank" rel="noopener">View public profile</a><button class="btn alt" id="copyProfileLink" type="button">Copy profile link</button><button class="btn alt" id="logoutBtn" type="button">Sign out</button><a class="btn" href="/online.html">Online Ranked</a></div>
