@@ -17,10 +17,12 @@ const passwordHash = async (password, salt) => {
 const cookie = request => (request.headers.get("Cookie")||"").split(";").map(x=>x.trim()).find(x=>x.startsWith("chessite_session="))?.slice(17) || null;
 const validUsername = s => typeof s==="string" && /^[A-Za-z0-9_]{3,20}$/.test(s);
 const validPassword = s => typeof s==="string" && s.length>=10 && s.length<=128;
-const timeControls = new Set(["1+0","1+1","3+0","3+2","5+0","5+3","10+0","10+5","15+10","30+1","30+0","15+2","15+0","inf"]);
-const parseControl = tc => { if(tc==="inf") return {initial:Number.POSITIVE_INFINITY,increment:0}; const [base,increment]=tc.split("+").map(Number); const seconds=tc==="30+1"||tc==="30+0"||tc==="15+2"||tc==="15+0"; return {initial:base*(seconds?1000:60*1000),increment:increment*1000}; };
-const ratingColumn = tc => tc==="inf"?"classical_rating":["30+1","30+0","15+2","15+0"].includes(tc)?"ultrabullet_rating":Number(tc.split("+")[0])<=1?"bullet_rating":Number(tc.split("+")[0])<=5?"blitz_rating":"rapid_rating";
-const recordColumns = tc => { const p=tc==="inf"?"classical": ["30+1","30+0","15+2","15+0"].includes(tc)?"ultrabullet":Number(tc.split("+")[0])<=1?"bullet":Number(tc.split("+")[0])<=5?"blitz":"rapid"; return {wins:p+"_wins",losses:p+"_losses",draws:p+"_draws"}; };
+const timeControls = new Set(["1+0","1+1","2+0","2+1","3+0","3+2","5+0","5+3","10+0","10+5","15+10","10s+1","10s+0","30+1","30+0","15+2","15+0","30m+1","30m+0","1h+0","inf"]);
+const ultraControls=new Set(["10s+1","10s+0","30+1","30+0","15+2","15+0"]);
+const classicalControls=new Set(["30m+1","30m+0","1h+0","inf"]);
+const parseControl = tc => { if(tc==="inf") return {initial:Number.POSITIVE_INFINITY,increment:0}; if(tc==="1h+0")return {initial:3600000,increment:0}; if(tc==="30m+1"||tc==="30m+0")return {initial:1800000,increment:tc.endsWith("+1")?1000:0}; if(tc==="10s+1"||tc==="10s+0")return {initial:10000,increment:tc.endsWith("+1")?1000:0}; const [base,increment]=tc.split("+").map(Number); return {initial:base*60000,increment:increment*1000}; };
+const ratingColumn = tc => classicalControls.has(tc)?"classical_rating":ultraControls.has(tc)?"ultrabullet_rating":Number(tc.split("+")[0])<=2?"bullet_rating":Number(tc.split("+")[0])<=5?"blitz_rating":"rapid_rating";
+const recordColumns = tc => { const p=classicalControls.has(tc)?"classical":ultraControls.has(tc)?"ultrabullet":Number(tc.split("+")[0])<=2?"bullet":Number(tc.split("+")[0])<=5?"blitz":"rapid"; return {wins:p+"_wins",losses:p+"_losses",draws:p+"_draws"}; };
 const detectedCountry = request => { const code=(request.cf?.country||request.headers.get("CF-IPCountry")||"").toUpperCase(); return /^[A-Z]{2}$/.test(code)?code:null; };
 
 async function currentUser(request, env) {
