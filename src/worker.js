@@ -181,7 +181,7 @@ async function api(request, env, url) {
     const active=await env.DB.prepare("SELECT id FROM matches WHERE (white_id=? OR black_id=? OR white_id=? OR black_id=?) AND status IN ('matched','active') LIMIT 1").bind(user.id,user.id,challenge.from_user_id,challenge.from_user_id).first();
     if(active)return json({error:"One of these players is already in a game."},409);
     const matchId=crypto.randomUUID(),now=Date.now();
-    await env.DB.prepare("INSERT INTO matches(id,white_id,black_id,time_control,status,created_at) VALUES(?,?,?,?,?,?)").bind(matchId,challenge.from_user_id,user.id,challenge.time_control,"matched",now).run();
+    await env.DB.prepare("INSERT INTO matches(id,white_id,black_id,time_control,status,created_at,rated) VALUES(?,?,?,?,?,?,0)").bind(matchId,challenge.from_user_id,user.id,challenge.time_control,"matched",now).run();
     const room=env.MATCH_ROOMS.get(env.MATCH_ROOMS.idFromName(matchId));
     await room.fetch("https://match/init",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:matchId,whiteId:challenge.from_user_id,blackId:user.id,timeControl:challenge.time_control,fen:challenge.fen,rated:false})});
     await env.DB.prepare("UPDATE direct_challenges SET status='accepted',match_id=? WHERE id=? AND status='pending'").bind(matchId,challengeId).run();
