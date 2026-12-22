@@ -188,4 +188,5 @@ $("logoutBtn").onclick=async()=>{try{await request("/api/auth/logout",{method:"P
 (async()=>{try{const data=await request("/api/auth/me");renderUser(data.user)}catch{renderUser(null)}})();
 })();
 </script>
+<script src="/challenge.js"></script>
 </body></html>
