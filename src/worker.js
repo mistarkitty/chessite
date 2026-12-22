@@ -156,13 +156,13 @@ async function api(request, env, url) {
     if(!target)return json({error:"Player not found."},404);if(target.is_banned)return json({error:"That player cannot be challenged."},400);if(target.id===sender.id)return json({error:"You cannot challenge yourself."},400);
     const active=await env.DB.prepare("SELECT id FROM matches WHERE (white_id=? OR black_id=? OR white_id=? OR black_id=?) AND status IN ('matched','active') LIMIT 1").bind(sender.id,sender.id,target.id,target.id).first();
     if(active)return json({error:"One of these players is already in a game."},409);
-    const id=crypto.randomUUID(),now=Date.now();
-    await env.DB.prepare("INSERT INTO direct_challenges(id,from_user_id,to_user_id,time_control,fen,status,created_at,expires_at) VALUES(?,?,?,?,?,'pending',?,?)").bind(id,sender.id,target.id,tc,position.fen(),now,now+120000).run();
+    const id=crypto.randomUUID(),now=Date.now(),customFen=position.fen()!==new Chess().fen(),rated=body.rated===true&&!customFen;
+    await env.DB.prepare("INSERT INTO direct_challenges(id,from_user_id,to_user_id,time_control,fen,status,created_at,expires_at,rated) VALUES(?,?,?,?,?,'pending',?,?,?)").bind(id,sender.id,target.id,tc,position.fen(),now,now+120000,rated?1:0).run();
     return json({ok:true,id,username:target.username},201);
   }
   if(path==="/api/challenges/inbox" && method==="GET") {
     const user=await currentUser(request,env);if(!user)return json({error:"Sign in first."},401);
-    const rows=await env.DB.prepare("SELECT c.id,c.time_control AS timeControl,c.fen,c.created_at,u.username AS fromUsername FROM direct_challenges c JOIN users u ON u.id=c.from_user_id WHERE c.to_user_id=? AND c.status='pending' AND c.expires_at>? ORDER BY c.created_at DESC LIMIT 10").bind(user.id,Date.now()).all();
+    const rows=await env.DB.prepare("SELECT c.id,c.time_control AS timeControl,c.fen,c.rated,c.created_at,u.username AS fromUsername FROM direct_challenges c JOIN users u ON u.id=c.from_user_id WHERE c.to_user_id=? AND c.status='pending' AND c.expires_at>? ORDER BY c.created_at DESC LIMIT 10").bind(user.id,Date.now()).all();
     return json({challenges:rows.results||[]},200,{"cache-control":"no-store"});
   }
   if(path==="/api/challenges/outgoing" && method==="GET") {
@@ -181,11 +181,12 @@ async function api(request, env, url) {
     const active=await env.DB.prepare("SELECT id FROM matches WHERE (white_id=? OR black_id=? OR white_id=? OR black_id=?) AND status IN ('matched','active') LIMIT 1").bind(user.id,user.id,challenge.from_user_id,challenge.from_user_id).first();
     if(active)return json({error:"One of these players is already in a game."},409);
     const matchId=crypto.randomUUID(),now=Date.now();
-    await env.DB.prepare("INSERT INTO matches(id,white_id,black_id,time_control,status,created_at,rated) VALUES(?,?,?,?,?,?,0)").bind(matchId,challenge.from_user_id,user.id,challenge.time_control,"matched",now).run();
+    const rated=!!challenge.rated&&challenge.fen===new Chess().fen();
+    await env.DB.prepare("INSERT INTO matches(id,white_id,black_id,time_control,status,created_at,rated) VALUES(?,?,?,?,?,?,?)").bind(matchId,challenge.from_user_id,user.id,challenge.time_control,"matched",now,rated?1:0).run();
     const room=env.MATCH_ROOMS.get(env.MATCH_ROOMS.idFromName(matchId));
-    await room.fetch("https://match/init",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:matchId,whiteId:challenge.from_user_id,blackId:user.id,timeControl:challenge.time_control,fen:challenge.fen,rated:false})});
+    await room.fetch("https://match/init",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:matchId,whiteId:challenge.from_user_id,blackId:user.id,timeControl:challenge.time_control,fen:challenge.fen,rated})});
     await env.DB.prepare("UPDATE direct_challenges SET status='accepted',match_id=? WHERE id=? AND status='pending'").bind(matchId,challengeId).run();
-    return json({ok:true,match:{id:matchId,opponent:challenge.fromUsername,opponentRating:challenge.fromRating,opponentAvatar:challenge.fromAvatar||null,color:"black",timeControl:challenge.time_control,rated:false}});
+    return json({ok:true,match:{id:matchId,opponent:challenge.fromUsername,opponentRating:challenge.fromRating,opponentAvatar:challenge.fromAvatar||null,color:"black",timeControl:challenge.time_control,rated}});
   }
   if(path.startsWith("/api/queue/")) {
     const user=await currentUser(request,env); if(!user) return json({error:"Sign in first."},401); if(user.is_banned)return json({error:"This account is banned."},403);
@@ -195,20 +196,20 @@ async function api(request, env, url) {
       if(active) return json({error:"Finish your current ranked game first."},409);
       const body=await request.json().catch(()=>({}));
       if(!timeControls.has(body.timeControl)) return json({error:"Choose a supported time control."},400);
-      const queue=env.MATCHMAKING.get(env.MATCHMAKING.idFromName(body.timeControl));
+      const rated=body.rated!==false,queue=env.MATCHMAKING.get(env.MATCHMAKING.idFromName(body.timeControl+":"+(rated?"rated":"unrated")));
       return queue.fetch("https://queue/join",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({
-        id:user.id,username:user.username,rating:user[ratingColumn(body.timeControl)],avatarData:user.avatar_data||null,timeControl:body.timeControl
+        id:user.id,username:user.username,rating:user[ratingColumn(body.timeControl)],avatarData:user.avatar_data||null,timeControl:body.timeControl,rated
       })});
     }
     if(action==="status" && method==="GET") {
-      const tc=url.searchParams.get("timeControl"); if(!timeControls.has(tc)) return json({error:"Invalid time control."},400);
-      const stub=env.MATCHMAKING.get(env.MATCHMAKING.idFromName(tc));
+      const tc=url.searchParams.get("timeControl"),rated=url.searchParams.get("rated")!=="0"; if(!timeControls.has(tc)) return json({error:"Invalid time control."},400);
+      const stub=env.MATCHMAKING.get(env.MATCHMAKING.idFromName(tc+":"+(rated?"rated":"unrated")));
       return stub.fetch("https://queue/status?id="+encodeURIComponent(user.id));
     }
     if(action==="leave" && method==="POST") {
       const body=await request.json().catch(()=>({}));
       if(!timeControls.has(body.timeControl)) return json({error:"Invalid time control."},400);
-      const stub=env.MATCHMAKING.get(env.MATCHMAKING.idFromName(body.timeControl));
+      const rated=body.rated!==false,stub=env.MATCHMAKING.get(env.MATCHMAKING.idFromName(body.timeControl+":"+(rated?"rated":"unrated")));
       return stub.fetch("https://queue/leave",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:user.id})});
     }
   }
@@ -434,19 +435,19 @@ export class MatchmakingQueue {
           this.queue=this.queue.filter(p=>p.id!==opponent.id);
           const id=crypto.randomUUID(), now=Date.now();
           const white=Math.random()<.5?player:opponent, black=white===player?opponent:player;
-          await this.env.DB.prepare("INSERT INTO matches(id,white_id,black_id,time_control,status,created_at) VALUES(?,?,?,?,?,?)")
-            .bind(id,white.id,black.id,player.timeControl,"matched",now).run();
+          await this.env.DB.prepare("INSERT INTO matches(id,white_id,black_id,time_control,status,created_at,rated) VALUES(?,?,?,?,?,?,?)")
+            .bind(id,white.id,black.id,player.timeControl,"matched",now,player.rated===false?0:1).run();
           await this.state.storage.put("queue",this.queue);
-          const match={id,whiteId:white.id,blackId:black.id,timeControl:player.timeControl,createdAt:now};
+          const match={id,whiteId:white.id,blackId:black.id,timeControl:player.timeControl,createdAt:now,rated:player.rated!==false};
           const room=this.env.MATCH_ROOMS.get(this.env.MATCH_ROOMS.idFromName(id));
           await room.fetch("https://match/init",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify(match)});
           await this.state.storage.put("match:"+player.id,{
             id,opponent:opponent.username,opponentRating:opponent.rating,opponentAvatar:opponent.avatarData||null,
-            color:white.id===player.id?"white":"black",timeControl:player.timeControl
+            color:white.id===player.id?"white":"black",timeControl:player.timeControl,rated:player.rated!==false
           });
           await this.state.storage.put("match:"+opponent.id,{
             id,opponent:player.username,opponentRating:player.rating,opponentAvatar:player.avatarData||null,
-            color:white.id===opponent.id?"white":"black",timeControl:player.timeControl
+            color:white.id===opponent.id?"white":"black",timeControl:player.timeControl,rated:player.rated!==false
           });
           return json({status:"matched",match:await this.state.storage.get("match:"+player.id)});
         }
