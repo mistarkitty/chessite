@@ -185,7 +185,7 @@ async function api(request, env, url) {
     const room=env.MATCH_ROOMS.get(env.MATCH_ROOMS.idFromName(matchId));
     await room.fetch("https://match/init",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:matchId,whiteId:challenge.from_user_id,blackId:user.id,timeControl:challenge.time_control,fen:challenge.fen,rated:false})});
     await env.DB.prepare("UPDATE direct_challenges SET status='accepted',match_id=? WHERE id=? AND status='pending'").bind(matchId,challengeId).run();
-    return json({ok:true,match:{id:matchId,opponent:challenge.fromUsername,opponentRating:challenge.fromRating,opponentAvatar:challenge.fromAvatar||null,color:"black",timeControl:challenge.time_control}});
+    return json({ok:true,match:{id:matchId,opponent:challenge.fromUsername,opponentRating:challenge.fromRating,opponentAvatar:challenge.fromAvatar||null,color:"black",timeControl:challenge.time_control,rated:false}});
   }
   if(path.startsWith("/api/queue/")) {
     const user=await currentUser(request,env); if(!user) return json({error:"Sign in first."},401); if(user.is_banned)return json({error:"This account is banned."},403);
@@ -486,10 +486,10 @@ export class MatchRoom {
     }
     if(!this.data)return json({error:"Match is not ready."},404);
     if(url.pathname==="/spectate" && request.method==="GET")return json(await this.snapshot());
-    if(url.pathname==="/claim" && request.method==="POST")return this.claim(side);
     const body=request.method==="POST"?await request.json().catch(()=>({})):{};
     const side=body.userId===this.data.whiteId?"white":body.userId===this.data.blackId?"black":null;
     if(!side)return json({error:"You are not a player in this match."},403);
+    if(url.pathname==="/claim" && request.method==="POST")return this.claim(side);
     if(url.pathname==="/state")return json(await this.snapshot());
     if(url.pathname==="/move")return this.play(side,body);
     if(url.pathname==="/resign")return this.resign(side);
