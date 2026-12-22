@@ -78,6 +78,13 @@ def main():
             lines = []
             for info in infos if isinstance(infos, list) else [infos]:
                 score = info["score"].pov(chess.WHITE)
+                pv_board = board.copy()
+                pv_uci = []
+                pv_san = []
+                for pv_move in info.get("pv", []):
+                    pv_san.append(pv_board.san(pv_move))
+                    pv_uci.append(pv_board.uci(pv_move))
+                    pv_board.push(pv_move)
                 lines.append({
                     "multipv": info.get("multipv", 1),
                     "score_cp_white": score.score(mate_score=100000),
@@ -85,8 +92,8 @@ def main():
                     "depth": info.get("depth"),
                     "nodes": info.get("nodes"),
                     "nps": info.get("nps"),
-                    "pv": [board.uci(move) for move in info.get("pv", [])],
-                    "san": [board.san(move) for move in info.get("pv", [])],
+                    "pv": pv_uci,
+                    "san": pv_san,
                 })
             results.append({
                 **position,
