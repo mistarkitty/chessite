@@ -146,6 +146,47 @@ async function api(request, env, url) {
     delete row.id;
     return json({user:row,games},200,{"cache-control":"private, no-store"});
   }
+  if(path==="/api/challenges" && method==="POST") {
+    const sender=await currentUser(request,env); if(!sender)return json({error:"Sign in first."},401); if(sender.is_banned)return json({error:"This account is banned."},403);
+    const body=await request.json().catch(()=>({})), targetName=typeof body.username==="string"?body.username.trim():"", tc=body.timeControl||"5+0", fen=typeof body.fen==="string"&&body.fen.trim()?body.fen.trim():new Chess().fen();
+    if(!validUsername(targetName))return json({error:"Enter a valid username."},400);
+    if(!timeControls.has(tc))return json({error:"Choose a supported time control."},400);
+    let position;try{position=new Chess(fen);if(position.isGameOver())return json({error:"The starting position must have legal moves."},400)}catch{return json({error:"That FEN is invalid."},400)}
+    const target=await env.DB.prepare("SELECT id,username,is_banned FROM users WHERE username=? COLLATE NOCASE").bind(targetName).first();
+    if(!target)return json({error:"Player not found."},404);if(target.is_banned)return json({error:"That player cannot be challenged."},400);if(target.id===sender.id)return json({error:"You cannot challenge yourself."},400);
+    const active=await env.DB.prepare("SELECT id FROM matches WHERE (white_id=? OR black_id=? OR white_id=? OR black_id=?) AND status IN ('matched','active') LIMIT 1").bind(sender.id,sender.id,target.id,target.id).first();
+    if(active)return json({error:"One of these players is already in a game."},409);
+    const id=crypto.randomUUID(),now=Date.now();
+    await env.DB.prepare("INSERT INTO direct_challenges(id,from_user_id,to_user_id,time_control,fen,status,created_at,expires_at) VALUES(?,?,?,?,?,'pending',?,?)").bind(id,sender.id,target.id,tc,position.fen(),now,now+120000).run();
+    return json({ok:true,id,username:target.username},201);
+  }
+  if(path==="/api/challenges/inbox" && method==="GET") {
+    const user=await currentUser(request,env);if(!user)return json({error:"Sign in first."},401);
+    const rows=await env.DB.prepare("SELECT c.id,c.time_control AS timeControl,c.fen,c.created_at,u.username AS fromUsername FROM direct_challenges c JOIN users u ON u.id=c.from_user_id WHERE c.to_user_id=? AND c.status='pending' AND c.expires_at>? ORDER BY c.created_at DESC LIMIT 10").bind(user.id,Date.now()).all();
+    return json({challenges:rows.results||[]},200,{"cache-control":"no-store"});
+  }
+  if(path==="/api/challenges/outgoing" && method==="GET") {
+    const user=await currentUser(request,env);if(!user)return json({error:"Sign in first."},401);
+    const rows=await env.DB.prepare("SELECT c.id,c.status,c.match_id AS matchId,u.username AS toUsername FROM direct_challenges c JOIN users u ON u.id=c.to_user_id WHERE c.from_user_id=? AND c.created_at>? ORDER BY c.created_at DESC LIMIT 10").bind(user.id,Date.now()-120000).all();
+    return json({challenges:rows.results||[]},200,{"cache-control":"no-store"});
+  }
+  const challengeAction=path.match(/^\/api\/challenges\/([a-f0-9-]+)\/(accept|decline)$/i);
+  if(challengeAction && method==="POST") {
+    const user=await currentUser(request,env);if(!user)return json({error:"Sign in first."},401);if(user.is_banned)return json({error:"This account is banned."},403);
+    const [,challengeId,action]=challengeAction;
+    const challenge=await env.DB.prepare("SELECT c.*,u.username AS fromUsername,u.avatar_data AS fromAvatar,u.blitz_rating AS fromRating FROM direct_challenges c JOIN users u ON u.id=c.from_user_id WHERE c.id=? AND c.to_user_id=?").bind(challengeId,user.id).first();
+    if(!challenge)return json({error:"Challenge not found."},404);
+    if(challenge.status!=="pending"||challenge.expires_at<Date.now())return json({error:"This challenge has expired or was already answered."},409);
+    if(action==="decline"){await env.DB.prepare("UPDATE direct_challenges SET status='declined' WHERE id=? AND status='pending'").bind(challengeId).run();return json({ok:true,declined:true})}
+    const active=await env.DB.prepare("SELECT id FROM matches WHERE (white_id=? OR black_id=? OR white_id=? OR black_id=?) AND status IN ('matched','active') LIMIT 1").bind(user.id,user.id,challenge.from_user_id,challenge.from_user_id).first();
+    if(active)return json({error:"One of these players is already in a game."},409);
+    const matchId=crypto.randomUUID(),now=Date.now();
+    await env.DB.prepare("INSERT INTO matches(id,white_id,black_id,time_control,status,created_at) VALUES(?,?,?,?,?,?)").bind(matchId,challenge.from_user_id,user.id,challenge.time_control,"matched",now).run();
+    const room=env.MATCH_ROOMS.get(env.MATCH_ROOMS.idFromName(matchId));
+    await room.fetch("https://match/init",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({id:matchId,whiteId:challenge.from_user_id,blackId:user.id,timeControl:challenge.time_control,fen:challenge.fen,rated:false})});
+    await env.DB.prepare("UPDATE direct_challenges SET status='accepted',match_id=? WHERE id=? AND status='pending'").bind(matchId,challengeId).run();
+    return json({ok:true,match:{id:matchId,opponent:challenge.fromUsername,opponentRating:challenge.fromRating,opponentAvatar:challenge.fromAvatar||null,color:"black",timeControl:challenge.time_control}});
+  }
   if(path.startsWith("/api/queue/")) {
     const user=await currentUser(request,env); if(!user) return json({error:"Sign in first."},401); if(user.is_banned)return json({error:"This account is banned."},403);
     const action=path.split("/").pop();
@@ -426,7 +467,7 @@ export class MatchRoom {
     await this.ready;
     const url=new URL(request.url);
     if(url.pathname==="/init" && request.method==="POST"){
-      if(!this.data){const m=await request.json();const tc=parseControl(m.timeControl);this.data={...m,fen:new Chess().fen(),moves:[],clocks:{white:tc.initial,black:tc.initial},increment:tc.increment,startedAt:null,lastTick:null,status:"matched",result:null,reason:null};await this.state.storage.put("game",this.data);}
+      if(!this.data){const m=await request.json();const tc=parseControl(m.timeControl);const startFen=m.fen||new Chess().fen();new Chess(startFen);this.data={...m,startFen,fen:startFen,moves:[],clocks:{white:tc.initial,black:tc.initial},increment:tc.increment,startedAt:null,lastTick:null,status:"matched",result:null,reason:null,rated:m.rated!==false};await this.state.storage.put("game",this.data);}
       return json({ok:true});
     }
     if(!this.data)return json({error:"Match is not ready."},404);
@@ -450,7 +491,7 @@ export class MatchRoom {
     await this.state.storage.put("game",this.data);
     return this.publicState();
   }
-  publicState(){const g=this.data,chess=new Chess(g.fen),history=new Chess(),historyFens=[history.fen()];for(const m of g.moves){try{history.move({from:m.from,to:m.to,promotion:m.promotion||"q"});historyFens.push(history.fen())}catch{break}}return {status:g.status,fen:g.fen,historyFens,moves:g.moves,legalMoves:g.status==="finished"?[]:chess.moves({verbose:true}).map(m=>({from:m.from,to:m.to,capture:!!m.captured,promotion:m.promotion||null})),clocks:g.clocks,turn:g.fen.split(" ")[1]==="w"?"white":"black",whiteId:g.whiteId,blackId:g.blackId,result:g.result,reason:g.reason,startedAt:g.startedAt};}
+  publicState(){const g=this.data,chess=new Chess(g.fen),history=new Chess(g.startFen||new Chess().fen()),historyFens=[history.fen()];for(const m of g.moves){try{history.move({from:m.from,to:m.to,promotion:m.promotion||"q"});historyFens.push(history.fen())}catch{break}}return {status:g.status,fen:g.fen,historyFens,moves:g.moves,legalMoves:g.status==="finished"?[]:chess.moves({verbose:true}).map(m=>({from:m.from,to:m.to,capture:!!m.captured,promotion:m.promotion||null})),clocks:g.clocks,turn:g.fen.split(" ")[1]==="w"?"white":"black",whiteId:g.whiteId,blackId:g.blackId,result:g.result,reason:g.reason,startedAt:g.startedAt};}
   async resign(side){
     const g=this.data;
     if(g.status==="finished")return json({game:this.publicState()});
@@ -492,7 +533,7 @@ export class MatchRoom {
     const column=ratingColumn(g.timeControl), records=recordColumns(g.timeControl);
     const white=await this.env.DB.prepare("SELECT id,username,"+column+" AS rating FROM users WHERE id=?").bind(g.whiteId).first();
     const black=await this.env.DB.prepare("SELECT id,username,"+column+" AS rating FROM users WHERE id=?").bind(g.blackId).first();
-    if(white&&black){
+    if(white&&black&&g.rated!==false){
       const score=winner==="draw"?0.5:winner==="white"?1:0;
       const expected=1/(1+Math.pow(10,(black.rating-white.rating)/400));
       const delta=Math.round(32*(score-expected));
@@ -502,7 +543,7 @@ export class MatchRoom {
         this.env.DB.prepare("UPDATE users SET "+column+"="+column+"-?,"+records.wins+"="+records.wins+"+?,"+records.losses+"="+records.losses+"+?,"+records.draws+"="+records.draws+"+?,wins=wins+?,losses=losses+?,draws=draws+? WHERE id=?").bind(delta,bd===1?1:0,bd===-1?1:0,bd===0?1:0,bd===1?1:0,bd===-1?1:0,bd===0?1:0,black.id),
         this.env.DB.prepare("UPDATE matches SET status='finished',result=?,finished_at=? WHERE id=?").bind(g.result,Date.now(),g.id)
       ]);
-      const savedGame={name:(white.username||"White")+" vs "+(black.username||"Black"),date:new Date().toISOString(),mode:"online",white:white.username||"White",black:black.username||"Black",whiteElo:white.rating,blackElo:black.rating,result:winner==="draw"?"1/2-1/2":winner==="white"?"1-0":"0-1",timeControl:g.timeControl,startFen:new Chess().fen(),moves:(g.moves||[]).map(m=>({from:m.from,to:m.to,san:m.san,promotion:m.promotion||null})),analysis:null};
+      const savedGame={name:(white.username||"White")+" vs "+(black.username||"Black"),date:new Date().toISOString(),mode:"online",white:white.username||"White",black:black.username||"Black",whiteElo:white.rating,blackElo:black.rating,result:winner==="draw"?"1/2-1/2":winner==="white"?"1-0":"0-1",timeControl:g.timeControl,startFen:g.startFen||new Chess().fen(),moves:(g.moves||[]).map(m=>({from:m.from,to:m.to,san:m.san,promotion:m.promotion||null})),analysis:null};
       const savedJson=JSON.stringify(savedGame),created=Date.now();
       await this.env.DB.batch([this.env.DB.prepare("INSERT OR IGNORE INTO ranked_games(id,user_id,match_id,game_json,created_at) VALUES(?,?,?,?,?)").bind(g.id+"-"+white.id,white.id,g.id,savedJson,created),this.env.DB.prepare("INSERT OR IGNORE INTO ranked_games(id,user_id,match_id,game_json,created_at) VALUES(?,?,?,?,?)").bind(g.id+"-"+black.id,black.id,g.id,savedJson,created)]);
     }
