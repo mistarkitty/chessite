@@ -20,7 +20,7 @@ const validPassword = s => typeof s==="string" && s.length>=10 && s.length<=128;
 const timeControls = new Set(["1+0","1+1","2+0","2+1","3+0","3+2","5+0","5+3","10+0","10+5","15+10","10s+1","10s+0","30+1","30+0","15+2","15+0","30m+1","30m+0","1h+0","inf"]);
 const ultraControls=new Set(["10s+1","10s+0","30+1","30+0","15+2","15+0"]);
 const classicalControls=new Set(["30m+1","30m+0","1h+0","inf"]);
-const parseControl = tc => { if(tc==="inf") return {initial:Number.POSITIVE_INFINITY,increment:0}; if(tc==="1h+0")return {initial:3600000,increment:0}; if(tc==="30m+1"||tc==="30m+0")return {initial:1800000,increment:tc.endsWith("+1")?1000:0}; if(tc==="10s+1"||tc==="10s+0")return {initial:10000,increment:tc.endsWith("+1")?1000:0}; const [base,increment]=tc.split("+").map(Number); return {initial:base*60000,increment:increment*1000}; };
+const parseControl = tc => { if(tc==="inf") return {initial:Number.POSITIVE_INFINITY,increment:0}; if(tc==="1h+0")return {initial:3600000,increment:0}; if(tc==="30m+1"||tc==="30m+0")return {initial:1800000,increment:tc.endsWith("+1")?1000:0}; if(tc==="10s+1"||tc==="10s+0")return {initial:10000,increment:tc.endsWith("+1")?1000:0}; if(["30+1","30+0","15+2","15+0"].includes(tc)){const [base,increment]=tc.split("+").map(Number);return {initial:base*1000,increment:increment*1000}} const [base,increment]=tc.split("+").map(Number); return {initial:base*60000,increment:increment*1000}; };
 const ratingColumn = tc => classicalControls.has(tc)?"classical_rating":ultraControls.has(tc)?"ultrabullet_rating":Number(tc.split("+")[0])<=2?"bullet_rating":Number(tc.split("+")[0])<=5?"blitz_rating":"rapid_rating";
 const recordColumns = tc => { const p=classicalControls.has(tc)?"classical":ultraControls.has(tc)?"ultrabullet":Number(tc.split("+")[0])<=2?"bullet":Number(tc.split("+")[0])<=5?"blitz":"rapid"; return {wins:p+"_wins",losses:p+"_losses",draws:p+"_draws"}; };
 const detectedCountry = request => { const code=(request.cf?.country||request.headers.get("CF-IPCountry")||"").toUpperCase(); return /^[A-Z]{2}$/.test(code)?code:null; };
@@ -533,6 +533,7 @@ export class MatchRoom {
     const column=ratingColumn(g.timeControl), records=recordColumns(g.timeControl);
     const white=await this.env.DB.prepare("SELECT id,username,"+column+" AS rating FROM users WHERE id=?").bind(g.whiteId).first();
     const black=await this.env.DB.prepare("SELECT id,username,"+column+" AS rating FROM users WHERE id=?").bind(g.blackId).first();
+    await this.env.DB.prepare("UPDATE matches SET status='finished',result=?,finished_at=? WHERE id=?").bind(g.result,Date.now(),g.id).run();
     if(white&&black&&g.rated!==false){
       const score=winner==="draw"?0.5:winner==="white"?1:0;
       const expected=1/(1+Math.pow(10,(black.rating-white.rating)/400));
@@ -541,7 +542,6 @@ export class MatchRoom {
       await this.env.DB.batch([
         this.env.DB.prepare("UPDATE users SET "+column+"="+column+"+?,"+records.wins+"="+records.wins+"+?,"+records.losses+"="+records.losses+"+?,"+records.draws+"="+records.draws+"+?,wins=wins+?,losses=losses+?,draws=draws+? WHERE id=?").bind(delta,wd===1?1:0,wd===-1?1:0,wd===0?1:0,wd===1?1:0,wd===-1?1:0,wd===0?1:0,white.id),
         this.env.DB.prepare("UPDATE users SET "+column+"="+column+"-?,"+records.wins+"="+records.wins+"+?,"+records.losses+"="+records.losses+"+?,"+records.draws+"="+records.draws+"+?,wins=wins+?,losses=losses+?,draws=draws+? WHERE id=?").bind(delta,bd===1?1:0,bd===-1?1:0,bd===0?1:0,bd===1?1:0,bd===-1?1:0,bd===0?1:0,black.id),
-        this.env.DB.prepare("UPDATE matches SET status='finished',result=?,finished_at=? WHERE id=?").bind(g.result,Date.now(),g.id)
       ]);
       const savedGame={name:(white.username||"White")+" vs "+(black.username||"Black"),date:new Date().toISOString(),mode:"online",white:white.username||"White",black:black.username||"Black",whiteElo:white.rating,blackElo:black.rating,result:winner==="draw"?"1/2-1/2":winner==="white"?"1-0":"0-1",timeControl:g.timeControl,startFen:g.startFen||new Chess().fen(),moves:(g.moves||[]).map(m=>({from:m.from,to:m.to,san:m.san,promotion:m.promotion||null})),analysis:null};
       const savedJson=JSON.stringify(savedGame),created=Date.now();
