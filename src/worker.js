@@ -224,8 +224,8 @@ async function api(request, env, url) {
   if(spectatorPresence&&(method==="POST"||method==="DELETE")) {
     const matchId=spectatorPresence[1],body=method==="POST"?await request.json().catch(()=>({})):{},viewerId=typeof body.viewerId==="string"?body.viewerId:"";
     if(!/^[a-zA-Z0-9-]{12,80}$/.test(viewerId))return json({error:"Invalid spectator session."},400);
-    const match=await env.DB.prepare("SELECT id FROM matches WHERE id=? AND status IN ('matched','active')").bind(matchId).first();
-    if(!match)return json({error:"Ongoing game not found."},404);
+    const match=await env.DB.prepare("SELECT id,status FROM matches WHERE id=?").bind(matchId).first();
+    if(!match||(method==="POST"&&!["matched","active"].includes(match.status)))return json({error:"Game not found."},404);
     if(method==="POST")await env.DB.prepare("INSERT INTO match_spectators(match_id,viewer_id,last_seen) VALUES(?,?,?) ON CONFLICT(match_id,viewer_id) DO UPDATE SET last_seen=excluded.last_seen").bind(matchId,viewerId,Date.now()).run();
     else await env.DB.prepare("DELETE FROM match_spectators WHERE match_id=? AND viewer_id=?").bind(matchId,viewerId).run();
     return json({ok:true});
@@ -237,8 +237,8 @@ async function api(request, env, url) {
   }
   const spectatorRoute=path.match(/^\/api\/matches\/([a-f0-9-]+)\/spectate$/i);
   if(spectatorRoute && method==="GET") {
-    const matchId=spectatorRoute[1],match=await env.DB.prepare("SELECT id FROM matches WHERE id=? AND status IN ('matched','active')").bind(matchId).first();
-    if(!match)return json({error:"Ongoing game not found."},404);
+    const matchId=spectatorRoute[1],match=await env.DB.prepare("SELECT id FROM matches WHERE id=?").bind(matchId).first();
+    if(!match)return json({error:"Game not found."},404);
     const stub=env.MATCH_ROOMS.get(env.MATCH_ROOMS.idFromName(matchId));
     return stub.fetch("https://match/spectate");
   }
