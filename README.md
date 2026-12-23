@@ -67,6 +67,12 @@ Secrets and local-only values belong in Wrangler secrets or an ignored `.dev.var
 
 The Worker expects its Cloudflare bindings and any optional service credentials to be configured in the Cloudflare dashboard. The D1 database binding and Durable Object bindings are declared in `wrangler.toml`.
 
+## License
+
+Chessite's original project code is licensed under the GNU General Public License v3.0 only. See [LICENSE](LICENSE).
+
+Third-party components and artwork are not relicensed by this notice. They remain subject to their own license terms and attribution requirements. The Stockfish engine's GPL notice is retained in `engine/COPYING.txt`. Review the license and attribution terms for each bundled piece set, avatar, sound, and other asset before redistributing those files.
+
 ## Third-party software
 
 Chessite includes Stockfish engine files and multiple chess-piece sets. Their original license and attribution notices must remain with the corresponding assets. Review the licensing of every bundled asset before redistributing the repository.
