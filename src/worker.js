@@ -80,7 +80,7 @@ async function syncPlayFabStatistics(env, user) {
 
 async function currentUser(request, env) {
   const token=cookie(request); if(!token) return null;
-  const row=await env.DB.prepare("SELECT u.id,u.username,u.rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.ultrabullet_rating,u.classical_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data,u.profile_description,u.country_code FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?").bind(await hash(token),Date.now()).first();
+  const row=await env.DB.prepare("SELECT u.id,u.username,u.playfab_id,u.rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.ultrabullet_rating,u.classical_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data,u.profile_description,u.country_code FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?").bind(await hash(token),Date.now()).first();
   if(row&&!row.country_code){const country=detectedCountry(request);if(country){await env.DB.prepare("UPDATE users SET country_code=? WHERE id=? AND (country_code IS NULL OR country_code='')").bind(country,row.id).run();row.country_code=country;}}
   if(row && typeof row.avatar_data==="string" && row.avatar_data.startsWith("data:image/jpeg;base64,") && env.AVATARS && env.AVATAR_PUBLIC_URL) {
     try {
@@ -694,6 +694,11 @@ export class MatchRoom {
         this.env.DB.prepare("UPDATE users SET "+column+"="+column+"+?,"+records.wins+"="+records.wins+"+?,"+records.losses+"="+records.losses+"+?,"+records.draws+"="+records.draws+"+?,wins=wins+?,losses=losses+?,draws=draws+? WHERE id=?").bind(delta,wd===1?1:0,wd===-1?1:0,wd===0?1:0,wd===1?1:0,wd===-1?1:0,wd===0?1:0,white.id),
         this.env.DB.prepare("UPDATE users SET "+column+"="+column+"-?,"+records.wins+"="+records.wins+"+?,"+records.losses+"="+records.losses+"+?,"+records.draws+"="+records.draws+"+?,wins=wins+?,losses=losses+?,draws=draws+? WHERE id=?").bind(delta,bd===1?1:0,bd===-1?1:0,bd===0?1:0,bd===1?1:0,bd===-1?1:0,bd===0?1:0,black.id),
       ]);
+      const [whiteSync,blackSync]=await Promise.all([
+        this.env.DB.prepare("SELECT playfab_id,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?").bind(white.id).first(),
+        this.env.DB.prepare("SELECT playfab_id,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?").bind(black.id).first()
+      ]);
+      await Promise.all([syncPlayFabStatistics(this.env,whiteSync),syncPlayFabStatistics(this.env,blackSync)]);
       const savedGame={name:(white.username||"White")+" vs "+(black.username||"Black"),date:new Date().toISOString(),mode:"online",white:white.username||"White",black:black.username||"Black",whiteElo:white.rating,blackElo:black.rating,result:winner==="draw"?"1/2-1/2":winner==="white"?"1-0":"0-1",timeControl:g.timeControl,startFen:g.startFen||new Chess().fen(),moves:(g.moves||[]).map(m=>({from:m.from,to:m.to,san:m.san,promotion:m.promotion||null})),analysis:null};
       const savedJson=JSON.stringify(savedGame),created=Date.now();
       await this.env.DB.batch([this.env.DB.prepare("INSERT OR IGNORE INTO ranked_games(id,user_id,match_id,game_json,created_at) VALUES(?,?,?,?,?)").bind(g.id+"-"+white.id,white.id,g.id,savedJson,created),this.env.DB.prepare("INSERT OR IGNORE INTO ranked_games(id,user_id,match_id,game_json,created_at) VALUES(?,?,?,?,?)").bind(g.id+"-"+black.id,black.id,g.id,savedJson,created)]);
