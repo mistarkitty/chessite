@@ -7,6 +7,7 @@
 <link rel="stylesheet" href="/styles/polish.css">
 
 
+<link rel="stylesheet" href="/styles/credits.css">
 </head>
 <body>
 <a class="back-link" href="/">← Back</a>
@@ -30,6 +31,31 @@
 <aside class="panel game-side"><h2 id="opponentName">Opponent</h2><div class="muted" id="opponentRating"></div><div class="muted" id="mySide"></div><div class="actions"><button class="btn alt" id="resignBtn" type="button">Resign</button><button class="btn alt hidden" id="claimWinBtn" type="button" disabled>Claim win</button><button class="btn alt" id="backBtn" type="button">Back to lobby</button></div><div class="muted" id="claimWinStatus"></div><div class="result hidden" id="gameResult"></div><h2 style="margin-top:18px">Moves</h2><div class="moves" id="moveList"></div></aside></div></section>
 <div class="result-overlay hidden" id="resultOverlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div class="result-dialog"><div class="result-kicker" id="resultKicker">Game over</div><h2 id="resultTitle">You won</h2><div class="result-detail" id="resultDetail"></div><div class="result-saved" id="resultSaved">This ranked game has been saved to your game library.</div><div class="actions"><button class="btn" id="resultBackBtn" type="button">Back to lobby</button></div></div></div>
 </main>
+<footer class="site-footer">
+<details>
+<summary>Credits &amp; licenses</summary>
+<div class="site-footer-content">
+<h2>Chess piece artwork</h2>
+<ul>
+<li>Caliente: <a href="https://github.com/avi-0/caliente" target="_blank" rel="noopener">avi (Lena avi-0)</a>, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>.</li>
+<li>Cardinal: sadsnake1, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>.</li>
+<li>Celtic: <a href="https://github.com/maurimo/chess-art" target="_blank" rel="noopener">Maurizio Monge</a>, <a href="https://github.com/maurimo/chess-art/blob/main/LICENSE" target="_blank" rel="noopener">MIT</a>.</li>
+<li>Cooke: fejfar, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>.</li>
+<li>Fantasy: <a href="https://github.com/maurimo/chess-art" target="_blank" rel="noopener">Maurizio Monge</a>, <a href="https://github.com/maurimo/chess-art/blob/main/LICENSE" target="_blank" rel="noopener">MIT</a>.</li>
+<li>Fresca: sadsnake1, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>.</li>
+<li>Governor: <a href="https://github.com/lichess-org/lila" target="_blank" rel="noopener">Lichess (Lila) authors</a>, <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">AGPL-3.0-or-later</a>.</li>
+<li>Kosal: <a href="https://github.com/philatype/kosal" target="_blank" rel="noopener">Kosal Sen (Philatype)</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</li>
+<li>Pixel: therealqtpi, <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">AGPL-3.0-or-later</a>.</li>
+<li>Tatiana: sadsnake1, <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank" rel="noopener">CC BY-NC-SA 4.0</a>.</li>
+</ul>
+<p><strong>Default set:</strong> The artist and original source for the default Chessite pieces are not documented in the repository yet.</p>
+<p>Piece-set credits and license information are based on the <a href="https://github.com/lichess-org/lila/blob/master/COPYING.md" target="_blank" rel="noopener">Lichess artwork credits</a> and the individual creators' published information.</p>
+<h2>Chess engine</h2>
+<p><a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener">Stockfish</a> and <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">Stockfish.js</a>, version 19.0.2. Copyright belongs to their respective contributors. Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL-3.0</a>.</p>
+<p class="credits-note">Chessite is an independent project and is not affiliated with Lichess or the Stockfish project.</p>
+</div>
+</details>
+</footer>
 <script src="/scripts/online.js"></script>
 <script src="/scripts/challenge.js"></script>
 </body></html>
