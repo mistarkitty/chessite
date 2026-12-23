@@ -43,6 +43,41 @@ async function playFabRequest(env, endpoint, payload) {
   return { ok: true, data: result.data };
 }
 
+async function playFabServerRequest(env, endpoint, payload) {
+  if (!env.PLAYFAB_TITLE_ID || !env.PLAYFAB_SECRET_KEY) return {ok:false,error:"PlayFab server credentials are not configured."};
+  const response = await fetch("https://" + env.PLAYFAB_TITLE_ID + ".playfabapi.com/Server/" + endpoint, {
+    method:"POST",
+    headers:{"content-type":"application/json","X-SecretKey":env.PLAYFAB_SECRET_KEY},
+    body:JSON.stringify(payload)
+  });
+  const result=await response.json().catch(()=>null);
+  if(!response.ok || !result?.data) return {ok:false,error:result?.errorMessage||result?.error||"PlayFab server request failed."};
+  return {ok:true,data:result.data};
+}
+async function syncPlayFabProfile(env, user) {
+  if(!user?.playfab_id) return;
+  const result=await playFabServerRequest(env,"UpdateUserData",{
+    PlayFabId:user.playfab_id,
+    Permission:"Public",
+    Data:{
+      ChessiteProfileDescription:String(user.profile_description||"").slice(0,160),
+      ChessiteCountryCode:String(user.country_code||"")
+    }
+  });
+  if(!result.ok) console.error("PlayFab profile sync failed:",result.error);
+}
+async function syncPlayFabStatistics(env, user) {
+  if(!user?.playfab_id) return;
+  const statistics=[
+    ["ChessiteRapid",user.rapid_rating],["ChessiteBlitz",user.blitz_rating],
+    ["ChessiteBullet",user.bullet_rating],["ChessiteUltrabullet",user.ultrabullet_rating],
+    ["ChessiteClassical",user.classical_rating],["ChessiteWins",user.wins],
+    ["ChessiteLosses",user.losses],["ChessiteDraws",user.draws]
+  ].map(([StatisticName,Value])=>({StatisticName,Value:Number(Value)||0}));
+  const result=await playFabServerRequest(env,"UpdatePlayerStatistics",{PlayFabId:user.playfab_id,Statistics:statistics});
+  if(!result.ok) console.error("PlayFab statistics sync failed:",result.error);
+}
+
 async function currentUser(request, env) {
   const token=cookie(request); if(!token) return null;
   const row=await env.DB.prepare("SELECT u.id,u.username,u.rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.ultrabullet_rating,u.classical_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data,u.profile_description,u.country_code FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?").bind(await hash(token),Date.now()).first();
@@ -120,26 +155,28 @@ async function api(request, env, url) {
       const message=playFab.error==="UsernameNotAvailable"?"That username is already taken.":playFab.error==="InvalidPassword"?"PlayFab rejected that password. Use 10-100 characters.":playFab.message;
       return json({error:message},playFab.error==="UsernameNotAvailable"?409:400);
     }
-    const salt=randomToken().slice(0,32), digest=await passwordHash(body.password,salt), id=crypto.randomUUID(), now=Date.now(), country=detectedCountry(request);
+    const salt=randomToken().slice(0,32), digest=await passwordHash(body.password,salt), id=crypto.randomUUID(), now=Date.now(), country=detectedCountry(request), playFabId=playFab.data.PlayFabId||null;
     try {
-      await env.DB.prepare("INSERT INTO users(id,username,password_salt,password_hash,created_at,country_code) VALUES(?,?,?,?,?,?)").bind(id,body.username,salt,digest,now,country).run();
+      await env.DB.prepare("INSERT INTO users(id,username,password_salt,password_hash,created_at,country_code,playfab_id) VALUES(?,?,?,?,?,?,?)").bind(id,body.username,salt,digest,now,country,playFabId).run();
     } catch {
       return json({error:"The account was created by PlayFab, but Chessite could not finish creating its profile. Contact support before trying to register again."},500);
     }
-    const user={id,username:body.username,rating:1000,rapid_rating:1000,blitz_rating:1000,bullet_rating:1000,ultrabullet_rating:1000,classical_rating:1000,wins:0,losses:0,draws:0,is_banned:0,profile_description:"",country_code:country};
+    const user={id,username:body.username,playfab_id:playFabId,rating:1000,rapid_rating:1000,blitz_rating:1000,bullet_rating:1000,ultrabullet_rating:1000,classical_rating:1000,wins:0,losses:0,draws:0,is_banned:0,profile_description:"",country_code:country};
+    await Promise.all([syncPlayFabProfile(env,user),syncPlayFabStatistics(env,user)]);
     return json({user},201,await issueSession(user,env));
   }
   if(path==="/api/auth/login" && method==="POST") {
     const body=await request.json().catch(()=>({}));
     if(typeof body.username!=="string" || typeof body.password!=="string") return json({error:"Enter your username and password."},400);
-    let row=null;
+    let row=null, playFabId=null;
     const playFab=await playFabRequest(env,"LoginWithPlayFab",{Username:body.username,Password:body.password});
     if(playFab.ok) {
+      playFabId=playFab.data.PlayFabId||null;
       const accountName=playFab.data.Username||body.username;
-      row=await env.DB.prepare("SELECT id,username,password_salt,password_hash,rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code FROM users WHERE username=? COLLATE NOCASE").bind(accountName).first();
+      row=await env.DB.prepare("SELECT id,username,password_salt,password_hash,rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code,playfab_id FROM users WHERE username=? COLLATE NOCASE").bind(accountName).first();
       if(!row) return json({error:"This PlayFab account has no Chessite profile."},403);
     } else {
-      row=await env.DB.prepare("SELECT id,username,password_salt,password_hash,rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code FROM users WHERE username=? COLLATE NOCASE").bind(body.username).first();
+      row=await env.DB.prepare("SELECT id,username,password_salt,password_hash,rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code,playfab_id FROM users WHERE username=? COLLATE NOCASE").bind(body.username).first();
       if(!row || await passwordHash(body.password,row.password_salt)!==row.password_hash) return json({error:"Incorrect username or password."},401);
       if(body.password.length<=100) {
         const migration=await playFabRequest(env,"RegisterPlayFabUser",{
@@ -150,11 +187,15 @@ async function api(request, env, url) {
         if(!migration.ok && ["UsernameNotAvailable","NameNotAvailable"].includes(migration.error)) {
           return json({error:"This account already exists in PlayFab with different login details. Contact support to recover it."},409);
         }
+        if(migration.ok) playFabId=migration.data.PlayFabId||null;
       }
     }
     if(row.is_banned) return json({error:"This account is banned."+(row.ban_reason?" Reason: "+row.ban_reason:"")},403);
+    playFabId=playFabId||row.playfab_id||null;
+    if(playFabId && playFabId!==row.playfab_id) await env.DB.prepare("UPDATE users SET playfab_id=? WHERE id=?").bind(playFabId,row.id).run();
     if(!row.country_code){const country=detectedCountry(request);if(country){await env.DB.prepare("UPDATE users SET country_code=? WHERE id=? AND (country_code IS NULL OR country_code='')").bind(country,row.id).run();row.country_code=country;}}
-    const user={id:row.id,username:row.username,rating:row.rating,rapid_rating:row.rapid_rating,blitz_rating:row.blitz_rating,bullet_rating:row.bullet_rating,ultrabullet_rating:row.ultrabullet_rating,classical_rating:row.classical_rating,wins:row.wins,losses:row.losses,draws:row.draws,is_banned:row.is_banned,avatar_data:row.avatar_data||null,profile_description:row.profile_description||"",country_code:row.country_code||null};
+    const user={id:row.id,username:row.username,playfab_id:playFabId,rating:row.rating,rapid_rating:row.rapid_rating,blitz_rating:row.blitz_rating,bullet_rating:row.bullet_rating,ultrabullet_rating:row.ultrabullet_rating,classical_rating:row.classical_rating,wins:row.wins,losses:row.losses,draws:row.draws,is_banned:row.is_banned,avatar_data:row.avatar_data||null,profile_description:row.profile_description||"",country_code:row.country_code||null};
+    await Promise.all([syncPlayFabProfile(env,user),syncPlayFabStatistics(env,user)]);
     return json({user},200,await issueSession(user,env));
   }
   if(path==="/api/profile/details" && method==="PUT") {
@@ -165,6 +206,8 @@ async function api(request, env, url) {
     const country=body.countryCode===""?null:typeof body.countryCode==="string"?body.countryCode.toUpperCase():null;
     if(country!==null&&!/^[A-Z]{2}$/.test(country))return json({error:"Country must be a two-letter country code."},400);
     await env.DB.prepare("UPDATE users SET profile_description=?,country_code=? WHERE id=?").bind(body.description.trim(),country,user.id).run();
+    const updated={...user,profile_description:body.description.trim(),country_code:country};
+    await syncPlayFabProfile(env,updated);
     return json({ok:true,profile_description:body.description.trim(),country_code:country});
   }
   if(path==="/api/profile/avatar" && method==="PUT") {
