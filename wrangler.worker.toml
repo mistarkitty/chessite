@@ -22,3 +22,6 @@ new_sqlite_classes = ["MatchmakingQueue"]
 [[migrations]]
 tag = "v2"
 new_sqlite_classes = ["MatchRoom"]
+
+[vars]
+PLAYFAB_TITLE_ID = "13E744"
