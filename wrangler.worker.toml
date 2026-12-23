@@ -7,6 +7,10 @@ binding = "DB"
 database_name = "chessite-db"
 database_id = "e60995d8-350f-49d2-9e3d-219c461359d3"
 
+[[r2_buckets]]
+binding = "AVATARS"
+bucket_name = "chessite-avatars"
+
 [[durable_objects.bindings]]
 name = "MATCHMAKING"
 class_name = "MatchmakingQueue"
