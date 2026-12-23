@@ -1,0 +1,55 @@
+(()=>{"use strict";
+const root=document.getElementById("profile");
+const username=new URLSearchParams(location.search).get("username");
+function flag(code){code=(code||"").trim().toUpperCase();if(!/^[A-Z]{2}$/.test(code))return null;const img=document.createElement("img");img.className="country";img.alt=code+" flag";img.title=code;img.src="https://flagcdn.com/"+code.toLowerCase()+".svg";img.onerror=()=>{if(!img.dataset.fallback){img.dataset.fallback="1";img.src="https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.3.2/flags/4x3/"+code.toLowerCase()+".svg";return}const tag=document.createElement("span");tag.className="country country-code";tag.textContent=code;tag.title=code+" country flag unavailable";img.replaceWith(tag)};return img}
+if(!username){root.textContent="No username was provided.";return}
+fetch("/api/users/"+encodeURIComponent(username)).then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||"Could not load profile.");return d}).then(data=>{const u=data.user;
+document.title="CHESSITE | "+u.username;
+root.innerHTML="";
+const identity=document.createElement("div");identity.className="identity";
+const avatar=u.avatar_data?document.createElement("img"):document.createElement("div");avatar.className="avatar";
+if(u.avatar_data){avatar.src=u.avatar_data;avatar.alt=u.username+" profile picture"}else{avatar.textContent=u.username.slice(0,1).toUpperCase()}
+identity.appendChild(avatar);
+const name=document.createElement("div");const title=document.createElement("div");title.className="username";title.textContent=u.username;if(u.is_banned){const banned=document.createElement("span");banned.textContent=" [BANNED]";banned.style.color="#ff6666";banned.style.fontSize="16px";banned.style.fontWeight="800";title.appendChild(banned)}const flagNode=flag(u.country_code);if(flagNode)title.appendChild(flagNode);name.append(title);identity.appendChild(name);const challengeButton=document.createElement("button");challengeButton.type="button";challengeButton.textContent="Challenge";challengeButton.style.cssText="display:block;margin-top:10px;padding:8px 13px;background:#8ab4f8;color:#17191d;border:0;cursor:pointer;font-weight:700";challengeButton.addEventListener("click",async()=>{challengeButton.disabled=true;try{const response=await fetch("/api/challenges",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({username:u.username,timeControl:"5+0"})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"Challenge failed.");challengeButton.textContent="Challenge sent"}catch(error){challengeButton.textContent=error.message;challengeButton.disabled=false}});fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(async response=>response.ok?response.json():null).then(auth=>{if(auth?.user?.username&&auth.user.username.toLowerCase()!==u.username.toLowerCase())name.appendChild(challengeButton)}).catch(()=>{});
+const rating=document.createElement("div");rating.className="rating";rating.textContent=u.blitz_rating??1000;identity.appendChild(rating);root.appendChild(identity);
+const stats=document.createElement("div");stats.className="stats";stats.textContent="Wins "+u.wins+" · Losses "+u.losses+" · Draws "+u.draws;root.appendChild(stats);
+if(u.profile_description){const description=document.createElement("div");description.className="description";description.textContent=u.profile_description;root.appendChild(description)}
+const ratings=document.createElement("div");ratings.className="ratings";
+for(const [label,value] of [["Rapid",u.rapid_rating],["Blitz",u.blitz_rating],["Bullet",u.bullet_rating],["Ultrabullet",u.ultrabullet_rating],["Classical",u.classical_rating]]){const box=document.createElement("div");box.className="rating-box";const l=document.createElement("div");l.className="muted";l.textContent=label;const v=document.createElement("strong");v.textContent=value??1000;box.append(l,v);ratings.appendChild(box)}
+root.appendChild(ratings);
+const gamesTitle=document.createElement("h2");gamesTitle.textContent="Published games";gamesTitle.style.margin="28px 0 0";root.appendChild(gamesTitle);
+const games=document.createElement("div");games.className="games";
+if(!data.games?.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="No published games yet.";games.appendChild(empty)}else{for(const game of data.games){const link=document.createElement("a");link.className="game";link.href="/game.html?id="+encodeURIComponent(game.id);const info=document.createElement("div");const gameName=document.createElement("div");gameName.className="game-title";gameName.textContent=game.name||((game.white||"White")+" vs "+(game.black||"Black"));const meta=document.createElement("div");meta.className="game-meta";const date=game.createdAt?new Date(game.createdAt).toLocaleDateString(): "";meta.textContent=[date,game.moves+" moves",game.timeControl||""].filter(Boolean).join(" · ");info.append(gameName,meta);const result=document.createElement("strong");result.textContent=game.result;link.append(info,result);games.appendChild(link)}}root.appendChild(games);
+}).then(async data=>{
+  try{
+    const session=await fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"});
+    if(!session.ok)return;
+    const auth=await session.json();
+    if(auth.user?.username?.toLowerCase()!=="mistarkitty")return;
+    const response=await fetch("/api/admin/user-games?username="+encodeURIComponent(username),{credentials:"same-origin",cache:"no-store"});
+    const payload=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(payload.error||"Could not load player games.");
+    const section=document.createElement("section");section.style.marginTop="30px";
+    const heading=document.createElement("h2");heading.textContent="Admin: All player games";section.appendChild(heading);
+    const note=document.createElement("div");note.className="muted";note.textContent="Includes automatically saved ranked games and published games.";section.appendChild(note);
+    const moderation=document.createElement("div");moderation.style.cssText="display:flex;flex-wrap:wrap;gap:8px;margin:14px 0";
+    const moderationStatus=document.createElement("div");moderationStatus.className="muted";moderationStatus.style.width="100%";
+    moderationStatus.textContent=payload.is_banned?"Banned"+(payload.ban_reason?" · "+payload.ban_reason:""):"Account is active.";
+    const ban=document.createElement("button");ban.type="button";ban.textContent=payload.is_banned?"Unban account":"Ban account";ban.style.cssText="background:#292b2f;color:#ededed;border:1px solid #555;padding:9px 13px;cursor:pointer";
+    ban.addEventListener("click",async()=>{try{ban.disabled=true;const response=await fetch(payload.is_banned?"/api/admin/unban":"/api/admin/ban",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify(payload.is_banned?{username}:{username,reason:prompt("Reason for ban (optional):")||""})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"Moderation action failed.");location.reload()}catch(error){moderationStatus.textContent=error.message;ban.disabled=false}});
+    const remove=document.createElement("button");remove.type="button";remove.textContent="Delete account permanently";remove.style.cssText="background:#4a2024;color:#fff;border:1px solid #814047;padding:9px 13px;cursor:pointer";
+    remove.addEventListener("click",async()=>{if(!confirm("PERMANENTLY delete "+username+"'s account, profile, games, and login sessions? This cannot be undone."))return;if(prompt("Type DELETE to confirm account deletion:")!=="DELETE")return;try{remove.disabled=true;const response=await fetch("/api/admin/delete-user",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({username})});const result=await response.json().catch(()=>({}));if(!response.ok)throw new Error(result.error||"Account deletion failed.");location.href="/online.html"}catch(error){moderationStatus.textContent=error.message;remove.disabled=false}});
+    moderation.append(moderationStatus,ban,remove);section.appendChild(moderation);
+    const list=document.createElement("div");list.className="games";
+    if(!payload.games?.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="No server-saved games found.";list.appendChild(empty)}
+    for(const game of payload.games||[]){
+      const item=document.createElement("div");item.className="game";item.style.display="block";
+      const title=document.createElement("div");title.className="game-title";title.textContent=game.name||((game.white||"White")+" vs "+(game.black||"Black"));
+      const meta=document.createElement("div");meta.className="game-meta";meta.textContent=[game.source,game.createdAt?new Date(game.createdAt).toLocaleString():"",game.result||"*",Array.isArray(game.moves)?game.moves.length+" plies":"",game.timeControl||""].filter(Boolean).join(" · ");
+      const open=document.createElement("a");open.href="/?adminGame="+encodeURIComponent(game.id)+"&username="+encodeURIComponent(username);open.className="game";open.style.display="inline-flex";open.style.marginTop="10px";open.textContent="Open game →";
+      item.append(title,meta,open);list.appendChild(item);
+    }
+    section.appendChild(list);root.appendChild(section);
+  }catch(error){const msg=document.createElement("div");msg.className="status";msg.textContent="Admin game view: "+error.message;root.appendChild(msg)}
+}).catch(e=>{root.innerHTML="";const msg=document.createElement("div");msg.className="status";msg.textContent=e.message;root.appendChild(msg)});
+})();
