@@ -3,122 +3,9 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#18191b"><link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <title>CHESSITE | Profile Settings</title>
-<style>
-:root{color-scheme:dark;--bg:#18191b;--panel:#222427;--panel2:#292b2f;--line:#383a3f;--text:#ededed;--muted:#a3a5aa;--accent:#8ab4f8;--red:#db8585}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif}button,input{font:inherit}button{cursor:pointer;color:inherit}button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}.hidden{display:none!important}.top{height:66px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 clamp(18px,5vw,72px)}.brand{font-weight:850;letter-spacing:.18em}.brand span{color:var(--accent)}a{color:var(--muted);text-decoration:none}a:hover{color:var(--accent)}main{max-width:700px;margin:auto;padding:48px 22px}h1{font-size:clamp(36px,6vw,56px);letter-spacing:-.06em;line-height:1.05;margin:8px 0 28px}h2{font-size:21px;margin:0 0 16px}.panel{background:var(--panel);border:1px solid var(--line);padding:24px}.field{display:grid;gap:6px;margin:14px 0}.field label{font-size:12px;color:var(--muted)}input{width:100%;background:#191a1d;border:1px solid var(--line);color:var(--text);padding:11px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:16px}.btn{padding:10px 15px;background:var(--accent);color:#ededed;font-weight:750;border:0}.btn.alt{background:var(--panel2);border:1px solid var(--line);color:var(--text)}.btn:disabled{opacity:.45;cursor:not-allowed}.tabs{display:flex;gap:7px;margin-bottom:15px}.tabs button{background:var(--panel2);border:1px solid var(--line);padding:8px 12px;color:var(--muted)}.tabs button.active{color:var(--accent);border-color:var(--accent)}.muted{color:var(--muted);font-size:12px}.status{padding:13px;background:var(--panel2);margin-top:14px;min-height:48px}.status.error{color:var(--red)}.profile{display:flex;justify-content:space-between;align-items:center;gap:12px}.rating{font-size:30px;font-weight:800;color:var(--accent);font-variant-numeric:tabular-nums}.stats{display:flex;gap:14px;color:var(--muted);font-size:12px;flex-wrap:wrap}.divider{border:0;border-top:1px solid var(--line);margin:22px 0}.avatar{width:88px;height:88px;border:1px solid #333;background:#000;background-size:cover;background-position:center;border-radius:50%;display:grid;place-items:center;font-size:28px;font-weight:800;color:#fff;flex:none}.avatar-row{display:flex;align-items:center;gap:16px}.avatar-actions{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.file-input{max-width:260px}
-
-/* Lichess-inspired green interface */
-:root{--bg:#18191b;--panel:#222427;--panel2:#292b2f;--line:#383a3f;--text:#ededed;--muted:#a3a5aa;--accent:#8ab4f8;--red:#d97979}
-body{background:#18191b;font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
-.back-link{color:var(--muted);text-decoration:none;font-size:14px}.back-link:hover{color:var(--text)}
-.top{height:54px;background:#222427;border-bottom:1px solid #343b30;padding:0 clamp(16px,3vw,42px)}
-.brand{letter-spacing:.08em;font-size:17px}
-main{max-width:760px;padding:32px 22px}
-h1{font-size:clamp(32px,5vw,48px);letter-spacing:-.045em}
-.panel{background:#222427;border:1px solid #383a3f;border-radius:3px}
-.btn{background:#8ab4f8;color:#17191d;border:1px solid #8ab4f8;border-radius:3px;font-weight:700}
-.btn:hover{background:#a6c6fa}
-.btn.alt{background:#30372d;border:1px solid #424b3b;color:#ededed}
-.tabs button{background:#292b2f;border:1px solid #383a3f;border-radius:2px}
-.tabs button.active{color:#8ab4f8;border-color:#8ab4f8}
-input,select,textarea{background:#171b16;border:1px solid #414a3b;color:#ededed;border-radius:2px}
-input:focus{border-color:#8ab4f8;outline:none}
-.status{background:#292b2f;border-radius:2px}
-a{color:#8ab4f8}a:hover{color:#b7d2fb}
-.avatar{border-radius:3px}
-
-.top{display:none!important}
-.top{display:none!important}
-
-:root{--bg:#18191b;--panel:#222427;--panel2:#292b2f;--line:#383a3f;--text:#ededed;--muted:#a3a5aa;--accent:#8ab4f8}
-body{background:#18191b;color:#ededed;font:14px Arial,Helvetica,sans-serif}
-main{max-width:820px;padding:38px 22px}h1{font-size:28px;letter-spacing:0;font-weight:700;margin:0 0 22px}h2{font-size:18px}
-.panel{background:#222427;border:1px solid #383a3f;border-radius:3px;padding:22px;box-shadow:none}
-.btn{background:#8ab4f8;color:#17191d;border:1px solid #8ab4f8;border-radius:3px;font-weight:700;padding:8px 13px}
-.btn.alt{background:#30343b;color:#ededed;border:1px solid #444a55}
-.tabs{border-bottom:1px solid #383a3f;gap:0}.tabs button{background:transparent;border:0;border-bottom:2px solid transparent;padding:9px 13px;color:#a3a5aa}.tabs button.active{color:#ededed;border-color:#8ab4f8}
-input,select,textarea{background:#191c17!important;color:#ededed!important;border:1px solid #414a3a!important;border-radius:2px!important}
-.status{background:#292b2f;border:1px solid #383a3f;border-radius:2px}a{color:#8ab4f8}.avatar{border-radius:3px}
-
-/* Simple, neutral interface */
-:root{--bg:#18191b;--panel:#222427;--panel2:#292b2f;--line:#383a3f;--text:#ededed;--muted:#a3a5aa;--accent:#8ab4f8;--red:#e06c75}
-body{background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif}
-h1,h2,h3{letter-spacing:normal}
-.panel,.game-side,.player-card,.settings-row,.bot-picker,.review-summary,.review-panel,.review-stat,.grade,.review-opening,.saved-item,.menu-card,.mode-option{background:var(--panel);border:1px solid var(--line);border-radius:4px;box-shadow:none}
-.btn,.btn.primary{background:var(--accent);color:#17191d;border:1px solid var(--accent);border-radius:4px;box-shadow:none;font-weight:600}
-.btn:hover{filter:brightness(1.07)}
-.btn.secondary,.btn.alt{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
-input,select,textarea{background:#191a1d!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:4px!important}
-a,.back{color:var(--accent)}
-.status,.opening-card,.result,.bot-preview,.moves,.move-list{background:var(--panel2);border:1px solid var(--line);border-radius:4px}
-.back-link{display:inline-block;margin:18px 22px 0;color:var(--muted);text-decoration:none}.back-link:hover{color:var(--accent)}
-/* Unified charcoal and blue interface */
-:root{--bg:#18191b;--panel:#222427;--panel2:#292b2f;--line:#383a3f;--text:#ededed;--muted:#a3a5aa;--accent:#8ab4f8;--red:#e06c75}
-body{background:var(--bg)!important;color:var(--text)!important;font-family:Arial,Helvetica,sans-serif}
-h1,h2,h3{letter-spacing:normal}
-.panel,.game-side,.player-card,.settings-row,.bot-picker,.review-summary,.review-panel,.review-stat,.grade,.review-opening,.saved-item,.menu-card,.mode-option,.match{background:var(--panel);border:1px solid var(--line);border-radius:3px;box-shadow:none}
-.btn,.btn.primary{background:var(--accent);color:#17191d;border:1px solid var(--accent);border-radius:3px;box-shadow:none;font-weight:600}
-.btn:hover{filter:brightness(1.07)}
-.btn.secondary,.btn.alt{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
-input,select,textarea{background:#191a1d!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:3px!important}
-a,.back{color:var(--accent)}
-.status,.opening-card,.result,.bot-preview,.moves,.move-list,.clock{background:var(--panel2);border:1px solid var(--line);border-radius:3px}
-.table th{background:#30343b;color:#d3d7df}.table td{border-color:var(--line)}
-.back-link{color:var(--muted)}.back-link:hover{color:var(--accent)}
+<link rel="stylesheet" href="/styles/profile.css">
 
 
-/* Final shared layout and navigation styling */
-:root{--bg:#18191b;--panel:#222427;--panel2:#292b2f;--line:#383a3f;--text:#ededed;--muted:#a3a5aa;--accent:#8ab4f8}
-.back,.back-link{display:inline-flex;align-items:center;justify-content:center;gap:6px;background:var(--panel2)!important;color:var(--text)!important;border:1px solid var(--line)!important;border-radius:3px!important;padding:8px 12px!important;font:600 13px Arial,Helvetica,sans-serif!important;text-decoration:none!important;line-height:1.25;cursor:pointer}
-.back:hover,.back-link:hover{background:#33363b!important;border-color:var(--accent)!important;color:var(--accent)!important}
-
-/* Final blue palette overrides */
-:root{--bg:#18191b;--panel:#222427;--panel2:#292b2f;--line:#383a3f;--text:#ededed;--muted:#a3a5aa;--accent:#8ab4f8;--light:#e3e7ef;--dark:#7185a5}
-body{background:var(--bg)!important;color:var(--text)!important}
-.menu-card .symbol,.mode-icon,.eyebrow{color:var(--accent)!important}
-.menu-card:hover,.mode-option:hover,.saved-item:hover{border-color:var(--accent)!important}
-.btn,.btn.primary{background:var(--accent)!important;border-color:var(--accent)!important;color:#17191d!important}
-.btn:hover{background:#a6c6fa!important}
-a,.back,.back-link{color:var(--accent)}
-.back:hover,.back-link:hover{border-color:var(--accent)!important;color:var(--accent)!important}
-input:focus,select:focus,textarea:focus{border-color:var(--accent)!important}
-
-
-/* Final blue-only interface accents */
-:root{--bg:#18191b!important;--panel:#222427!important;--panel2:#292b2f!important;--line:#383a3f!important;--text:#ededed!important;--muted:#a3a5aa!important;--accent:#8ab4f8!important;--light:#e3e7ef!important;--dark:#7185a5!important}
-.menu-card:hover,.mode-option:hover,.saved-item:hover{background:#292b2f!important;border-color:#8ab4f8!important}
-.menu-card .symbol,.mode-icon,.eyebrow,a,.back{color:#8ab4f8!important}
-.btn,.btn.primary{background:#8ab4f8!important;border-color:#8ab4f8!important;color:#17191d!important}
-.btn:hover{background:#a6c6fa!important}
-.btn.secondary,.btn.alt{background:#30343b!important;color:#ededed!important;border-color:#444a55!important}
-.side-tabs button.active,.tabs button.active{color:#8ab4f8!important;border-color:#8ab4f8!important}
-input:focus,select:focus,textarea:focus{border-color:#8ab4f8!important}
-.piece-preview{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:5px;margin:10px 0 20px}
-.piece-preview img{width:100%;aspect-ratio:1;object-fit:contain;background:#292b2f;border:1px solid #383a3f;padding:3px}
-.board-preview{width:min(100%,260px);aspect-ratio:1;display:grid;grid-template-columns:repeat(8,1fr);border:1px solid #383a3f;margin:10px 0 14px}
-.board-preview span{background:var(--board-dark,#7185a5)}
-.board-preview span:nth-child(16n+1),.board-preview span:nth-child(16n+3),.board-preview span:nth-child(16n+5),.board-preview span:nth-child(16n+7),.board-preview span:nth-child(16n+10),.board-preview span:nth-child(16n+12),.board-preview span:nth-child(16n+14),.board-preview span:nth-child(16n+16){background:var(--board-light,#e3e7ef)}
-@keyframes chessite-rgb-light{0%{background-color:#ff7777}17%{background-color:#ffe477}33%{background-color:#8dff77}50%{background-color:#77eaff}67%{background-color:#8b77ff}83%{background-color:#ff77df}100%{background-color:#ff7777}}@keyframes chessite-rgb-dark{0%{background-color:#8c2020}17%{background-color:#8c7820}33%{background-color:#278c20}50%{background-color:#20788c}67%{background-color:#33208c}83%{background-color:#8c2074}100%{background-color:#8c2020}}html[data-board-style="rgb"] .board-preview span:nth-child(16n+1),html[data-board-style="rgb"] .board-preview span:nth-child(16n+3),html[data-board-style="rgb"] .board-preview span:nth-child(16n+5),html[data-board-style="rgb"] .board-preview span:nth-child(16n+7),html[data-board-style="rgb"] .board-preview span:nth-child(16n+10),html[data-board-style="rgb"] .board-preview span:nth-child(16n+12),html[data-board-style="rgb"] .board-preview span:nth-child(16n+14),html[data-board-style="rgb"] .board-preview span:nth-child(16n+16){animation:chessite-rgb-light 12s linear infinite}html[data-board-style="rgb"] .board-preview span:nth-child(16n+2),html[data-board-style="rgb"] .board-preview span:nth-child(16n+4),html[data-board-style="rgb"] .board-preview span:nth-child(16n+6),html[data-board-style="rgb"] .board-preview span:nth-child(16n+8),html[data-board-style="rgb"] .board-preview span:nth-child(16n+9),html[data-board-style="rgb"] .board-preview span:nth-child(16n+11),html[data-board-style="rgb"] .board-preview span:nth-child(16n+13),html[data-board-style="rgb"] .board-preview span:nth-child(16n+15){animation:chessite-rgb-dark 12s linear infinite}</style>
-
-<style>
-/* Settings page: use width efficiently without adding dashboard filler */
-body>main{max-width:1120px;padding:24px 22px 40px}
-body>main>h1{font-size:25px;margin:0 0 15px}
-body>main>.panel{padding:18px}
-#signedIn{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:22px;align-items:start}
-#signedIn>.profile,#signedIn>.stats,#signedIn>hr,#signedIn>.actions,#signedIn>#notice{grid-column:1/-1}
-#signedIn>#publicDetailsSettings{grid-column:1;grid-row:4}
-#signedIn>#appearanceSettings{grid-column:2;grid-row:4}
-#signedIn>hr:nth-of-type(1){display:none}
-#signedIn>hr:nth-of-type(2){display:none}
-#signedIn>hr:nth-of-type(3){grid-column:1/-1}
-#signedIn>#publicDetailsSettings,#signedIn>#appearanceSettings{min-width:0;padding:15px;background:var(--panel);border:1px solid var(--line)}
-#signedIn>#publicDetailsSettings h2,#signedIn>#appearanceSettings h2{font-size:16px;margin:0 0 14px}
-#signedIn .piece-preview{grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}
-#signedIn .board-preview{width:min(100%,220px)}
-#signedIn .actions{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}
-@media(max-width:700px){body>main{padding:18px 13px 30px}#signedIn{grid-template-columns:1fr}#signedIn>#publicDetailsSettings,#signedIn>#appearanceSettings{grid-column:1;grid-row:auto}#signedIn>.profile,#signedIn>.stats,#signedIn>hr,#signedIn>.actions{grid-column:1}}
-</style>
 </head>
 <body>
 <a class="back-link" href="/">← Back</a>
@@ -158,35 +45,6 @@ body>main>.panel{padding:18px}
 <div class="status" id="notice" role="status">Loading account…</div>
 </section>
 </main>
-<script>
-(()=>{
-"use strict";
-const $=id=>document.getElementById(id);
-let authMode="login",user=null;
-const pieceNames=["P","N","B","R","Q","K"];
-function pieceStyle(){return localStorage.getItem("chessite-piece-style")||"default"}
-function boardStyle(){return localStorage.getItem("chessite-board-style")||"default"}
-function boardColors(style){return ({default:["#e3e7ef","#7185a5"],brown:["#f0d9b5","#b58863"],green:["#eeeed2","#769656"],blackwhite:["#ffffff","#000000"],red:["#f0d0d0","#b65d5d"],dark:["#242424","#000000"],light:["#ffffff","#bdbdbd"],checkers:["#d94b4b","#000000"],darkbrown:["#9b704c","#513522"],switch:["#00a9e8","#e6003d"],monochrome:["#b8b8b8","#333333"],rgb:["#b8b8b8","#333333"]})[style]||["#e3e7ef","#7185a5"]}
-function applyBoardStyle(style){const c=boardColors(style);document.documentElement.style.setProperty("--board-light",c[0]);document.documentElement.style.setProperty("--board-dark",c[1]);document.documentElement.dataset.boardStyle=style}
-function renderAppearance(){const ps=pieceStyle(),bs=boardStyle();$("pieceStyle").value=ps;$("boardStyle").value=bs;const preview=$("piecePreview");preview.innerHTML="";for(const color of ["w","b"])for(const piece of pieceNames){const img=document.createElement("img");img.src=(ps==="default"?"/pieces/":"/"+ps+"/")+color+piece+".svg";img.alt=(color==="w"?"White ":"Black ")+({P:"pawn",N:"knight",B:"bishop",R:"rook",Q:"queen",K:"king"}[piece]);preview.appendChild(img)}const board=$("boardPreview");board.innerHTML="";for(let i=0;i<64;i++)board.appendChild(document.createElement("span"));applyBoardStyle(bs)}
-$("pieceStyle").addEventListener("change",()=>{localStorage.setItem("chessite-piece-style",$("pieceStyle").value);renderAppearance()});
-$("boardStyle").addEventListener("change",()=>{localStorage.setItem("chessite-board-style",$("boardStyle").value);renderAppearance()});
-window.addEventListener("storage",e=>{if(e.key==="chessite-piece-style"||e.key==="chessite-board-style")renderAppearance()});
-renderAppearance();
-async function request(path,options={}){const res=await fetch(path,{credentials:"same-origin",headers:{"content-type":"application/json",...(options.headers||{})},...options});const data=await res.json().catch(()=>({error:"Invalid server response."}));if(!res.ok)throw new Error(data.error||"Request failed.");return data}
-function notice(message,error=false){$("notice").textContent=message;$("notice").classList.toggle("error",error)}
-function renderUser(u){user=u;$("authView").classList.toggle("hidden",!!u);$("signedIn").classList.toggle("hidden",!u);if(!u){notice("Sign in or create an account.");return}$("profileName").textContent=u.username;$("profileDescription").value=u.profile_description||"";$("profileCountry").value=u.country_code||localStorage.getItem("chessite-country-code")||"";if(u.country_code)localStorage.setItem("chessite-country-code",u.country_code.toLowerCase());const publicUrl=new URL("/user.html",location.origin);publicUrl.searchParams.set("username",u.username);$("publicProfileLink").href=publicUrl.href;$("copyProfileLink").onclick=async()=>{try{await navigator.clipboard.writeText(publicUrl.href);notice("Profile link copied.")}catch{notice(publicUrl.href)}};setAvatar(u.avatar_data);$("profileRating").textContent=u.blitz_rating??u.rating;$("profileStats").textContent="W "+u.wins+" · L "+u.losses+" · D "+u.draws;$("eloStats").textContent="Rapid "+(u.rapid_rating??1000)+" · Blitz "+(u.blitz_rating??1000)+" · Bullet "+(u.bullet_rating??1000)+" · Ultrabullet "+(u.ultrabullet_rating??1000)+" · Classical "+(u.classical_rating??1000);notice("Signed in.")}
-$("savePublicDetails").onclick=async()=>{const description=$("profileDescription").value.trim(),countryCode=$("profileCountry").value.trim().toUpperCase();if(countryCode&&!/^[A-Z]{2}$/.test(countryCode)){notice("Enter a valid two-letter country code, or leave it blank.",true);return}try{const data=await request("/api/profile/details",{method:"PUT",body:JSON.stringify({description,countryCode})});user.profile_description=data.profile_description;user.country_code=data.country_code;$("profileCountry").value=data.country_code||"";if(data.country_code)localStorage.setItem("chessite-country-code",data.country_code.toLowerCase());else localStorage.removeItem("chessite-country-code");notice("Public profile updated.")}catch(e){notice(e.message,true)}};
-function setAvatar(src){const box=$("avatarPreview");box.style.backgroundImage=src?'url("'+src+'")':"none";box.textContent=src?"":(user?.username||"?").slice(0,1).toUpperCase();$("removeAvatar").disabled=!src}
-async function saveAvatar(avatar){notice("Saving profile picture…");try{const data=await request("/api/profile/avatar",{method:"PUT",body:JSON.stringify({avatar})});user.avatar_data=data.avatar_data;setAvatar(user.avatar_data);notice("Profile picture updated.")}catch(e){notice(e.message,true)}}
-$("avatarFile").onchange=async()=>{const file=$("avatarFile").files?.[0];if(!file)return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)){notice("Choose a PNG, JPEG, or WebP image.",true);return}try{const bitmap=await createImageBitmap(file),size=128,canvas=document.createElement("canvas");canvas.width=size;canvas.height=size;const ctx=canvas.getContext("2d"),crop=Math.min(bitmap.width,bitmap.height),sx=(bitmap.width-crop)/2,sy=(bitmap.height-crop)/2;ctx.drawImage(bitmap,sx,sy,crop,crop,0,0,size,size);bitmap.close();const data=canvas.toDataURL("image/jpeg",.82);if(data.length>24000)throw new Error("That image is too large. Choose a simpler picture.");await saveAvatar(data)}catch(e){notice(e.message||"Could not process that image.",true)}finally{$("avatarFile").value=""}};
-$("removeAvatar").onclick=()=>saveAvatar(null);
-function setMode(mode){authMode=mode;$("loginTab").classList.toggle("active",mode==="login");$("registerTab").classList.toggle("active",mode==="register");$("authSubmit").textContent=mode==="login"?"Sign in":"Create account";$("password").autocomplete=mode==="login"?"current-password":"new-password";$("password").minLength=mode==="register"?10:1}
-$("loginTab").onclick=()=>setMode("login");$("registerTab").onclick=()=>setMode("register");if(new URLSearchParams(location.search).get("mode")==="register")setMode("register");
-$("authForm").onsubmit=async e=>{e.preventDefault();$("authSubmit").disabled=true;try{const data=await request("/api/auth/"+(authMode==="login"?"login":"register"),{method:"POST",body:JSON.stringify({username:$("username").value.trim(),password:$("password").value})});renderUser(data.user)}catch(err){notice(err.message,true)}finally{$("authSubmit").disabled=false}};
-$("logoutBtn").onclick=async()=>{try{await request("/api/auth/logout",{method:"POST",body:"{}"});renderUser(null);notice("Signed out.")}catch(e){notice(e.message,true)}};
-(async()=>{try{const data=await request("/api/auth/me");renderUser(data.user)}catch{renderUser(null)}})();
-})();
-</script>
-<script src="/challenge.js"></script>
+<script src="/scripts/profile.js"></script>
+<script src="/scripts/challenge.js"></script>
 </body></html>
