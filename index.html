@@ -773,6 +773,25 @@ function findImmediateDrawMove(kind){
  }
  return null;
 }
+function findForcedDrawInTwo(){
+ const legal=game.moves({verbose:true});
+ for(const move of legal){
+  const after=new Chess(game.fen());
+  if(!after.move({from:move.from,to:move.to,promotion:move.promotion||"q"}))continue;
+  const replies=after.moves({verbose:true});
+  if(replies.length!==1)continue;
+  const reply=replies[0];
+  if(!after.move({from:reply.from,to:reply.to,promotion:reply.promotion||"q"}))continue;
+  if(after.in_draw())return botMoveUci(move);
+  const finishing=after.moves({verbose:true}).find(candidate=>{
+   const finalPosition=new Chess(after.fen());
+   finalPosition.move({from:candidate.from,to:candidate.to,promotion:candidate.promotion||"q"});
+   return finalPosition.in_draw();
+  });
+  if(finishing)return botMoveUci(move);
+ }
+ return null;
+}
 function findForcedStalemateInTwo(){
  const legal=game.moves({verbose:true});
  for(const move of legal){
@@ -807,7 +826,7 @@ async function chooseStalefishMove(){
 async function chooseDrawfishMove(){
  const immediate=findImmediateDrawMove("draw");
  if(immediate)return immediate;
- const forced=findForcedStalemateInTwo();
+ const forced=findForcedDrawInTwo();
  if(forced)return forced;
  const result=await engineSearch(game.fen(),16,20,1);
  return result.best&&result.best!=="(none)"?result.best:null;
