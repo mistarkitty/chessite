@@ -98,7 +98,7 @@ async function api(request, env, url) {
   if(path==="/api/auth/register" && method==="POST") {
     const body=await request.json().catch(()=>({}));
     if(!validUsername(body.username)) return json({error:"Username must be 3-20 characters: letters, numbers, underscores."},400);
-    if(!validPassword(body.password)) return json({error:"Password must be 10-100 characters."},400);
+    if(!validPassword(body.password) || body.password.length>100) return json({error:"Password must be 10-100 characters."},400);
     const existing=await env.DB.prepare("SELECT id FROM users WHERE username=? COLLATE NOCASE").bind(body.username).first();
     if(existing) return json({error:"That username is already taken."},409);
     const playFab=await playFabRequest(env,"RegisterPlayFabUser",{
