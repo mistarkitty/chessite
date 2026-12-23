@@ -61,7 +61,8 @@ async function syncPlayFabProfile(env, user) {
     Permission:"Public",
     Data:{
       ChessiteProfileDescription:String(user.profile_description||"").slice(0,160),
-      ChessiteCountryCode:String(user.country_code||"")
+      ChessiteCountryCode:String(user.country_code||""),
+      ChessiteAvatarUrl:String(user.avatar_data||"")
     }
   });
   if(!result.ok) console.error("PlayFab profile sync failed:",result.error);
@@ -232,6 +233,7 @@ async function api(request, env, url) {
     }
     const previous=user.avatar_data;
     await env.DB.prepare("UPDATE users SET avatar_data=? WHERE id=?").bind(avatarUrl,user.id).run();
+    await syncPlayFabProfile(env,{...user,avatar_data:avatarUrl});
     const publicBase=env.AVATAR_PUBLIC_URL.replace(/\/$/,"");
     if(typeof previous==="string" && previous.startsWith(publicBase+"/")) {
       const oldKey=previous.slice(publicBase.length+1);
