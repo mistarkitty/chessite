@@ -47,8 +47,18 @@ async function currentUser(request, env) {
   const token=cookie(request); if(!token) return null;
   const row=await env.DB.prepare("SELECT u.id,u.username,u.rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.ultrabullet_rating,u.classical_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data,u.profile_description,u.country_code FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?").bind(await hash(token),Date.now()).first();
   if(row&&!row.country_code){const country=detectedCountry(request);if(country){await env.DB.prepare("UPDATE users SET country_code=? WHERE id=? AND (country_code IS NULL OR country_code='')").bind(country,row.id).run();row.country_code=country;}}
+  if(row && typeof row.avatar_data==="string" && row.avatar_data.startsWith("data:image/jpeg;base64,") && env.AVATARS && env.AVATAR_PUBLIC_URL) {
+    try {
+      const bytes=Uint8Array.from(atob(row.avatar_data.slice(row.avatar_data.indexOf(",")+1)),c=>c.charCodeAt(0));
+      const key=row.id+"/"+crypto.randomUUID()+".jpg";
+      await env.AVATARS.put(key,bytes,{httpMetadata:{contentType:"image/jpeg",cacheControl:"public, max-age=31536000, immutable"}});
+      row.avatar_data=env.AVATAR_PUBLIC_URL.replace(/\\/$/,"")+"/"+key;
+      await env.DB.prepare("UPDATE users SET avatar_data=? WHERE id=?").bind(row.avatar_data,row.id).run();
+    } catch(error) { console.error("Legacy avatar migration failed:",error); }
+  }
   return row||null;
 }
+
 async function issueSession(user, env) {
   const token=randomToken(), now=Date.now();
   await env.DB.prepare("INSERT INTO sessions(token_hash,user_id,expires_at,created_at) VALUES(?,?,?,?)").bind(await hash(token),user.id,now+30*86400000,now).run();
@@ -160,11 +170,31 @@ async function api(request, env, url) {
   if(path==="/api/profile/avatar" && method==="PUT") {
     const user=await currentUser(request,env);
     if(!user)return json({error:"Sign in first."},401);
+    if(!env.AVATARS || !env.AVATAR_PUBLIC_URL)return json({error:"Avatar storage is not configured."},503);
     const body=await request.json().catch(()=>null);
     const avatar=body?.avatar;
-    if(avatar!==null && (typeof avatar!=="string" || avatar.length>24000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar))) return json({error:"Upload a JPEG image smaller than 18 KB."},400);
-    await env.DB.prepare("UPDATE users SET avatar_data=? WHERE id=?").bind(avatar,user.id).run();
-    return json({ok:true,avatar_data:avatar});
+    if(avatar!==null && (typeof avatar!=="string" || avatar.length>24000 || !/^data:image\\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar))) return json({error:"Upload a JPEG image smaller than 18 KB."},400);
+    let avatarUrl=null;
+    if(avatar!==null) {
+      try {
+        const bytes=Uint8Array.from(atob(avatar.slice(avatar.indexOf(",")+1)),c=>c.charCodeAt(0));
+        if(bytes.length>18000 || bytes[0]!==0xff || bytes[1]!==0xd8 || bytes[2]!==0xff) return json({error:"Upload a valid JPEG image smaller than 18 KB."},400);
+        const key=user.id+"/"+crypto.randomUUID()+".jpg";
+        await env.AVATARS.put(key,bytes,{httpMetadata:{contentType:"image/jpeg",cacheControl:"public, max-age=31536000, immutable"}});
+        avatarUrl=env.AVATAR_PUBLIC_URL.replace(/\\/$/,"")+"/"+key;
+      } catch(error) {
+        console.error("Avatar upload failed:",error);
+        return json({error:"Avatar upload failed."},502);
+      }
+    }
+    const previous=user.avatar_data;
+    await env.DB.prepare("UPDATE users SET avatar_data=? WHERE id=?").bind(avatarUrl,user.id).run();
+    const publicBase=env.AVATAR_PUBLIC_URL.replace(/\\/$/,"");
+    if(typeof previous==="string" && previous.startsWith(publicBase+"/")) {
+      const oldKey=previous.slice(publicBase.length+1);
+      if(oldKey && !oldKey.includes("..")) await env.AVATARS.delete(oldKey).catch(()=>{});
+    }
+    return json({ok:true,avatar_data:avatarUrl});
   }
   if(path==="/api/auth/logout" && method==="POST") {
     const token=cookie(request); if(token) await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?").bind(await hash(token)).run();
