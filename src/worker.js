@@ -52,7 +52,7 @@ async function currentUser(request, env) {
       const bytes=Uint8Array.from(atob(row.avatar_data.slice(row.avatar_data.indexOf(",")+1)),c=>c.charCodeAt(0));
       const key=row.id+"/"+crypto.randomUUID()+".jpg";
       await env.AVATARS.put(key,bytes,{httpMetadata:{contentType:"image/jpeg",cacheControl:"public, max-age=31536000, immutable"}});
-      row.avatar_data=env.AVATAR_PUBLIC_URL.replace(/\\/$/,"")+"/"+key;
+      row.avatar_data=env.AVATAR_PUBLIC_URL.replace(/\/$/,"")+"/"+key;
       await env.DB.prepare("UPDATE users SET avatar_data=? WHERE id=?").bind(row.avatar_data,row.id).run();
     } catch(error) { console.error("Legacy avatar migration failed:",error); }
   }
@@ -173,7 +173,7 @@ async function api(request, env, url) {
     if(!env.AVATARS || !env.AVATAR_PUBLIC_URL)return json({error:"Avatar storage is not configured."},503);
     const body=await request.json().catch(()=>null);
     const avatar=body?.avatar;
-    if(avatar!==null && (typeof avatar!=="string" || avatar.length>24000 || !/^data:image\\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar))) return json({error:"Upload a JPEG image smaller than 18 KB."},400);
+    if(avatar!==null && (typeof avatar!=="string" || avatar.length>24000 || !/^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(avatar))) return json({error:"Upload a JPEG image smaller than 18 KB."},400);
     let avatarUrl=null;
     if(avatar!==null) {
       try {
@@ -181,7 +181,7 @@ async function api(request, env, url) {
         if(bytes.length>18000 || bytes[0]!==0xff || bytes[1]!==0xd8 || bytes[2]!==0xff) return json({error:"Upload a valid JPEG image smaller than 18 KB."},400);
         const key=user.id+"/"+crypto.randomUUID()+".jpg";
         await env.AVATARS.put(key,bytes,{httpMetadata:{contentType:"image/jpeg",cacheControl:"public, max-age=31536000, immutable"}});
-        avatarUrl=env.AVATAR_PUBLIC_URL.replace(/\\/$/,"")+"/"+key;
+        avatarUrl=env.AVATAR_PUBLIC_URL.replace(/\/$/,"")+"/"+key;
       } catch(error) {
         console.error("Avatar upload failed:",error);
         return json({error:"Avatar upload failed."},502);
@@ -189,7 +189,7 @@ async function api(request, env, url) {
     }
     const previous=user.avatar_data;
     await env.DB.prepare("UPDATE users SET avatar_data=? WHERE id=?").bind(avatarUrl,user.id).run();
-    const publicBase=env.AVATAR_PUBLIC_URL.replace(/\\/$/,"");
+    const publicBase=env.AVATAR_PUBLIC_URL.replace(/\/$/,"");
     if(typeof previous==="string" && previous.startsWith(publicBase+"/")) {
       const oldKey=previous.slice(publicBase.length+1);
       if(oldKey && !oldKey.includes("..")) await env.AVATARS.delete(oldKey).catch(()=>{});
