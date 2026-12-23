@@ -348,7 +348,7 @@ function playMoveSound(move){if(game.in_checkmate())playSound("checkmate");else 
 function getSaved(){try{return JSON.parse(localStorage.getItem("chessite-games")||"[]")}catch(e){return []}}function recapEsc(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
 let recapSlides=[],recapIndex=0;
 function buildChessRecap(){
- const all=getSaved(), analyzed=all.filter(g=>Array.isArray(g.analysis?.moves)&&g.analysis.moves.length);
+ const all=getSaved(), analyzed=all.filter(g=>{const year=Date.parse(g.date||"");return Number.isFinite(year)&&new Date(year).getFullYear()===2027&&Array.isArray(g.analysis?.moves)&&g.analysis.moves.length});
  const username=String(localStorage.getItem("chessite-username")||localStorage.getItem("username")||"").trim().toLowerCase();
  const identify=g=>{const w=String(g.white||"").trim().toLowerCase(),b=String(g.black||"").trim().toLowerCase();if(w==="you"||w==="player")return "w";if(b==="you"||b==="player")return "b";if(username&&w===username)return "w";if(username&&b===username)return "b";return null};
  const personal=analyzed.map(g=>({g,side:identify(g)})).filter(x=>x.side);
