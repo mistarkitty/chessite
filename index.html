@@ -763,6 +763,55 @@ async function chooseBlunderfishMove(){
  const choices=hanging.length&&Math.random()<.72?hanging:pool;
  return choices[Math.floor(Math.random()*choices.length)];
 }
+function botMoveUci(move){return move?move.from+move.to+(move.promotion||""):null}
+function findImmediateDrawMove(kind){
+ const legal=game.moves({verbose:true});
+ for(const move of legal){
+  const next=new Chess(game.fen()),played=next.move({from:move.from,to:move.to,promotion:move.promotion||"q"});
+  if(!played)continue;
+  if(kind==="stalemate"?next.in_stalemate():next.in_draw())return botMoveUci(move);
+ }
+ return null;
+}
+function findForcedStalemateInTwo(){
+ const legal=game.moves({verbose:true});
+ for(const move of legal){
+  const after=new Chess(game.fen());
+  if(!after.move({from:move.from,to:move.to,promotion:move.promotion||"q"}))continue;
+  const replies=after.moves({verbose:true});
+  if(replies.length!==1)continue;
+  const reply=replies[0];
+  if(!after.move({from:reply.from,to:reply.to,promotion:reply.promotion||"q"}))continue;
+  if(after.in_stalemate())return botMoveUci(move);
+  const finishing=after.moves({verbose:true}).find(candidate=>{
+   const finalPosition=new Chess(after.fen());
+   finalPosition.move({from:candidate.from,to:candidate.to,promotion:candidate.promotion||"q"});
+   return finalPosition.in_stalemate();
+  });
+  if(finishing)return botMoveUci(move);
+ }
+ return null;
+}
+async function chooseMatefishMove(){
+ const result=await engineSearch(game.fen(),16,20,1);
+ return result.best&&result.best!=="(none)"?result.best:null;
+}
+async function chooseStalefishMove(){
+ const immediate=findImmediateDrawMove("stalemate");
+ if(immediate)return immediate;
+ const forced=findForcedStalemateInTwo();
+ if(forced)return forced;
+ const result=await engineSearch(game.fen(),16,20,1);
+ return result.best&&result.best!=="(none)"?result.best:null;
+}
+async function chooseDrawfishMove(){
+ const immediate=findImmediateDrawMove("draw");
+ if(immediate)return immediate;
+ const forced=findForcedStalemateInTwo();
+ if(forced)return forced;
+ const result=await engineSearch(game.fen(),16,20,1);
+ return result.best&&result.best!=="(none)"?result.best:null;
+}
 async function engineMove(){
  if(isGameOver(game)||mode==="local"||botBusy)return;
  botBusy=true;
@@ -778,7 +827,13 @@ async function engineMove(){
    const ruleAware=await engineSearch(game.fen(),16,20,1);
    u=ruleAware.best;
   }
-  if(halfmoveClock<99&&personality==="blunderfish"){
+  if(halfmoveClock<99&&personality==="matefish"){
+   u=await chooseMatefishMove();
+  }else if(halfmoveClock<99&&personality==="stalefish"){
+   u=await chooseStalefishMove();
+  }else if(halfmoveClock<99&&personality==="drawfish"){
+   u=await chooseDrawfishMove();
+  }else if(halfmoveClock<99&&personality==="blunderfish"){
    u=await chooseBlunderfishMove();
   }else if(halfmoveClock<99&&personality==="trickyfish"){
    const legal=game.moves({verbose:true}),root=game.turn(),sign=root==="w"?1:-1;
@@ -846,7 +901,7 @@ async function engineMove(){
   }
   if(isGameOver(game)||manualResult){botBusy=false;return;}
   if(!u||u==="(none)"||u==="0000")throw new Error("Engine did not return a move");
-  if(personality!=="randomfish"&&personality!=="blunderfish")u=await avoidThreefoldTrap(u);
+  if(!["randomfish","blunderfish","stalefish","drawfish"].includes(personality))u=await avoidThreefoldTrap(u);
   const move=glideMove(u.slice(0,2),u.slice(2,4),()=>game.move({from:u.slice(0,2),to:u.slice(2,4),promotion:u[4]||"q"}));
   if(move){clockMoveCompleted(botColor);selected=null;}
   if(move){
