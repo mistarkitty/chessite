@@ -93,6 +93,7 @@ async function currentUser(request, env) {
       await env.DB.prepare("UPDATE users SET avatar_data=? WHERE id=?").bind(row.avatar_data,row.id).run();
     } catch(error) { console.error("Legacy avatar migration failed:",error); }
   }
+  if(row && typeof row.avatar_data==="string" && row.avatar_data.startsWith("https://avatars.chessite.org/")) { row.avatar_data=normalizeAvatarUrl(row.avatar_data); await env.DB.prepare("UPDATE users SET avatar_data=? WHERE id=?").bind(row.avatar_data,row.id).run(); }
   return row||null;
 }
 
