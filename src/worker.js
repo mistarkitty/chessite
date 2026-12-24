@@ -24,6 +24,7 @@ const parseControl = tc => { if(tc==="inf") return {initial:Number.POSITIVE_INFI
 const ratingColumn = tc => classicalControls.has(tc)?"classical_rating":ultraControls.has(tc)?"ultrabullet_rating":Number(tc.split("+")[0])<=2?"bullet_rating":Number(tc.split("+")[0])<=5?"blitz_rating":"rapid_rating";
 const recordColumns = tc => { const p=classicalControls.has(tc)?"classical":ultraControls.has(tc)?"ultrabullet":Number(tc.split("+")[0])<=2?"bullet":Number(tc.split("+")[0])<=5?"blitz":"rapid"; return {wins:p+"_wins",losses:p+"_losses",draws:p+"_draws"}; };
 const detectedCountry = request => { const code=(request.cf?.country||request.headers.get("CF-IPCountry")||"").toUpperCase(); return /^[A-Z]{2}$/.test(code)?code:null; };
+const normalizeAvatarUrl = value => typeof value==="string" && value.startsWith("https://avatars.chessite.org/") ? "https://chessite.org/api/avatars/"+value.slice("https://avatars.chessite.org/".length) : value;
 
 async function playFabRequest(env, endpoint, payload) {
   if (!env.PLAYFAB_TITLE_ID) throw new Error("PlayFab is not configured.");
@@ -106,6 +107,19 @@ async function roomRequest(env, matchId, user, action, body={}) {
 }
 async function api(request, env, url) {
   const path=url.pathname, method=request.method;
+  if(path.startsWith("/api/avatars/") && method==="GET") {
+    if(!env.AVATARS) return new Response("Avatar storage unavailable.",{status:503});
+    let key;
+    try { key=decodeURIComponent(path.slice("/api/avatars/".length)); } catch { return new Response("Not found.",{status:404}); }
+    if(!key || key.split("/").some(part=>!part || part==="." || part==="..")) return new Response("Not found.",{status:404});
+    const object=await env.AVATARS.get(key);
+    if(!object) return new Response("Not found.",{status:404});
+    const headers=new Headers();
+    headers.set("content-type",object.httpMetadata?.contentType||"application/octet-stream");
+    headers.set("cache-control","public, max-age=31536000, immutable");
+    if(object.httpEtag) headers.set("etag",object.httpEtag);
+    return new Response(object.body,{headers});
+  }
   if(path==="/api/cloud-eval" && method==="GET") {
     const fen=url.searchParams.get("fen")||"",multiPv=Number(url.searchParams.get("multiPv")||"5"),variant=url.searchParams.get("variant")||"standard";
     const cors={"access-control-allow-origin":request.headers.get("Origin")||"*","vary":"Origin"};
@@ -268,6 +282,7 @@ async function api(request, env, url) {
     if(!row || (row.is_banned&&!isAdmin)) return json({error:"User not found."},404);
     const published=await env.DB.prepare("SELECT id,game_json,created_at FROM public_games WHERE user_id=? ORDER BY created_at DESC LIMIT 50").bind(row.id).all();
     const games=(published.results||[]).map(item=>{let game={};try{game=JSON.parse(item.game_json)}catch{}return {id:item.id,name:typeof game.name==="string"?game.name:"",white:game.white||"White",black:game.black||"Black",result:game.result||"*",createdAt:item.created_at,moves:Array.isArray(game.moves)?game.moves.length:0,timeControl:game.timeControl||null}});
+    row.avatar_data=normalizeAvatarUrl(row.avatar_data);
     delete row.id;
     return json({user:row,games},200,{"cache-control":"private, no-store"});
   }
@@ -449,7 +464,8 @@ async function api(request, env, url) {
     const stats={rapid:["rapid_wins","rapid_losses","rapid_draws"],blitz:["blitz_wins","blitz_losses","blitz_draws"],bullet:["bullet_wins","bullet_losses","bullet_draws"],ultrabullet:["ultrabullet_wins","ultrabullet_losses","ultrabullet_draws"],classical:["classical_wins","classical_losses","classical_draws"]};
     const column=columns[category]||"blitz_rating", [wins,losses,draws]=stats[category]||stats.blitz;
     const rows=await env.DB.prepare("SELECT username,avatar_data,country_code,"+column+" AS rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,"+wins+" AS wins,"+losses+" AS losses,"+draws+" AS draws FROM users WHERE is_banned=0 AND id NOT IN ('chessite-randomfish','chessite-blunderfish') AND lower(username) NOT IN ('blunderfish','randomfish') ORDER BY "+column+" DESC, "+wins+" DESC LIMIT 100").all();
-    const response=json({players:rows.results||[]},200,{"cache-control":"public, max-age=30"});
+    const players=(rows.results||[]).map(player=>({...player,avatar_data:normalizeAvatarUrl(player.avatar_data)}));
+    const response=json({players},200,{"cache-control":"public, max-age=30"});
     await caches.default.put(cacheKey,response.clone());
     return response;
   }
