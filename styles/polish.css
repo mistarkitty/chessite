@@ -105,3 +105,69 @@ body>main>.panel,.panel{padding:20px;background:var(--panel);border:1px solid va
   #signedIn>#publicDetailsSettings,#signedIn>#appearanceSettings{padding:14px}
   .ratings{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+#home.screen{
+  width:min(100%,1440px);
+  max-width:1440px;
+  padding:42px clamp(22px,4vw,58px) 54px;
+}
+#home .hero{margin:0 0 28px}
+#home .hero h1{font-size:32px;letter-spacing:.025em}
+#home .home-layout{
+  display:grid;
+  grid-template-columns:minmax(0,1.7fr) minmax(320px,.9fr);
+  gap:18px;
+  align-items:stretch;
+}
+#home .menu-grid{
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-rows:repeat(2,minmax(148px,1fr));
+  gap:12px;
+  max-width:none;
+  margin:0;
+}
+#home .menu-card{
+  min-width:0;
+  min-height:148px;
+  padding:19px 20px;
+  background:#222427;
+  border:1px solid #383a3f;
+}
+#home .menu-card strong{font-size:18px}
+#home .menu-card .symbol{font-size:27px}
+#home .menu-card:hover{background:#292b2f;border-color:#8ab4f8}
+#home .home-recent{
+  min-width:0;
+  height:100%;
+  padding:18px 20px;
+  background:#222427;
+  border:1px solid #383a3f;
+}
+#home .home-recent-head{padding-bottom:12px}
+#home .home-recent-game{padding:15px 2px}
+#home .home-recent-info{min-width:0}
+#home .home-recent-info strong{max-width:100%}
+body>main{width:min(100%,1440px)}
+.site-footer{width:min(calc(100% - 48px),1320px);margin:64px auto 0}
+@media(max-width:1050px){
+  #home .home-layout{grid-template-columns:minmax(0,1.3fr) minmax(280px,.9fr);gap:14px}
+  #home .menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(3,minmax(122px,1fr))}
+  #home .menu-card{min-height:122px}
+}
+@media(max-width:760px){
+  #home.screen{padding:28px 18px 38px}
+  #home .home-layout{grid-template-columns:minmax(0,1fr)}
+  #home .menu-grid{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none}
+  #home .menu-card{min-height:116px}
+  #home .home-recent{height:auto}
+  .site-footer{width:calc(100% - 36px);margin-top:38px}
+}
+@media(max-width:420px){
+  #home .menu-grid{gap:8px}
+  #home .menu-card{min-height:102px;padding:13px}
+  #home .menu-card strong{font-size:15px}
+  #home .menu-card .symbol{font-size:23px}
+  #home .home-recent{padding:14px}
+}
