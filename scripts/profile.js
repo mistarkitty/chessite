@@ -17,8 +17,39 @@ function notice(message,error=false){$("notice").textContent=message;$("notice")
 function renderUser(u){user=u;$("authView").classList.toggle("hidden",!!u);$("signedIn").classList.toggle("hidden",!u);if(!u){notice("Sign in or create an account.");return}$("profileName").textContent=u.username;$("profileDescription").value=u.profile_description||"";$("profileCountry").value=u.country_code||localStorage.getItem("chessite-country-code")||"";if(u.country_code)localStorage.setItem("chessite-country-code",u.country_code.toLowerCase());const publicUrl=new URL("/user.html",location.origin);publicUrl.searchParams.set("username",u.username);$("publicProfileLink").href=publicUrl.href;$("copyProfileLink").onclick=async()=>{try{await navigator.clipboard.writeText(publicUrl.href);notice("Profile link copied.")}catch{notice(publicUrl.href)}};setAvatar(u.avatar_data);$("profileRating").textContent=u.blitz_rating??u.rating;$("profileStats").textContent="W "+u.wins+" · L "+u.losses+" · D "+u.draws;$("eloStats").textContent="Rapid "+(u.rapid_rating??1000)+" · Blitz "+(u.blitz_rating??1000)+" · Bullet "+(u.bullet_rating??1000)+" · Ultrabullet "+(u.ultrabullet_rating??1000)+" · Classical "+(u.classical_rating??1000);notice("Signed in.")}
 $("savePublicDetails").onclick=async()=>{const description=$("profileDescription").value.trim(),countryCode=$("profileCountry").value.trim().toUpperCase();if(countryCode&&!/^[A-Z]{2}$/.test(countryCode)){notice("Enter a valid two-letter country code, or leave it blank.",true);return}try{const data=await request("/api/profile/details",{method:"PUT",body:JSON.stringify({description,countryCode})});user.profile_description=data.profile_description;user.country_code=data.country_code;$("profileCountry").value=data.country_code||"";if(data.country_code)localStorage.setItem("chessite-country-code",data.country_code.toLowerCase());else localStorage.removeItem("chessite-country-code");notice("Public profile updated.")}catch(e){notice(e.message,true)}};
 function setAvatar(src){const box=$("avatarPreview");box.style.backgroundImage=src?'url("'+src+'")':"none";box.textContent=src?"":(user?.username||"?").slice(0,1).toUpperCase();$("removeAvatar").disabled=!src}
-async function saveAvatar(avatar){notice("Saving profile picture…");try{const data=await request("/api/profile/avatar",{method:"PUT",body:JSON.stringify({avatar})});user.avatar_data=data.avatar_data;setAvatar(user.avatar_data);notice("Profile picture updated.")}catch(e){notice(e.message,true)}}
-$("avatarFile").onchange=async()=>{const file=$("avatarFile").files?.[0];if(!file)return;if(!["image/jpeg","image/png","image/webp"].includes(file.type)){notice("Choose a PNG, JPEG, or WebP image.",true);return}try{const bitmap=await createImageBitmap(file),size=128,canvas=document.createElement("canvas");canvas.width=size;canvas.height=size;const ctx=canvas.getContext("2d"),crop=Math.min(bitmap.width,bitmap.height),sx=(bitmap.width-crop)/2,sy=(bitmap.height-crop)/2;ctx.drawImage(bitmap,sx,sy,crop,crop,0,0,size,size);bitmap.close();const data=canvas.toDataURL("image/jpeg",.82);if(data.length>24000)throw new Error("That image is too large. Choose a simpler picture.");await saveAvatar(data)}catch(e){notice(e.message||"Could not process that image.",true)}finally{$("avatarFile").value=""}};
+async function saveAvatar(avatar){
+ notice("Saving profile picture…");
+ try{
+  const data=await request("/api/profile/avatar",{method:"PUT",body:JSON.stringify({avatar})});
+  if(!data.ok)throw new Error("The server did not confirm the avatar upload.");
+  user.avatar_data=data.avatar_data||null;
+  setAvatar(user.avatar_data);
+  notice(avatar?"Profile picture updated.":"Profile picture removed.");
+  return true;
+ }catch(e){notice("Avatar upload failed: "+e.message,true);console.error("Chessite avatar upload failed:",e);return false}
+}
+$("avatarFile").addEventListener("change",async event=>{
+ const file=event.target.files?.[0];
+ if(!file)return;
+ notice("Image selected. Preparing upload…");
+ const uploadButton=$("removeAvatar");
+ uploadButton.disabled=true;
+ try{
+  if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Choose a PNG, JPEG, or WebP image.");
+  if(typeof createImageBitmap!=="function")throw new Error("This browser cannot process the selected image. Try another browser.");
+  const bitmap=await createImageBitmap(file),size=128,canvas=document.createElement("canvas");
+  canvas.width=size;canvas.height=size;
+  const ctx=canvas.getContext("2d");
+  if(!ctx)throw new Error("Could not prepare the image.");
+  const crop=Math.min(bitmap.width,bitmap.height),sx=(bitmap.width-crop)/2,sy=(bitmap.height-crop)/2;
+  ctx.drawImage(bitmap,sx,sy,crop,crop,0,0,size,size);bitmap.close();
+  const data=canvas.toDataURL("image/jpeg",.82);
+  if(data.length>24000)throw new Error("That image is too large. Choose a simpler picture.");
+  notice("Uploading profile picture…");
+  await saveAvatar(data);
+ }catch(e){notice(e.message||"Could not process that image.",true);console.error("Chessite avatar selection failed:",e)}
+ finally{event.target.value="";uploadButton.disabled=!!user?.avatar_data}
+});
 $("removeAvatar").onclick=()=>saveAvatar(null);
 function setMode(mode){authMode=mode;$("loginTab").classList.toggle("active",mode==="login");$("registerTab").classList.toggle("active",mode==="register");$("authSubmit").textContent=mode==="login"?"Sign in":"Create account";$("password").autocomplete=mode==="login"?"current-password":"new-password";$("password").minLength=mode==="register"?10:1}
 $("loginTab").onclick=()=>setMode("login");$("registerTab").onclick=()=>setMode("register");if(new URLSearchParams(location.search).get("mode")==="register")setMode("register");
