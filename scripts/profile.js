@@ -28,6 +28,7 @@ async function saveAvatar(avatar){
   return true;
  }catch(e){notice("Avatar upload failed: "+e.message,true);console.error("Chessite avatar upload failed:",e);return false}
 }
+$("avatarFile").addEventListener("click",event=>{event.target.value=""});
 $("avatarFile").addEventListener("change",async event=>{
  const file=event.target.files?.[0];
  if(!file)return;
@@ -48,7 +49,7 @@ $("avatarFile").addEventListener("change",async event=>{
   notice("Uploading profile picture…");
   await saveAvatar(data);
  }catch(e){notice(e.message||"Could not process that image.",true);console.error("Chessite avatar selection failed:",e)}
- finally{event.target.value="";uploadButton.disabled=!!user?.avatar_data}
+ finally{uploadButton.disabled=!!user?.avatar_data}
 });
 $("removeAvatar").onclick=()=>saveAvatar(null);
 function setMode(mode){authMode=mode;$("loginTab").classList.toggle("active",mode==="login");$("registerTab").classList.toggle("active",mode==="register");$("authSubmit").textContent=mode==="login"?"Sign in":"Create account";$("password").autocomplete=mode==="login"?"current-password":"new-password";$("password").minLength=mode==="register"?10:1}
