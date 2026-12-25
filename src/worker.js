@@ -1853,14 +1853,12 @@ export class MatchRoom {
       legalMoves:
         g.status === "finished"
           ? []
-          : chess
-              .moves({ verbose: true })
-              .map((m) => ({
-                from: m.from,
-                to: m.to,
-                capture: !!m.captured,
-                promotion: m.promotion || null,
-              })),
+          : chess.moves({ verbose: true }).map((m) => ({
+              from: m.from,
+              to: m.to,
+              capture: !!m.captured,
+              promotion: m.promotion || null,
+            })),
       clocks: g.clocks,
       turn: g.fen.split(" ")[1] === "w" ? "white" : "black",
       whiteId: g.whiteId,
