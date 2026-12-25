@@ -68,8 +68,8 @@
       move: "Move.mp3",
       capture: "Capture.mp3",
       select: "Select.mp3",
-      check: "Check.mp3",
-      checkmate: "Checkmate.mp3",
+      check: "Capture.mp3",
+      checkmate: "Capture.mp3",
       draw: "Draw.mp3",
     },
     soundCache = {};
@@ -84,6 +84,7 @@
     try {
       audio.pause();
       audio.currentTime = 0;
+      audio.playbackRate = name === "check" ? 1.25 : name === "checkmate" ? 0.8 : 1;
       const playing = audio.play();
       if (playing && playing.catch) playing.catch(() => {});
     } catch (e) {}
