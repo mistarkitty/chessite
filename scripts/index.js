@@ -460,7 +460,7 @@ async function chooseBlunderfishMove(){
     }
    }
   }
-  if(drawMoves.length)return drawMoves[Math.floor(Math.random()*drawMoves.length)];
+  if(drawMoves.length)return uci(drawMoves[Math.floor(Math.random()*drawMoves.length)]);
  }
  const hanging=pool.filter(m=>{
   const after=new Chess(game.fen());
@@ -468,7 +468,7 @@ async function chooseBlunderfishMove(){
   return after.moves({verbose:true}).some(reply=>reply.to===m.to&&reply.captured);
  });
  const choices=hanging.length&&Math.random()<.72?hanging:pool;
- return choices[Math.floor(Math.random()*choices.length)];
+ return uci(choices[Math.floor(Math.random()*choices.length)]);
 }
 function botMoveUci(move){return move?move.from+move.to+(move.promotion||""):null}
 function findImmediateDrawMove(kind){
