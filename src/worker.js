@@ -248,7 +248,7 @@ async function api(request, env, url) {
     }
     const previous=user.avatar_data;
     await env.DB.prepare("UPDATE users SET avatar_data=? WHERE id=?").bind(avatarUrl,user.id).run();
-    await syncPlayFabProfile(env,{...user,avatar_data:avatarUrl});
+    try { await syncPlayFabProfile(env,{...user,avatar_data:avatarUrl}); } catch(error) { console.error("Avatar saved but PlayFab profile sync failed:",error); }
     const publicBase=env.AVATAR_PUBLIC_URL.replace(/\/$/,"");
     if(typeof previous==="string" && previous.startsWith(publicBase+"/")) {
       const oldKey=previous.slice(publicBase.length+1);
