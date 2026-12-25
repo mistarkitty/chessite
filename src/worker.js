@@ -26,6 +26,49 @@ const recordColumns = tc => { const p=classicalControls.has(tc)?"classical":ultr
 const detectedCountry = request => { const code=(request.cf?.country||request.headers.get("CF-IPCountry")||"").toUpperCase(); return /^[A-Z]{2}$/.test(code)?code:null; };
 const normalizeAvatarUrl = value => { if(typeof value!=="string") return value; for(const prefix of ["https://avatars.chessite.org/","https://chessite-api.mistarkitty.workers.dev/api/avatars/","https://chessite.org/api/avatars/","https://chessite.pages.dev/api/avatars/"]) if(value.startsWith(prefix)) return "/api/avatars/"+value.slice(prefix.length); return value; };
 
+const stripeApi = async (env, path, params = null, method = "POST") => {
+  if (!env.STRIPE_SECRET_KEY) throw new Error("Stripe is not configured.");
+  const headers = { authorization: "Bearer " + env.STRIPE_SECRET_KEY };
+  const options = { method, headers };
+  if (params && method === "POST") {
+    headers["content-type"] = "application/x-www-form-urlencoded";
+    options.body = new URLSearchParams(params).toString();
+  }
+  const response = await fetch("https://api.stripe.com/v1/" + path, options);
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data?.error?.message || "Stripe request failed.");
+  return data;
+};
+const verifyStripeWebhook = async (raw, signature, secret) => {
+  if (!signature || !secret) return false;
+  const parts = signature.split(",").map(x => x.split("="));
+  const timestamp = parts.find(x => x[0] === "t")?.[1];
+  const signatures = parts.filter(x => x[0] === "v1").map(x => x[1]);
+  if (!timestamp || !/^\d+$/.test(timestamp) || Math.abs(Date.now()/1000-Number(timestamp)) > 300 || !signatures.length) return false;
+  const key = await crypto.subtle.importKey("raw", encoder.encode(secret), {name:"HMAC",hash:"SHA-256"}, false, ["sign"]);
+  const digest = new Uint8Array(await crypto.subtle.sign("HMAC", key, encoder.encode(timestamp + "." + raw)));
+  const expected = Array.from(digest, b => b.toString(16).padStart(2,"0")).join("");
+  return signatures.some(value => {
+    if (typeof value !== "string" || value.length !== expected.length) return false;
+    let diff = 0; for (let i=0;i<expected.length;i++) diff |= expected.charCodeAt(i) ^ value.charCodeAt(i);
+    return diff === 0;
+  });
+};
+const syncStripeSubscription = async (env, subscription, customerId = null, fallbackUserId = null) => {
+  const customer = typeof subscription.customer === "string" ? subscription.customer : customerId;
+  let userId = subscription.metadata?.chessite_user_id || fallbackUserId;
+  if (!userId && customer) {
+    const user = await env.DB.prepare("SELECT id FROM users WHERE stripe_customer_id=?").bind(customer).first();
+    userId = user?.id || null;
+  }
+  if (!userId) throw new Error("Stripe subscription is not linked to a Chessite account.");
+  const end = Number(subscription.current_period_end || 0) || null;
+  const state = ["active","trialing","past_due","unpaid","canceled","incomplete","incomplete_expired","paused"].includes(subscription.status) ? subscription.status : "inactive";
+  await env.DB.prepare("UPDATE users SET stripe_customer_id=COALESCE(?,stripe_customer_id),stripe_subscription_id=?,membership_status=?,membership_period_end=?,membership_cancel_at_period_end=? WHERE id=?")
+    .bind(customer, subscription.id || null, state, end, subscription.cancel_at_period_end ? 1 : 0, userId).run();
+};
+
+
 async function playFabRequest(env, endpoint, payload) {
   if (!env.PLAYFAB_TITLE_ID) throw new Error("PlayFab is not configured.");
   const response = await fetch("https://" + env.PLAYFAB_TITLE_ID + ".playfabapi.com/Client/" + endpoint, {
@@ -215,6 +258,66 @@ async function api(request, env, url) {
     const user={id:row.id,username:row.username,playfab_id:playFabId,rating:row.rating,rapid_rating:row.rapid_rating,blitz_rating:row.blitz_rating,bullet_rating:row.bullet_rating,ultrabullet_rating:row.ultrabullet_rating,classical_rating:row.classical_rating,wins:row.wins,losses:row.losses,draws:row.draws,is_banned:row.is_banned,avatar_data:row.avatar_data||null,profile_description:row.profile_description||"",country_code:row.country_code||null};
     await Promise.all([syncPlayFabProfile(env,user),syncPlayFabStatistics(env,user)]);
     return json({user},200,await issueSession(user,env));
+  }
+
+  if(path==="/api/stripe/webhook" && method==="POST") {
+    const raw=await request.text();
+    if(raw.length>1000000) return json({error:"Webhook payload too large."},413);
+    if(!await verifyStripeWebhook(raw,request.headers.get("stripe-signature"),env.STRIPE_WEBHOOK_SECRET)) return json({error:"Invalid Stripe signature."},400);
+    let event; try { event=JSON.parse(raw); } catch { return json({error:"Invalid webhook payload."},400); }
+    const seen=await env.DB.prepare("SELECT id FROM stripe_webhook_events WHERE id=?").bind(event.id||"").first();
+    if(seen) return json({received:true,duplicate:true});
+    const object=event.data?.object;
+    if(event.type==="checkout.session.completed" || event.type==="checkout.session.async_payment_succeeded") {
+      if(object?.mode==="subscription" && object.subscription) {
+        const subscriptionId=typeof object.subscription==="string"?object.subscription:object.subscription.id;
+        const subscription=await stripeApi(env,"subscriptions/"+subscriptionId,null,"GET");
+        await syncStripeSubscription(env,subscription,typeof object.customer==="string"?object.customer:null,object.client_reference_id||object.metadata?.chessite_user_id||null);
+      }
+    } else if(event.type==="customer.subscription.created" || event.type==="customer.subscription.updated" || event.type==="customer.subscription.deleted") {
+      await syncStripeSubscription(env,object);
+    }
+    await env.DB.prepare("INSERT OR IGNORE INTO stripe_webhook_events(id,processed_at) VALUES(?,?)").bind(event.id||crypto.randomUUID(),Date.now()).run();
+    return json({received:true});
+  }
+  if(path==="/api/membership/checkout" && method==="POST") {
+    const user=await currentUser(request,env);
+    if(!user) return json({error:"Sign in first."},401);
+    if(!env.STRIPE_PRICE_ID) return json({error:"Chessite Plus pricing is not configured."},503);
+    const member=await env.DB.prepare("SELECT membership_status,membership_period_end FROM users WHERE id=?").bind(user.id).first();
+    if(member && ["active","trialing"].includes(member.membership_status) && Number(member.membership_period_end||0)*1000>Date.now()) return json({error:"Your Chessite Plus membership is already active."},409);
+    const params={
+      mode:"subscription",
+      "line_items[0][price]":env.STRIPE_PRICE_ID,
+      "line_items[0][quantity]":"1",
+      success_url:"https://chessite.org/membership.html?checkout=success",
+      cancel_url:"https://chessite.org/membership.html?checkout=cancelled",
+      client_reference_id:user.id,
+      "metadata[chessite_user_id]":user.id,
+      "subscription_data[metadata][chessite_user_id]":user.id,
+      billing_address_collection:"auto",
+      "phone_number_collection[enabled]":"false"
+    };
+    const existing=await env.DB.prepare("SELECT stripe_customer_id FROM users WHERE id=?").bind(user.id).first();
+    if(existing?.stripe_customer_id) params.customer=existing.stripe_customer_id;
+    const session=await stripeApi(env,"checkout/sessions",params);
+    if(!session.url) return json({error:"Stripe did not return a checkout URL."},502);
+    return json({url:session.url});
+  }
+  if(path==="/api/membership/portal" && method==="POST") {
+    const user=await currentUser(request,env);
+    if(!user) return json({error:"Sign in first."},401);
+    const row=await env.DB.prepare("SELECT stripe_customer_id FROM users WHERE id=?").bind(user.id).first();
+    if(!row?.stripe_customer_id) return json({error:"No Stripe customer is linked to this account yet."},404);
+    const session=await stripeApi(env,"billing_portal/sessions",{customer:row.stripe_customer_id,return_url:"https://chessite.org/membership.html"});
+    return json({url:session.url});
+  }
+  if(path==="/api/membership/status" && method==="GET") {
+    const user=await currentUser(request,env);
+    if(!user) return json({error:"Sign in first."},401);
+    const row=await env.DB.prepare("SELECT membership_status,membership_period_end,membership_cancel_at_period_end FROM users WHERE id=?").bind(user.id).first();
+    const active=!!row && ["active","trialing"].includes(row.membership_status) && Number(row.membership_period_end||0)*1000>Date.now();
+    return json({membership:{active,status:row?.membership_status||"free",periodEnd:row?.membership_period_end||null,cancelAtPeriodEnd:!!row?.membership_cancel_at_period_end}});
   }
   if(path==="/api/profile/details" && method==="PUT") {
     const user=await currentUser(request,env);
