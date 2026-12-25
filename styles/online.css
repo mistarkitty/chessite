@@ -108,3 +108,4 @@ body>main{max-width:1240px;padding:24px 24px 42px}
 #gameView h1{font-size:24px;margin:0 0 5px}
 #gameView .game-layout{max-width:1060px;margin:12px auto 0;grid-template-columns:minmax(0,650px) minmax(250px,330px);gap:16px}
 @media(max-width:760px){body>main{padding:18px 13px 32px}#lobby>.grid{grid-template-columns:1fr}#gameView .game-layout{grid-template-columns:1fr}}
+.square.in-check,.sq.in-check{background-image:radial-gradient(circle at center,#ff252544 0%,#e0000030 48%,transparent 78%)!important;box-shadow:inset 0 0 0 3px #ff2929,0 0 13px 3px #ed1717b8!important;z-index:2}.square.in-check .piece,.sq.in-check .piece{filter:drop-shadow(0 0 5px #ff2424) drop-shadow(0 0 11px #e00000)!important}
