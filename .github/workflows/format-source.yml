@@ -19,7 +19,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Format JavaScript
+      - name: Format JavaScript source files
         run: npx --yes prettier@3.5.3 --write "scripts/**/*.js" "src/**/*.js"
       - name: Commit formatting changes
         run: |
