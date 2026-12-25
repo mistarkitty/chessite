@@ -24,7 +24,7 @@ const parseControl = tc => { if(tc==="inf") return {initial:Number.POSITIVE_INFI
 const ratingColumn = tc => classicalControls.has(tc)?"classical_rating":ultraControls.has(tc)?"ultrabullet_rating":Number(tc.split("+")[0])<=2?"bullet_rating":Number(tc.split("+")[0])<=5?"blitz_rating":"rapid_rating";
 const recordColumns = tc => { const p=classicalControls.has(tc)?"classical":ultraControls.has(tc)?"ultrabullet":Number(tc.split("+")[0])<=2?"bullet":Number(tc.split("+")[0])<=5?"blitz":"rapid"; return {wins:p+"_wins",losses:p+"_losses",draws:p+"_draws"}; };
 const detectedCountry = request => { const code=(request.cf?.country||request.headers.get("CF-IPCountry")||"").toUpperCase(); return /^[A-Z]{2}$/.test(code)?code:null; };
-const normalizeAvatarUrl = value => typeof value==="string" && value.startsWith("https://avatars.chessite.org/") ? "https://chessite-api.mistarkitty.workers.dev/api/avatars/"+value.slice("https://avatars.chessite.org/".length) : value;
+const normalizeAvatarUrl = value => { if(typeof value!=="string") return value; for(const prefix of ["https://avatars.chessite.org/","https://chessite-api.mistarkitty.workers.dev/api/avatars/"]) if(value.startsWith(prefix)) return "https://chessite.org/api/avatars/"+value.slice(prefix.length); return value; };
 
 async function playFabRequest(env, endpoint, payload) {
   if (!env.PLAYFAB_TITLE_ID) throw new Error("PlayFab is not configured.");
@@ -93,7 +93,7 @@ async function currentUser(request, env) {
       await env.DB.prepare("UPDATE users SET avatar_data=? WHERE id=?").bind(row.avatar_data,row.id).run();
     } catch(error) { console.error("Legacy avatar migration failed:",error); }
   }
-  if(row && typeof row.avatar_data==="string" && row.avatar_data.startsWith("https://avatars.chessite.org/")) { row.avatar_data=normalizeAvatarUrl(row.avatar_data); await env.DB.prepare("UPDATE users SET avatar_data=? WHERE id=?").bind(row.avatar_data,row.id).run(); }
+  if(row && typeof row.avatar_data==="string" && (row.avatar_data.startsWith("https://avatars.chessite.org/") || row.avatar_data.startsWith("https://chessite-api.mistarkitty.workers.dev/api/avatars/"))) { row.avatar_data=normalizeAvatarUrl(row.avatar_data); await env.DB.prepare("UPDATE users SET avatar_data=? WHERE id=?").bind(row.avatar_data,row.id).run(); }
   return row||null;
 }
 
