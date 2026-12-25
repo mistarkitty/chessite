@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "wrangler dev --config wrangler.worker.toml",
     "deploy": "wrangler deploy --config wrangler.worker.toml",
-    "db:migrate": "wrangler d1 migrations apply chessite-db --remote --config wrangler.worker.toml"
+    "db:migrate": "wrangler d1 migrations apply chessite-db --remote --config wrangler.worker.toml",
+    "format": "npx prettier --write \"scripts/**/*.js\" \"src/**/*.js\""
   },
   "dependencies": {
     "chess.js": "^1.4.0"
