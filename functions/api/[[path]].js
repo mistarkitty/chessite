@@ -30,7 +30,7 @@ export async function onRequest({ request }) {
 
   const contentType = response.headers.get("content-type") || "";
 
-  if (request.method !== "OPTIONS" && !contentType.toLowerCase().includes("application/json")) {
+  if (request.method !== "OPTIONS" && !contentType.toLowerCase().includes("application/json") && !incoming.pathname.startsWith("/api/avatars/")) {
     const raw = await response.text();
     console.error("Chessite API returned a non-JSON response:", {
       status: response.status,
