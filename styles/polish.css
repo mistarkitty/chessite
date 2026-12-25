@@ -272,3 +272,27 @@ body>main{width:min(100%,1440px)}
   #home .menu-card#openPlay strong{font-size:22px}
 }
 
+/* Give every home menu icon the same centered, oversized treatment as Play. */
+#home .menu-card .symbol{
+  position:absolute;
+  left:50%;
+  top:50%;
+  right:auto;
+  transform:translate(-50%,-50%);
+  z-index:0;
+  font-size:108px;
+  line-height:1;
+  opacity:.12;
+  pointer-events:none;
+}
+#home .menu-card > div:not(.symbol){
+  position:relative;
+  z-index:1;
+}
+#home .menu-card#openPlay .symbol{
+  left:50%;
+  right:auto;
+  top:50%;
+  transform:translate(-50%,-50%);
+  font-size:118px;
+}
