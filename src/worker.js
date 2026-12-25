@@ -118,6 +118,8 @@ async function api(request, env, url) {
     const headers=new Headers();
     headers.set("content-type",object.httpMetadata?.contentType||"application/octet-stream");
     headers.set("cache-control","public, max-age=31536000, immutable");
+    headers.set("cross-origin-resource-policy","cross-origin");
+    headers.set("access-control-allow-origin","*");
     if(object.httpEtag) headers.set("etag",object.httpEtag);
     return new Response(object.body,{headers});
   }
