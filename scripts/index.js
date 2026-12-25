@@ -2163,19 +2163,35 @@ window.openOnlineRanked = async function () {
           });
           if (move) moveText = move.san + " (" + uci.slice(0, 2) + " → " + uci.slice(2, 4) + ")";
         }
-        const score = scoreFromInfo(result.info, position.turn());
+        const score = scoreFromResult(result, position.turn());
+        const mate = mateFromResult(result, position.turn());
         const scoreText =
-          score === null
-            ? "—"
-            : Math.abs(score) >= 9.5
-              ? score > 0
-                ? "M"
-                : "−M"
+          mate !== null
+            ? mate > 0
+              ? "M" + mate
+              : mate < 0
+                ? "−M" + Math.abs(mate)
+                : position.turn() === "w"
+                  ? "0-1"
+                  : "1-0"
+            : score === null
+              ? "—"
               : (score > 0 ? "+" : "") + score.toFixed(1);
         $("liveEvalScore").textContent = scoreText;
         $("liveAnalysisStatus").textContent = "Stockfish · depth 16";
         $("liveBestLine").textContent = "Best move: " + moveText;
-        const whiteShare = score === null ? 50 : Math.max(0, Math.min(100, 50 + score * 10));
+        const whiteShare =
+          mate !== null
+            ? mate > 0
+              ? 100
+              : mate < 0
+                ? 0
+                : position.turn() === "w"
+                  ? 0
+                  : 100
+            : score === null
+              ? 50
+              : Math.max(0, Math.min(100, 50 + score * 10));
         $("liveEvalFill").style.height = whiteShare + "%";
         syncLiveEvalBarHeight();
         const board = $("board");
