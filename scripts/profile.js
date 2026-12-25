@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id);
 let authMode="login",user=null;
 const pieceNames=["P","N","B","R","Q","K"];
-function pieceStyle(){return localStorage.getItem("chessite-piece-style")||"default"}
+function pieceStyle(){const style=localStorage.getItem("chessite-piece-style")||"default";return ["default","cburnett","chessnut","fantasy","cardinal","caliente","fresca","cooke","pixel","tatiana","governor","celtic","kosal"].includes(style)?style:"default"}
 function boardStyle(){const style=localStorage.getItem("chessite-board-style")||"default";return ["default","brown","green","blackwhite","red","dark","light","checkers","darkbrown","monochrome"].includes(style)?style:"default"}
 function boardColors(style){return ({default:["#e3e7ef","#7185a5"],brown:["#f0d9b5","#b58863"],green:["#eeeed2","#769656"],blackwhite:["#ffffff","#000000"],red:["#f0d0d0","#b65d5d"],dark:["#242424","#000000"],light:["#ffffff","#bdbdbd"],checkers:["#d94b4b","#000000"],darkbrown:["#9b704c","#513522"],monochrome:["#b8b8b8","#333333"]})[style]||["#e3e7ef","#7185a5"]}
 function applyBoardStyle(style){const c=boardColors(style);document.documentElement.style.setProperty("--board-light",c[0]);document.documentElement.style.setProperty("--board-dark",c[1]);document.documentElement.dataset.boardStyle=style}
