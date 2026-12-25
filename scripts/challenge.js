@@ -15,7 +15,7 @@
   async function get(path) {
     const response = await fetch(path, {
       credentials: "same-origin",
-      cache: "no-store"
+      cache: "no-store",
     });
     const data = await response.json().catch(() => ({}));
 
@@ -33,9 +33,9 @@
       method: "POST",
       credentials: "same-origin",
       headers: {
-        "content-type": "application/json"
+        "content-type": "application/json",
       },
-      body: "{}"
+      body: "{}",
     });
     const data = await response.json().catch(() => ({}));
 
@@ -57,8 +57,7 @@
     details.textContent =
       challenge.timeControl +
       " · " +
-      (challenge.fen ===
-      "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+      (challenge.fen === "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
         ? "Standard position"
         : "Custom position");
 
@@ -129,7 +128,7 @@
 
       const [inbox, outgoing] = await Promise.all([
         get("/api/challenges/inbox"),
-        get("/api/challenges/outgoing")
+        get("/api/challenges/outgoing"),
       ]);
 
       for (const challenge of inbox.challenges || []) {
@@ -140,15 +139,11 @@
       }
 
       const accepted = (outgoing.challenges || []).find(
-        challenge => challenge.status === "accepted" && challenge.matchId
+        (challenge) => challenge.status === "accepted" && challenge.matchId
       );
 
-      if (
-        accepted &&
-        new URLSearchParams(location.search).get("match") !== accepted.matchId
-      ) {
-        location.href =
-          "/online.html?match=" + encodeURIComponent(accepted.matchId);
+      if (accepted && new URLSearchParams(location.search).get("match") !== accepted.matchId) {
+        location.href = "/online.html?match=" + encodeURIComponent(accepted.matchId);
       }
     } catch (error) {
       if (error.status === 401 || error.status === 403) {
