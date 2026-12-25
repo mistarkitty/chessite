@@ -29,4 +29,4 @@ new_sqlite_classes = ["MatchRoom"]
 
 [vars]
 PLAYFAB_TITLE_ID = "13E744"
-AVATAR_PUBLIC_URL = "https://chessite-api.mistarkitty.workers.dev/api/avatars"
+AVATAR_PUBLIC_URL = "https://chessite.org/api/avatars"
