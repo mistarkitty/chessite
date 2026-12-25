@@ -213,14 +213,6 @@ body>main{width:min(100%,1440px)}
   background:#242a34;
   border-color:#43536b;
 }
-#home .menu-card#openPlay::before{
-  content:"START A GAME";
-  display:block;
-  color:#a9c8fb;
-  font-size:10px;
-  font-weight:750;
-  letter-spacing:.16em;
-}
 #home .menu-card#openPlay .symbol{
   position:absolute;
   right:32px;
