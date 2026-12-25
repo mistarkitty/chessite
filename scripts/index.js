@@ -5238,8 +5238,8 @@ window.openOnlineRanked = async function () {
   }
   function syncEvalBarHeight() {
     const board = $("reviewBoard"),
-      column = document.querySelector(".eval-column"),
-      area = board && board.closest(".review-board-area");
+      area = board && board.closest(".review-board-area"),
+      column = area && area.querySelector(".eval-column");
     if (board && column && area) {
       const boardRect = board.getBoundingClientRect(),
         areaRect = area.getBoundingClientRect();
