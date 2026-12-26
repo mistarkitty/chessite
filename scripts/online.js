@@ -66,7 +66,11 @@
     dragState = null,
     suppressNextClick = false,
     lastRattledCheck = null,
-    lastRenderedPly = null;
+    lastRenderedPly = null;,
+    puzzleBattlePoll = null,
+    puzzleBattleState = null,
+    puzzleBattleSelected = null,
+    puzzleBattleSubmitting = false;
   const soundFiles = {
       move: "Move.mp3",
       capture: "Capture.mp3",
@@ -155,6 +159,7 @@
   function renderUser(u) {
     user = u;
     $("queueBtn").disabled = !u;
+    $("puzzleBattleJoinBtn").disabled = !u;
     if (!u) {
       notice("Sign in through Profile Settings to play ranked.");
       return;
@@ -163,8 +168,9 @@
   }
   async function loadLeaderboard() {
     try {
+      const category = $("leaderboardCategory").value;
       const data = await request(
-        "/api/leaderboard?category=" + encodeURIComponent($("leaderboardCategory").value)
+        "/api/leaderboard?category=" + encodeURIComponent(category)
       );
       $("leaderboard").innerHTML = "";
       if (!data.players.length) {
@@ -228,7 +234,7 @@
         wrap.appendChild(label);
         name.appendChild(wrap);
         tr.appendChild(name);
-        [`${p.wins}-${p.losses}-${p.draws}`, p.rating].forEach((v) => {
+        [category === "puzzle" ? "—" : `${p.wins}-${p.losses}-${p.draws}`, p.rating].forEach((v) => {
           const td = document.createElement("td");
           td.textContent = v;
           tr.appendChild(td);
@@ -315,6 +321,17 @@
       notice(e.message, true);
     }
   }
+  $("puzzleBattleJoinBtn").onclick = joinPuzzleBattle;
+  $("puzzleBattleCancelBtn").onclick = leavePuzzleBattle;
+  $("battleLeaveBtn").onclick = () => {
+    if (puzzleBattleState?.status === "finished") {
+      puzzleBattleState = null;
+      showPuzzleBattleView(false);
+      $("puzzleBattleJoinBtn").disabled = !user;
+      $("puzzleBattleQueueStatus").textContent = "Battle complete.";
+    } else leavePuzzleBattle();
+  };
+  $("leaderboardCategory").onchange = loadLeaderboard;
   $("queueBtn").onclick = async () => {
     if (!user) return;
     try {
@@ -370,6 +387,225 @@
       $("challengeStatus").textContent = e.message;
     }
   };
+  function battleObjective(themes) {
+    const tags = new Set(themes || []);
+    const map = [
+      ["mateIn1", "Find mate in one."],
+      ["mateIn2", "Find mate in two."],
+      ["fork", "Find a fork."],
+      ["skewer", "Find a skewer."],
+      ["pin", "Find a pin."],
+      ["discoveredAttack", "Find a discovered attack."],
+      ["backRankMate", "Find the back-rank mate."],
+      ["hangingPiece", "Win the hanging piece."],
+      ["deflection", "Deflect the defender."],
+      ["sacrifice", "Find the winning sacrifice."],
+    ];
+    return map.find(([tag]) => tags.has(tag))?.[1] || "Find the best move.";
+  }
+  function stopPuzzleBattlePolling() {
+    if (puzzleBattlePoll) clearInterval(puzzleBattlePoll);
+    puzzleBattlePoll = null;
+  }
+  function showPuzzleBattleView(show) {
+    $("lobby").classList.toggle("hidden", show);
+    $("gameView").classList.add("hidden");
+    $("puzzleBattleView").classList.toggle("hidden", !show);
+  }
+  async function joinPuzzleBattle() {
+    if (!user) return;
+    $("puzzleBattleJoinBtn").disabled = true;
+    $("puzzleBattleQueueStatus").textContent = "Finding a similarly rated opponent…";
+    try {
+      const data = await request("/api/puzzle-battles/join", {
+        method: "POST",
+        body: "{}",
+      });
+      if (data.status === "active" && data.battle) {
+        stopPuzzleBattlePolling();
+        puzzleBattleState = data.battle;
+        showPuzzleBattleView(true);
+        renderPuzzleBattle();
+        puzzleBattlePoll = setInterval(pollPuzzleBattle, 900);
+      } else {
+        $("puzzleBattleCancelBtn").classList.remove("hidden");
+        $("puzzleBattleQueueStatus").textContent = "Searching for an opponent…";
+        puzzleBattlePoll = setInterval(pollPuzzleBattle, 1000);
+      }
+    } catch (e) {
+      $("puzzleBattleJoinBtn").disabled = false;
+      $("puzzleBattleQueueStatus").textContent = e.message;
+    }
+  }
+  async function pollPuzzleBattle() {
+    try {
+      const data = await request("/api/puzzle-battles/status");
+      if (data.status === "queued") {
+        $("puzzleBattleQueueStatus").textContent = "Searching for an opponent… queue position " + data.position;
+        return;
+      }
+      if (data.status === "active" && data.battle) {
+        puzzleBattleState = data.battle;
+        $("puzzleBattleCancelBtn").classList.add("hidden");
+        showPuzzleBattleView(true);
+        renderPuzzleBattle();
+        return;
+      }
+      if (data.status === "finished" && data.battle) {
+        puzzleBattleState = data.battle;
+        renderPuzzleBattle();
+        stopPuzzleBattlePolling();
+        return;
+      }
+      stopPuzzleBattlePolling();
+      puzzleBattleState = null;
+      $("puzzleBattleCancelBtn").classList.add("hidden");
+      $("puzzleBattleJoinBtn").disabled = !user;
+      $("puzzleBattleQueueStatus").textContent = "Not in a Puzzle Battle.";
+      showPuzzleBattleView(false);
+    } catch (e) {
+      $("battleStatus").textContent = e.message;
+    }
+  }
+  function renderPuzzleBattle() {
+    const state = puzzleBattleState;
+    if (!state) return;
+    const own = state.you;
+    const opponent = state.opponent || {};
+    $("battleOpponentName").textContent = opponent.username || "Opponent";
+    $("battleOpponentRating").textContent = "Puzzle Battle rating " + (opponent.rating || 1000);
+    $("battleYourScore").textContent = own.score + " / 5";
+    $("battleTheirScore").textContent = (opponent.score || 0) + " / 5";
+    $("battleYourRating").textContent = "Rating " + own.rating;
+    $("battleTheirRating").textContent = "Rating " + (opponent.rating || 1000);
+    $("battleMistakes").textContent = "Mistakes: " + own.currentMistakes + " / 3";
+    const seconds = Math.max(0, Math.ceil((state.deadline - Date.now()) / 1000));
+    $("battleTimer").textContent = String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
+    if (state.status === "finished") {
+      const won = state.result?.winnerId === user.id;
+      $("battleStatus").textContent = state.result?.winnerId === null ? "Draw." : won ? "You won!" : "You lost.";
+      if (state.ratingChange !== null) $("battleStatus").textContent += " Rating " + (state.ratingChange > 0 ? "+" : "") + state.ratingChange + ".";
+      $("battlePrompt").textContent = "Battle complete.";
+      $("battlePuzzleCount").textContent = "Solved " + own.score + " of 5";
+      $("battleLeaveBtn").textContent = "Back to lobby";
+      $("battleBoard").innerHTML = "";
+      return;
+    }
+    $("battleLeaveBtn").textContent = "Leave battle";
+    if (!state.puzzle) {
+      $("battleStatus").textContent = "All puzzles completed. Waiting for the result…";
+      $("battleBoard").innerHTML = "";
+      return;
+    }
+    $("battlePrompt").textContent = battleObjective(state.puzzle.themes);
+    $("battlePuzzleCount").textContent = "Puzzle " + state.puzzle.number + " of " + state.puzzle.total + " · " + state.puzzle.rating + " puzzle rating";
+    $("battleStatus").textContent = "Solve the position before your opponent.";
+    const chess = new Chess(own.fen);
+    const board = parseFen(own.fen);
+    const blackBottom = own.fen.split(" ")[1] === "b";
+    $("battleBoard").innerHTML = "";
+    for (let vr = 0; vr < 8; vr++) {
+      for (let vc = 0; vc < 8; vc++) {
+        const r = blackBottom ? 7 - vr : vr;
+        const c = blackBottom ? 7 - vc : vc;
+        const piece = board[r][c];
+        const square = document.createElement("button");
+        square.type = "button";
+        square.className = "sq " + ((r + c) % 2 === 0 ? "light" : "dark");
+        const algebraic = String.fromCharCode(97 + c) + (8 - r);
+        if (puzzleBattleSelected === algebraic) square.classList.add("selected");
+        if (puzzleBattleSelected) {
+          const moves = chess.moves({ square: puzzleBattleSelected, verbose: true });
+          if (moves.some((move) => move.to === algebraic)) square.classList.add("legal");
+        }
+        if (piece) {
+          const image = document.createElement("img");
+          image.className = "piece";
+          image.src = pieceAsset(piece === piece.toUpperCase() ? "w" : "b", piece);
+          image.alt = piece;
+          square.appendChild(image);
+        }
+        if (vc === 0) {
+          const rank = document.createElement("span");
+          rank.className = "coords rank";
+          rank.textContent = algebraic[1];
+          square.appendChild(rank);
+        }
+        if (vr === 7) {
+          const file = document.createElement("span");
+          file.className = "coords file";
+          file.textContent = algebraic[0];
+          square.appendChild(file);
+        }
+        square.onclick = () => clickPuzzleBattleSquare(algebraic, piece);
+        $("battleBoard").appendChild(square);
+      }
+    }
+  }
+  async function clickPuzzleBattleSquare(square, piece) {
+    if (!puzzleBattleState || puzzleBattleState.status !== "active" || puzzleBattleSubmitting) return;
+    const own = puzzleBattleState.you;
+    const chess = new Chess(own.fen);
+    if (puzzleBattleSelected) {
+      const legal = chess.moves({ square: puzzleBattleSelected, verbose: true }).find((move) => move.to === square);
+      if (legal) {
+        const move = puzzleBattleSelected + square + (legal.promotion || "");
+        puzzleBattleSelected = null;
+        await sendPuzzleBattleMove(move);
+        return;
+      }
+    }
+    if (piece && ((own.fen.split(" ")[1] === "w" && piece === piece.toUpperCase()) || (own.fen.split(" ")[1] === "b" && piece === piece.toLowerCase()))) {
+      puzzleBattleSelected = square;
+    } else puzzleBattleSelected = null;
+    renderPuzzleBattle();
+  }
+  async function sendPuzzleBattleMove(move) {
+    puzzleBattleSubmitting = true;
+    try {
+      const data = await request("/api/puzzle-battles/answer", {
+        method: "POST",
+        body: JSON.stringify({ move }),
+      });
+      puzzleBattleState = data.battle;
+      $("battleStatus").textContent = data.correct ? "Correct!" : "Incorrect. Keep going.";
+      renderPuzzleBattle();
+    } catch (e) {
+      $("battleStatus").textContent = e.message;
+    } finally {
+      puzzleBattleSubmitting = false;
+    }
+  }
+  async function leavePuzzleBattle() {
+    if (puzzleBattleState?.status === "active" && !confirm("Leave this battle? This counts as a forfeit.")) return;
+    try {
+      await request("/api/puzzle-battles/leave", { method: "POST", body: "{}" });
+      stopPuzzleBattlePolling();
+      puzzleBattleState = null;
+      puzzleBattleSelected = null;
+      showPuzzleBattleView(false);
+      $("puzzleBattleJoinBtn").disabled = !user;
+      $("puzzleBattleCancelBtn").classList.add("hidden");
+      $("puzzleBattleQueueStatus").textContent = "Battle ended.";
+    } catch (e) {
+      $("battleStatus").textContent = e.message;
+    }
+  }
+  async function restorePuzzleBattle() {
+    try {
+      const data = await request("/api/puzzle-battles/status");
+      if (data.status === "queued") {
+        $("puzzleBattleCancelBtn").classList.remove("hidden");
+        $("puzzleBattleQueueStatus").textContent = "Searching for an opponent… queue position " + data.position;
+        puzzleBattlePoll = setInterval(pollPuzzleBattle, 1000);
+      } else if ((data.status === "active" || data.status === "finished") && data.battle) {
+        puzzleBattleState = data.battle;
+        if (data.status === "active") puzzleBattlePoll = setInterval(pollPuzzleBattle, 900);
+        showPuzzleBattleView(true);
+        renderPuzzleBattle();
+      }
+    } catch {}
+  }
   function parseFen(fen) {
     const rows = fen.split(" ")[0].split("/");
     const board = [];
@@ -939,11 +1175,15 @@
     loadLeaderboard();
     refreshUser();
   };
+  const requestedLeaderboard = new URLSearchParams(location.search).get("leaderboard");
+  if (["rapid","blitz","bullet","ultrabullet","classical","puzzle","puzzlebattle"].includes(requestedLeaderboard))
+    $("leaderboardCategory").value = requestedLeaderboard;
   (async () => {
     await loadLeaderboard();
     try {
       const data = await request("/api/auth/me");
       renderUser(data.user);
+      await restorePuzzleBattle();
       const current = await request("/api/matches/current");
       if (current.match) await acceptMatch(current.match);
     } catch (e) {
