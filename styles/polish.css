@@ -296,3 +296,24 @@ body>main{width:min(100%,1440px)}
   transform:translate(-50%,-50%);
   font-size:118px;
 }
+
+
+:root{--bg:#101b16!important;--panel:#192820!important;--panel-raised:#21352a!important;--panel2:#21352a!important;--line:#385342!important;--text:#f2f4e9!important;--muted:#b8c9b8!important;--accent:#a8df91!important;--red:#e45b62!important}
+html,body{background:var(--bg)!important;color:var(--text)!important}
+body{background-image:radial-gradient(ellipse at 8% 0%,rgba(34,105,60,.17),transparent 38%),radial-gradient(ellipse at 92% 100%,rgba(173,35,49,.10),transparent 35%)!important}
+.topbar,.top{border-bottom-color:#8f343d!important;background:#14251b!important}
+.brand span,.hero h1 span,.eyebrow,.menu-card .symbol,.mode-icon,.rating{color:#e45b62!important}
+.menu-card,.mode-option,.panel,.game-side,.player-card,.review-summary,.review-panel,.saved-item,.published-item,.home-recent,.settings-row,.bot-picker,.match{background:rgba(25,40,32,.96)!important;border-color:#385342!important}
+.menu-card:hover,.mode-option:hover,.saved-item:hover{border-color:#e45b62!important;background:#243b2d!important}
+.btn,.btn.primary{background:#287447!important;border-color:#3c9a5d!important;color:#f6f7ed!important}
+.btn:hover{background:#348a55!important}
+.btn.secondary,.btn.alt,.back,.back-link{background:#762d38!important;border-color:#a8464e!important;color:#fff1e8!important}
+.btn.secondary:hover,.btn.alt:hover,.back:hover,.back-link:hover{background:#913844!important;border-color:#e45b62!important;color:#fff!important}
+a{color:#b8e6a2!important}a:hover{color:#f08a8d!important}
+input,select,textarea{background:#111d16!important;border-color:#45624b!important;color:#f2f4e9!important}
+input:focus,select:focus,textarea:focus{border-color:#e45b62!important}
+.status,.opening-card,.result,.bot-preview,.moves,.move-list,.clock{background:#17271d!important;border-color:#385342!important}
+.side-tabs button.active,.tabs button.active{color:#b8e6a2!important;border-color:#e45b62!important}
+.site-footer{border-top:1px solid #385342!important}
+.site-footer summary{color:#b8e6a2!important}
+@media(prefers-reduced-motion:no-preference){.menu-card:hover,.mode-option:hover{transition:border-color .15s ease,background .15s ease}}
