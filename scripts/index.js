@@ -3823,7 +3823,7 @@ window.openOnlineRanked = async function () {
                   info: wait.info,
                   infos: wait.infos,
                   source: "Local Stockfish",
-                  scorePerspective: "side-to-move",
+                  scorePerspective: "white",
                 }),
             };
             const begin = () => {
@@ -4007,16 +4007,12 @@ window.openOnlineRanked = async function () {
   function mateFromInfo(line, turn) {
     const m = line.match(/score mate (-?\d+)/);
     if (!m) return null;
-    let v = Number(m[1]);
-    if (turn === "b") v = -v;
-    return v;
+    return Number(m[1]);
   }
   function scoreFromInfo(line, turn) {
     const m = line.match(/score (cp|mate) (-?\d+)/);
     if (!m) return null;
-    let v = m[1] === "cp" ? Number(m[2]) / 100 : Number(m[2]) > 0 ? 10 : -10;
-    if (turn === "b") v = -v;
-    return v;
+    return m[1] === "cp" ? Number(m[2]) / 100 : Number(m[2]) > 0 ? 10 : -10;
   }
   async function chooseJokeMove(personality) {
     const legal = game.moves({ verbose: true });
