@@ -23,7 +23,7 @@
 <div class="status" id="queueStatus">Sign in through Profile Settings to play ranked.</div><div id="matchInfo" class="match hidden"></div>
 <div class="status" id="notice" role="status">Sign in through <a href="/profile.html">Profile Settings</a> to play ranked.</div><h2 style="margin-top:22px">Challenge a player</h2><div class="field"><label for="challengeUsername">Username</label><input id="challengeUsername" maxlength="20" autocomplete="off" placeholder="Enter username"></div><div class="field"><label for="challengeFen">Starting FEN (optional)</label><textarea id="challengeFen" rows="2" placeholder="Leave blank for the standard starting position"></textarea></div><button class="btn alt" id="sendChallengeBtn" type="button">Send challenge</button><div class="muted" id="challengeStatus" role="status"></div>
 <h2 style="margin-top:24px">Puzzle Battles</h2>
-<div class="muted">Race through the same five puzzles. You have three minutes and three mistakes per puzzle.</div>
+<div class="muted">Solve as many shared puzzles as you can in three minutes. Three mistakes ends your run.</div>
 <div class="actions"><button class="btn" id="puzzleBattleJoinBtn" type="button" disabled>Find battle</button><button class="btn alt hidden" id="puzzleBattleCancelBtn" type="button">Cancel search</button></div>
 <div class="status" id="puzzleBattleQueueStatus">Sign in to find a Puzzle Battle opponent.</div>
 
@@ -34,7 +34,7 @@
 <h1>Puzzle Battle</h1>
 <div class="battle-head"><div><strong id="battleOpponentName">Opponent</strong><div class="muted" id="battleOpponentRating"></div></div><div class="battle-clock" id="battleTimer">03:00</div></div>
 <div class="battle-layout"><div><div class="battle-board" id="battleBoard" aria-label="Puzzle Battle board"></div></div>
-<aside class="panel battle-side"><div class="battle-scores"><div><span>You</span><strong id="battleYourScore">0 / 5</strong><small id="battleYourRating">1000</small></div><div><span>Opponent</span><strong id="battleTheirScore">0 / 5</strong><small id="battleTheirRating">1000</small></div></div>
+<aside class="panel battle-side"><div class="battle-scores"><div><span>You</span><strong id="battleYourScore">0 solved</strong><small id="battleYourRating">1000</small></div><div><span>Opponent</span><strong id="battleTheirScore">0 solved</strong><small id="battleTheirRating">1000</small></div></div>
 <div class="status" id="battlePrompt">Solve the position.</div><div class="muted" id="battlePuzzleCount">Puzzle 1 of 5</div><div class="muted" id="battleMistakes">Mistakes: 0 / 3</div><div class="status" id="battleStatus">Battle starting…</div>
 <div class="actions"><button class="btn alt" id="battleLeaveBtn" type="button">Leave battle</button></div></aside></div>
 </section>
