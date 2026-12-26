@@ -72,6 +72,7 @@
     $("pieceStyle").value = ps;
     $("boardStyle").value = bs;
     $("pieceMovement").value = movementStyle();
+    $("kingRattling").checked = localStorage.getItem("chessite-king-rattling") === "true";
     const preview = $("piecePreview");
     preview.innerHTML = "";
     for (const color of ["w", "b"])
@@ -104,6 +105,9 @@
   });
   $("pieceMovement").addEventListener("change", () => {
     localStorage.setItem("chessite-piece-movement", $("pieceMovement").value);
+  });
+  $("kingRattling").addEventListener("change", () => {
+    localStorage.setItem("chessite-king-rattling", $("kingRattling").checked ? "true" : "false");
   });
   window.addEventListener("storage", (e) => {
     if (e.key === "chessite-piece-style" || e.key === "chessite-board-style") renderAppearance();
