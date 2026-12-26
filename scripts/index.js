@@ -452,15 +452,6 @@ window.openOnlineRanked = async function () {
       start: ["A draw is the destination."],
       move: ["Simplify. Repeat. Draw.", "Half a point is enough."],
     },
-    trickyfish: {
-      start: ["Let us make this awkward."],
-      move: [
-        "There is a catch here.",
-        "You have to find the answer.",
-        "This position is getting sharp.",
-        "A tempting offer.",
-      ],
-    },
     stockfish: { start: [""], move: [""] },
   };
   function botDialogue(personality, move) {
@@ -4594,65 +4585,6 @@ window.openOnlineRanked = async function () {
         u = await chooseDrawfishMove();
       } else if (halfmoveClock < 99 && personality === "blunderfish") {
         u = await chooseBlunderfishMove();
-      } else if (halfmoveClock < 99 && personality === "trickyfish") {
-        const legal = game.moves({ verbose: true }),
-          root = game.turn(),
-          sign = root === "w" ? 1 : -1;
-        const depth = 18,
-          multi = Math.min(16, legal.length),
-          result = await engineSearch(game.fen(), depth, 20, multi),
-          latest = new Map();
-        for (const line of result.infos || []) {
-          const d = line.match(/\bdepth (\d+)\b/),
-            mp = line.match(/\bmultipv (\d+)\b/),
-            sc = line.match(/\bscore (cp|mate) (-?\d+)/),
-            pv = line.match(/\bpv ((?:[a-h][1-8][a-h][1-8][qrbn]?\s*)+)/);
-          if (!d || !mp || !sc || !pv) continue;
-          const level = Number(d[1]),
-            rank = Number(mp[1]),
-            prior = latest.get(rank);
-          if (prior && prior.depth > level) continue;
-          let score =
-            sc[1] === "cp"
-              ? Number(sc[2]) / 100
-              : Number(sc[2]) > 0
-                ? 100 - Math.abs(Number(sc[2]))
-                : -100 + Math.abs(Number(sc[2]));
-          if (root === "b") score = -score;
-          latest.set(rank, { depth: level, score: score * sign, pv: pv[1].trim().split(/\s+/) });
-        }
-        const candidates = [...latest.values()]
-          .map((entry) => {
-            const uci = entry.pv[0],
-              move = legal.find((m) => m.from + m.to + (m.promotion || "") === uci);
-            if (!move) return null;
-            const after = new Chess(game.fen()),
-              played = after.move({
-                from: move.from,
-                to: move.to,
-                promotion: move.promotion || "q",
-              });
-            if (!played) return null;
-            const opponentReplies = after.moves({ verbose: true }),
-              attackedValuable = opponentReplies.some(
-                (reply) => reply.captured && reply.captured !== "p" && reply.captured !== "k"
-              );
-            const tactical =
-              played.san.includes("+") || !!played.captured || !!move.promotion || attackedValuable;
-            return { ...entry, uci, move, tactical };
-          })
-          .filter(Boolean)
-          .sort((a, b) => b.score - a.score);
-        if (candidates.length) {
-          const bestScore = candidates[0].score,
-            nearBest = candidates.filter((x) => bestScore - x.score <= 0.25),
-            tactical = nearBest.filter((x) => x.tactical),
-            pool = tactical.length ? tactical : nearBest;
-          pool.sort((a, b) => b.score - a.score);
-          const topScore = pool[0].score,
-            elite = pool.filter((x) => topScore - x.score <= 0.08);
-          u = elite[Math.floor(Math.random() * elite.length)].uci;
-        } else u = result.best || decisionSearch.best;
       } else if (halfmoveClock < 99 && personality === "kingfish") {
         const legal = game.moves({ verbose: true }),
           history = game.history();
