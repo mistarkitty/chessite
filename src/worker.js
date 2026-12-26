@@ -1984,7 +1984,10 @@ export class MatchmakingQueue {
   async extendPuzzleBattle(battle) {
     if (!battle.players.some((player) => player.waitingForPuzzle)) return;
     const previousRating = battle.puzzles[battle.puzzles.length - 1]?.rating || 500;
-    const additions = await this.loadBattlePuzzles(previousRating + 1, Math.min(2600, previousRating + 500));
+    const additions = await this.loadBattlePuzzles(
+      previousRating + 1,
+      Math.min(2600, previousRating + 500)
+    );
     const used = new Set(battle.puzzles.map((puzzle) => puzzle.id));
     const fresh = additions.filter((puzzle) => !used.has(puzzle.id));
     battle.puzzles.push(...fresh);
