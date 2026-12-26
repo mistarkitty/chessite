@@ -756,14 +756,33 @@ async function api(request, env, url) {
     if (country !== null && !/^[A-Z]{2}$/.test(country))
       return json({ error: "Country must be a two-letter country code." }, 400);
     const allowedFlairs = new Set([
-      ...["wP","wN","wB","wR","wQ","wK","bP","bN","bB","bR","bQ","bK"].map((piece) => "piece:" + piece),
-      ...["👽","🐄","👑","🐸","🐱","🦖","🚀","💀","🤖","🐼","🦆","⭐"].map((emoji) => "emoji:" + emoji),
-      ...["brilliant","great","best","forced","excellent","good","book","inaccuracy","mistake","miss","blunder","tricky"].map((move) => "move:" + move),
+      ...["wP", "wN", "wB", "wR", "wQ", "wK", "bP", "bN", "bB", "bR", "bQ", "bK"].map(
+        (piece) => "piece:" + piece
+      ),
+      ...["👽", "🐄", "👑", "🐸", "🐱", "🦖", "🚀", "💀", "🤖", "🐼", "🦆", "⭐"].map(
+        (emoji) => "emoji:" + emoji
+      ),
+      ...[
+        "brilliant",
+        "great",
+        "best",
+        "forced",
+        "excellent",
+        "good",
+        "book",
+        "inaccuracy",
+        "mistake",
+        "miss",
+        "blunder",
+        "tricky",
+      ].map((move) => "move:" + move),
     ]);
     const flair = body.flair === "" || body.flair == null ? null : body.flair;
     if (flair !== null && (typeof flair !== "string" || !allowedFlairs.has(flair)))
       return json({ error: "Choose one of the available profile flairs." }, 400);
-    await env.DB.prepare("UPDATE users SET profile_description=?,country_code=?,profile_flair=? WHERE id=?")
+    await env.DB.prepare(
+      "UPDATE users SET profile_description=?,country_code=?,profile_flair=? WHERE id=?"
+    )
       .bind(body.description.trim(), country, flair, user.id)
       .run();
     const updated = {
@@ -773,7 +792,12 @@ async function api(request, env, url) {
       profile_flair: flair,
     };
     await syncPlayFabProfile(env, updated);
-    return json({ ok: true, profile_description: body.description.trim(), country_code: country, profile_flair: flair });
+    return json({
+      ok: true,
+      profile_description: body.description.trim(),
+      country_code: country,
+      profile_flair: flair,
+    });
   }
   if (path === "/api/profile/avatar" && method === "PUT") {
     const user = await currentUser(request, env);
