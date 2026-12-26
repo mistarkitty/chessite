@@ -1078,8 +1078,14 @@ async function api(request, env, url) {
     if (action === "join" && method === "POST") {
       const active = await env.DB.prepare(
         "SELECT id FROM matches WHERE (white_id=? OR black_id=?) AND status IN ('matched','active') LIMIT 1"
-      ).bind(user.id, user.id).first();
-      if (active) return json({ error: "Finish your current ranked game before joining a Puzzle Battle." }, 409);
+      )
+        .bind(user.id, user.id)
+        .first();
+      if (active)
+        return json(
+          { error: "Finish your current ranked game before joining a Puzzle Battle." },
+          409
+        );
       return queue.fetch("https://puzzle-battles/battle/join", {
         method: "POST",
         headers: { "content-type": "application/json" },
