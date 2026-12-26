@@ -168,9 +168,12 @@
   function renderUser(u) {
     user = u;
     if (u) {
-      localStorage.setItem("chessite-piece-style", u.piece_style || "default");
-      localStorage.setItem("chessite-board-style", u.board_style || "default");
+      const savedPieceStyle = pieceStyle();
+      const savedBoardStyle = boardStyle();
+      localStorage.setItem("chessite-piece-style", u.piece_style || savedPieceStyle);
+      localStorage.setItem("chessite-board-style", u.board_style || savedBoardStyle);
       renderAppearance();
+      if (!u.piece_style || !u.board_style) saveAppearance();
     }
     $("authView").classList.toggle("hidden", !!u);
     $("signedIn").classList.toggle("hidden", !u);
