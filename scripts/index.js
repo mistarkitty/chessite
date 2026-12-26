@@ -4728,7 +4728,7 @@ window.openOnlineRanked = async function () {
         if (bookMove) u = bookMove;
         else if (personality === "stockfish" || isStockfishLevel) {
           const left = clockEnabled ? clockRemaining[botColor] : Infinity,
-            level = isStockfishLevel ? Math.max(0, Math.min(20, Number(personality.slice(10)) || 0)) : 20,
+            level = isStockfishLevel ? Math.max(0, Math.min(20, Number(personality.slice(10)) || 0)) : -1,
             depth = left < 10000 ? 8 : left < 30000 ? 10 : left < 60000 ? 12 : level >= 20 ? 20 : level >= 19 ? 18 : 16,
             skill = isStockfishLevel && level < 19 ? level : 20,
             r = await engineSearch(game.fen(), depth, skill, 1);
