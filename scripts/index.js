@@ -2253,7 +2253,7 @@ window.openOnlineRanked = async function () {
       remainingHalfmoves = Math.max(0, 100 - halfmoveCount),
       countdown = $("fiftyMoveCountdown");
     if (countdown) {
-      countdown.classList.toggle("hidden", mode !== "bots");
+      countdown.classList.toggle("hidden", mode !== "bots" && startFen === new Chess().fen());
       countdown.textContent =
         remainingHalfmoves === 0
           ? "50-move rule: draw claim available"
