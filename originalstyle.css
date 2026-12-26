@@ -346,3 +346,5 @@ body>main{width:min(100%,1440px)}
   transform-origin:top left;
   will-change:transform;
 }
+
+.square.in-check::before,.sq.in-check::before{content:none!important;display:none!important}
