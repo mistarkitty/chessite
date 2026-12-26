@@ -64,7 +64,8 @@
     premoves = [],
     viewPly = null,
     dragState = null,
-    suppressNextClick = false;
+    suppressNextClick = false,
+    lastRattledCheck = null;
   const soundFiles = {
       move: "Move.mp3",
       capture: "Capture.mp3",
@@ -507,6 +508,7 @@
             })()
           : null;
     const previousPieces = captureOnlinePieces();
+    if (!checkedKing) lastRattledCheck = null;
     renderMaterial(shownFen);
     $("board").innerHTML = "";
     for (let vr = 0; vr < 8; vr++)
@@ -520,8 +522,10 @@
         sq.dataset.col = c;
         sq.className = "sq " + ((r + c) % 2 === 0 ? "light" : "dark");
         const algebraic = String.fromCharCode(97 + c) + (8 - r);
-        if (algebraic === checkedKing && localStorage.getItem("chessite-king-rattling") === "true")
+        if (algebraic === checkedKing && localStorage.getItem("chessite-king-rattling") === "true" && lastRattledCheck !== checkedKing) {
           sq.classList.add("in-check");
+          lastRattledCheck = checkedKing;
+        }
         if (document.documentElement.dataset.boardStyle === "rgb")
           sq.style.animationDelay = "-" + (Date.now() % 12000) / 1000 + "s";
         if (selected && selected.r === r && selected.c === c) sq.classList.add("selected");
