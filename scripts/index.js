@@ -6078,7 +6078,8 @@ window.openOnlineRanked = async function () {
         option.textContent = name;
         (["Extraordinary", "Horrible", "Amazing", "Disastrous"].includes(name)
           ? specialGroup
-          : actualGroup).appendChild(option);
+          : actualGroup
+        ).appendChild(option);
       });
       manualSelect.append(actualGroup, specialGroup);
       manualSelect.value = manualValue;
