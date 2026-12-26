@@ -1031,6 +1031,48 @@
       modal.classList.remove("hidden");
     });
   }
+  function validatePremoveSequence(candidate) {
+    if (!game?.fen || typeof Chess !== "function")
+      return { legal: false, reason: "Premove validation is unavailable. Reload the game and try again." };
+    const ownTurn = matchMeta.color === "white" ? "w" : "b";
+    const fen = game.fen.split(" ");
+    fen[1] = ownTurn;
+    let chess;
+    try {
+      chess = new Chess(fen.join(" "));
+    } catch {
+      return { legal: false, reason: "Could not validate this premove position." };
+    }
+    const sequence = [...premoves, candidate];
+    for (const queued of sequence) {
+      const source = chess.get(queued.from);
+      if (!source || source.color !== ownTurn)
+        return { legal: false, reason: queued.from + " no longer contains one of your pieces." };
+      let result = null;
+      try {
+        result = chess.move({
+          from: queued.from,
+          to: queued.to,
+          ...(queued.promotion ? { promotion: queued.promotion } : {}),
+        });
+      } catch {
+        result = null;
+      }
+      if (!result)
+        return { legal: false, reason: queued.from + " to " + queued.to + " is not a legal move in the queued position." };
+      // Treat the opponent's reply as unknown. Re-check the next queued move
+      // on the position after our previous move, with our turn restored.
+      const nextFen = chess.fen().split(" ");
+      nextFen[1] = ownTurn;
+      nextFen[3] = "-";
+      try {
+        chess.load(nextFen.join(" "));
+      } catch {
+        return { legal: false, reason: "Could not validate the next move in this premove sequence." };
+      }
+    }
+    return { legal: true };
+  }
   async function queueOnlinePremove(from, to, piece) {
     let promotion = null;
     const reachesBackRank =
@@ -1042,7 +1084,15 @@
       promotion = await chooseOnlinePromotion(piece === piece.toUpperCase() ? "w" : "b");
       if (!promotion) return;
     }
-    premoves.push({ from, to, promotion });
+    const candidate = { from, to, promotion };
+    const validation = validatePremoveSequence(candidate);
+    if (!validation.legal) {
+      selected = null;
+      notice("Illegal premove: " + validation.reason, true);
+      renderBoard();
+      return;
+    }
+    premoves.push(candidate);
     selected = null;
     notice("Premove " + premoves.length + " queued: " + from + " to " + to);
     renderBoard();
