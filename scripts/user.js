@@ -425,12 +425,22 @@
         moderation.append(moderationStatus, ban, remove);
         section.appendChild(moderation);
         const ratingPanel = document.createElement("section");
-        ratingPanel.style.cssText = "margin:18px 0;padding:14px;border:1px solid #4a4d55;background:#222427";
+        ratingPanel.style.cssText =
+          "margin:18px 0;padding:14px;border:1px solid #4a4d55;background:#222427";
         const ratingHeading = document.createElement("h3");
         ratingHeading.textContent = "Adjust player ratings";
         const ratingCategory = document.createElement("select");
-        ratingCategory.style.cssText = "display:block;width:100%;margin:8px 0;padding:9px;background:#17191d;color:#fff;border:1px solid #555";
-        for (const [value, label] of [["rapid","Rapid"],["blitz","Blitz"],["bullet","Bullet"],["ultrabullet","Ultrabullet"],["classical","Classical"],["puzzle","Puzzle Elo"],["puzzlebattle","Puzzle Battle"]]) {
+        ratingCategory.style.cssText =
+          "display:block;width:100%;margin:8px 0;padding:9px;background:#17191d;color:#fff;border:1px solid #555";
+        for (const [value, label] of [
+          ["rapid", "Rapid"],
+          ["blitz", "Blitz"],
+          ["bullet", "Bullet"],
+          ["ultrabullet", "Ultrabullet"],
+          ["classical", "Classical"],
+          ["puzzle", "Puzzle Elo"],
+          ["puzzlebattle", "Puzzle Battle"],
+        ]) {
           const option = document.createElement("option");
           option.value = value;
           option.textContent = label;
@@ -441,14 +451,25 @@
         ratingValue.min = "0";
         ratingValue.max = "10000";
         ratingValue.step = "1";
-        const ratingColumns = { rapid: "rapid_rating", blitz: "blitz_rating", bullet: "bullet_rating", ultrabullet: "ultrabullet_rating", classical: "classical_rating", puzzle: "puzzle_rating", puzzlebattle: "puzzle_battle_rating" };
+        const ratingColumns = {
+          rapid: "rapid_rating",
+          blitz: "blitz_rating",
+          bullet: "bullet_rating",
+          ultrabullet: "ultrabullet_rating",
+          classical: "classical_rating",
+          puzzle: "puzzle_rating",
+          puzzlebattle: "puzzle_battle_rating",
+        };
         ratingValue.value = String(u[ratingColumns[ratingCategory.value]] ?? 1000);
         ratingValue.style.cssText = ratingCategory.style.cssText;
-        ratingCategory.addEventListener("change", () => { ratingValue.value = String(u[ratingColumns[ratingCategory.value]] ?? 1000); });
+        ratingCategory.addEventListener("change", () => {
+          ratingValue.value = String(u[ratingColumns[ratingCategory.value]] ?? 1000);
+        });
         const saveRating = document.createElement("button");
         saveRating.type = "button";
         saveRating.textContent = "Save rating";
-        saveRating.style.cssText = "padding:9px 14px;background:#8ab4f8;color:#17191d;border:0;font-weight:700;cursor:pointer";
+        saveRating.style.cssText =
+          "padding:9px 14px;background:#8ab4f8;color:#17191d;border:0;font-weight:700;cursor:pointer";
         const ratingStatus = document.createElement("div");
         ratingStatus.className = "muted";
         ratingStatus.style.marginTop = "8px";
@@ -456,9 +477,14 @@
           saveRating.disabled = true;
           try {
             const response = await fetch("/api/admin/user-ratings", {
-              method: "PUT", credentials: "same-origin",
+              method: "PUT",
+              credentials: "same-origin",
               headers: { "content-type": "application/json" },
-              body: JSON.stringify({ username: u.username, category: ratingCategory.value, rating: Number(ratingValue.value) }),
+              body: JSON.stringify({
+                username: u.username,
+                category: ratingCategory.value,
+                rating: Number(ratingValue.value),
+              }),
             });
             const result = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(result.error || "Could not update rating.");

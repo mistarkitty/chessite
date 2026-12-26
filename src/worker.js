@@ -782,14 +782,34 @@ async function api(request, env, url) {
       "monochrome",
       "holidays",
     ]);
-    const siteThemes = new Set(["classic", "red", "green", "pink", "purple", "ocean", "sunset", "midnight", "dynamic"]);
-    if (!body || !pieceStyles.has(body.pieceStyle) || !boardStyles.has(body.boardStyle) || !siteThemes.has(body.siteTheme || "classic"))
+    const siteThemes = new Set([
+      "classic",
+      "red",
+      "green",
+      "pink",
+      "purple",
+      "ocean",
+      "sunset",
+      "midnight",
+      "dynamic",
+    ]);
+    if (
+      !body ||
+      !pieceStyles.has(body.pieceStyle) ||
+      !boardStyles.has(body.boardStyle) ||
+      !siteThemes.has(body.siteTheme || "classic")
+    )
       return json({ error: "Choose valid board, piece, and site styles." }, 400);
     const theme = body.siteTheme || "classic";
     await env.DB.prepare("UPDATE users SET piece_style=?,board_style=?,site_theme=? WHERE id=?")
       .bind(body.pieceStyle, body.boardStyle, theme, user.id)
       .run();
-    return json({ ok: true, piece_style: body.pieceStyle, board_style: body.boardStyle, site_theme: theme });
+    return json({
+      ok: true,
+      piece_style: body.pieceStyle,
+      board_style: body.boardStyle,
+      site_theme: theme,
+    });
   }
   if (path === "/api/profile/details" && method === "PUT") {
     const user = await currentUser(request, env);
@@ -980,16 +1000,45 @@ async function api(request, env, url) {
       return json({ error: "Owner access required." }, 403);
     const body = await request.json().catch(() => ({}));
     const username = typeof body.username === "string" ? body.username.trim() : "";
-    const columns = { rapid: "rapid_rating", blitz: "blitz_rating", bullet: "bullet_rating", ultrabullet: "ultrabullet_rating", classical: "classical_rating", puzzle: "puzzle_rating", puzzlebattle: "puzzle_battle_rating" };
+    const columns = {
+      rapid: "rapid_rating",
+      blitz: "blitz_rating",
+      bullet: "bullet_rating",
+      ultrabullet: "ultrabullet_rating",
+      classical: "classical_rating",
+      puzzle: "puzzle_rating",
+      puzzlebattle: "puzzle_battle_rating",
+    };
     const column = columns[body.category];
-    if (!validUsername(username) || !column || !Number.isInteger(body.rating) || body.rating < 0 || body.rating > 10000)
+    if (
+      !validUsername(username) ||
+      !column ||
+      !Number.isInteger(body.rating) ||
+      body.rating < 0 ||
+      body.rating > 10000
+    )
       return json({ error: "Enter a valid player, rating category, and rating (0–10000)." }, 400);
-    const target = await env.DB.prepare("SELECT id,username FROM users WHERE username=? COLLATE NOCASE").bind(username).first();
+    const target = await env.DB.prepare(
+      "SELECT id,username FROM users WHERE username=? COLLATE NOCASE"
+    )
+      .bind(username)
+      .first();
     if (!target) return json({ error: "Player not found." }, 404);
-    await env.DB.prepare("UPDATE users SET " + column + "=? WHERE id=?").bind(body.rating, target.id).run();
-    const synced = await env.DB.prepare("SELECT playfab_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?").bind(target.id).first();
+    await env.DB.prepare("UPDATE users SET " + column + "=? WHERE id=?")
+      .bind(body.rating, target.id)
+      .run();
+    const synced = await env.DB.prepare(
+      "SELECT playfab_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?"
+    )
+      .bind(target.id)
+      .first();
     await syncPlayFabStatistics(env, synced);
-    return json({ ok: true, username: target.username, category: body.category, rating: body.rating });
+    return json({
+      ok: true,
+      username: target.username,
+      category: body.category,
+      rating: body.rating,
+    });
   }
   if (path === "/api/admin/user-titles" && method === "PUT") {
     const admin = await currentUser(request, env);

@@ -36,7 +36,8 @@ window.openOnlineRanked = async function () {
     return id;
   })();
   function pieceAsset(color, type) {
-    const saved = accountAppearance?.pieceStyle || localStorage.getItem("chessite-piece-style") || "default",
+    const saved =
+        accountAppearance?.pieceStyle || localStorage.getItem("chessite-piece-style") || "default",
       style = ["default", "chessnut", "fantasy", "pixel", "governor", "celtic", "kosal"].includes(
         saved
       )
@@ -52,7 +53,8 @@ window.openOnlineRanked = async function () {
     );
   }
   function applyBoardStyle() {
-    const style = accountAppearance?.boardStyle || localStorage.getItem("chessite-board-style") || "default",
+    const style =
+        accountAppearance?.boardStyle || localStorage.getItem("chessite-board-style") || "default",
       colors = {
         default: ["#e3e7ef", "#7185a5"],
         brown: ["#f0d9b5", "#b58863"],
@@ -86,7 +88,11 @@ window.openOnlineRanked = async function () {
     .then((data) => {
       const u = data?.user;
       if (!u) return;
-      accountAppearance = { pieceStyle: u.piece_style || "default", boardStyle: u.board_style || "default", siteTheme: u.site_theme || "classic" };
+      accountAppearance = {
+        pieceStyle: u.piece_style || "default",
+        boardStyle: u.board_style || "default",
+        siteTheme: u.site_theme || "classic",
+      };
       document.documentElement.dataset.siteTheme = accountAppearance.siteTheme;
       applyBoardStyle();
       if (typeof renderMoves === "function" && $("board")) renderMoves();
@@ -1447,11 +1453,7 @@ window.openOnlineRanked = async function () {
     });
     renderArrows(
       target,
-      target.id === "reviewBoard"
-        ? reviewArrows
-        : mode === "puzzle"
-          ? puzzleHintArrows
-          : gameArrows
+      target.id === "reviewBoard" ? reviewArrows : mode === "puzzle" ? puzzleHintArrows : gameArrows
     );
     if (target.id === "reviewBoard") animateBoardPieces(target, previousPieces, last);
   }
@@ -4724,7 +4726,9 @@ window.openOnlineRanked = async function () {
           bookMove = isStockfishLevel ? null : chooseOpeningBookMove(personality);
         if (bookMove) u = bookMove;
         else if (personality === "stockfish" || isStockfishLevel) {
-          const level = isStockfishLevel ? Math.max(0, Math.min(20, Number(personality.slice(10)) || 0)) : -1,
+          const level = isStockfishLevel
+              ? Math.max(0, Math.min(20, Number(personality.slice(10)) || 0))
+              : -1,
             depth = 16,
             skill = isStockfishLevel && level < 19 ? level : 20,
             r = await engineSearch(game.fen(), depth, skill, 1);

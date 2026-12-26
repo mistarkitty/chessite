@@ -111,7 +111,11 @@
     try {
       await request("/api/profile/appearance", {
         method: "PUT",
-        body: JSON.stringify({ pieceStyle: pieceStyle(), boardStyle: boardStyle(), siteTheme: siteTheme() }),
+        body: JSON.stringify({
+          pieceStyle: pieceStyle(),
+          boardStyle: boardStyle(),
+          siteTheme: siteTheme(),
+        }),
       });
     } catch (error) {
       notice("Could not sync appearance settings: " + error.message, true);
@@ -173,7 +177,10 @@
       const savedBoardStyle = boardStyle();
       localStorage.setItem("chessite-piece-style", u.piece_style || savedPieceStyle);
       localStorage.setItem("chessite-board-style", u.board_style || savedBoardStyle);
-      localStorage.setItem("chessite-site-theme", u.site_theme || localStorage.getItem("chessite-site-theme") || "classic");
+      localStorage.setItem(
+        "chessite-site-theme",
+        u.site_theme || localStorage.getItem("chessite-site-theme") || "classic"
+      );
       renderAppearance();
       if (!u.piece_style || !u.board_style || !u.site_theme) saveAppearance();
     }
