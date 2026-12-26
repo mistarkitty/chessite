@@ -1170,56 +1170,67 @@ window.openOnlineRanked = async function () {
       clone: piece.cloneNode(true),
     }));
   }
-  function animateBoardPieces(target, previous) {
+  function animateBoardPieces(target, previous, last) {
     const movement = localStorage.getItem("chessite-piece-movement") || "medium";
-    if (movement === "none" || !previous.length) return;
+    if (movement === "none" || !previous.length || !last || !last.from || !last.to) return;
+    const old = previous.find((piece) => piece.square === last.from);
+    const piece = target.querySelector('.square[data-square="' + last.to + '"] .piece');
+    if (!old || !piece) return;
+    const rect = piece.getBoundingClientRect();
+    if (!old.rect.width || !old.rect.height || !rect.width || !rect.height) return;
     const duration = movement === "slow" ? 450 : movement === "fast" ? 90 : 230;
-    const current = Array.from(target.querySelectorAll(".square .piece"));
-    const used = new Set();
-    current.forEach((piece) => {
-      const square = piece.parentElement.dataset.square;
-      const rect = piece.getBoundingClientRect();
-      let best = -1;
-      let distance = Infinity;
-      previous.forEach((old, index) => {
-        if (used.has(index) || old.src !== piece.src || old.square === square) return;
-        const d = Math.hypot(old.rect.left - rect.left, old.rect.top - rect.top);
-        if (d < distance) {
-          distance = d;
-          best = index;
-        }
-      });
-      if (best < 0) return;
-      used.add(best);
-      const old = previous[best];
-      const ghost = old.clone;
-      ghost.className = "piece-transition-ghost";
-      ghost.style.left = old.rect.left + "px";
-      ghost.style.top = old.rect.top + "px";
-      ghost.style.width = old.rect.width + "px";
-      ghost.style.height = old.rect.height + "px";
-      ghost.style.transition = "none";
-      document.body.appendChild(ghost);
-      piece.style.opacity = "0";
-      void ghost.offsetWidth;
-      ghost.style.transition = "transform " + duration + "ms cubic-bezier(.2,.75,.25,1)";
-      ghost.style.transform =
-        "translate(" +
-        (rect.left - old.rect.left) +
-        "px," +
-        (rect.top - old.rect.top) +
-        "px) scale(" +
-        rect.width / old.rect.width +
-        "," +
-        rect.height / old.rect.height +
-        ")";
-      const finish = () => {
-        ghost.remove();
-        if (piece.isConnected) piece.style.opacity = "";
-      };
-      ghost.addEventListener("transitionend", finish, { once: true });
-      setTimeout(finish, duration + 80);
-    });
+    const ghost = old.clone;
+    ghost.className = "piece-transition-ghost";
+    ghost.style.left = old.rect.left + "px";
+    ghost.style.top = old.rect.top + "px";
+    ghost.style.width = old.rect.width + "px";
+    ghost.style.height = old.rect.height + "px";
+    ghost.style.transition = "none";
+    document.body.appendChild(ghost);
+    piece.style.opacity = "0";
+    void ghost.offsetWidth;
+    ghost.style.transition = "transform " + duration + "ms cubic-bezier(.2,.75,.25,1)";
+    ghost.style.transform =
+      "translate(" + (rect.left - old.rect.left) + "px," +
+      (rect.top - old.rect.top) + "px) scale(" +
+      rect.width / old.rect.width + "," + rect.height / old.rect.height + ")";
+    const finish = () => {
+      ghost.remove();
+      if (piece.isConnected) piece.style.opacity = "";
+    };
+    ghost.addEventListener("transitionend", finish, { once: true });
+    setTimeout(finish, duration + 80);
+    const castle = typeof last.flags === "string" && (last.flags.includes("k") || last.flags.includes("q"));
+    if (castle) {
+      const rank = last.to[1];
+      const rookFrom = last.flags.includes("k") ? "h" + rank : "a" + rank;
+      const rookTo = last.flags.includes("k") ? "f" + rank : "d" + rank;
+      const oldRook = previous.find((item) => item.square === rookFrom);
+      const rook = target.querySelector('.square[data-square="' + rookTo + '"] .piece');
+      if (oldRook && rook) {
+        const rookRect = rook.getBoundingClientRect();
+        const rookGhost = oldRook.clone;
+        rookGhost.className = "piece-transition-ghost";
+        rookGhost.style.left = oldRook.rect.left + "px";
+        rookGhost.style.top = oldRook.rect.top + "px";
+        rookGhost.style.width = oldRook.rect.width + "px";
+        rookGhost.style.height = oldRook.rect.height + "px";
+        rookGhost.style.transition = "none";
+        document.body.appendChild(rookGhost);
+        rook.style.opacity = "0";
+        void rookGhost.offsetWidth;
+        rookGhost.style.transition = "transform " + duration + "ms cubic-bezier(.2,.75,.25,1)";
+        rookGhost.style.transform = "translate(" + (rookRect.left - oldRook.rect.left) + "px," +
+          (rookRect.top - oldRook.rect.top) + "px) scale(" +
+          rookRect.width / oldRook.rect.width + "," + rookRect.height / oldRook.rect.height + ")";
+        const finishRook = () => {
+          rookGhost.remove();
+          if (rook.isConnected) rook.style.opacity = "";
+        };
+        rookGhost.addEventListener("transitionend", finishRook, { once: true });
+        setTimeout(finishRook, duration + 80);
+      }
+    }
   }
   function renderBoard(target, g, interactive, last, ratingTag) {
     target.oncontextmenu = (e) => {
@@ -1392,7 +1403,7 @@ window.openOnlineRanked = async function () {
       target.appendChild(el);
     });
     renderArrows(target, target.id === "reviewBoard" ? reviewArrows : gameArrows);
-    if (target.id === "reviewBoard") animateBoardPieces(target, previousPieces);
+    if (target.id === "reviewBoard") animateBoardPieces(target, previousPieces, last);
   }
   function arrowPoint(square) {
     const file = "abcdefgh".indexOf(square[0]),
