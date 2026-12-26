@@ -100,7 +100,20 @@
           flair.textContent = u.profile_flair.slice(6);
         } else if (u.profile_flair.startsWith("move:")) {
           const key = u.profile_flair.slice(5);
-          const symbols = {"brilliant":"!!","great":"!","best":"★","forced":"➜","excellent":"🖒","good":"✓","book":"B","inaccuracy":"?!","mistake":"?","miss":"×","blunder":"??","tricky":"!?"};
+          const symbols = {
+            brilliant: "!!",
+            great: "!",
+            best: "★",
+            forced: "➜",
+            excellent: "🖒",
+            good: "✓",
+            book: "B",
+            inaccuracy: "?!",
+            mistake: "?",
+            miss: "×",
+            blunder: "??",
+            tricky: "!?",
+          };
           if (symbols[key]) {
             const icon = document.createElement("span");
             icon.className = "move-rating-tag " + key;

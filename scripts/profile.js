@@ -188,7 +188,20 @@
       (u.classical_rating ?? 1000);
     notice("Signed in.");
   }
-  const flairSymbols = {"brilliant":"!!","great":"!","best":"★","forced":"➜","excellent":"🖒","good":"✓","book":"B","inaccuracy":"?!","mistake":"?","miss":"×","blunder":"??","tricky":"!?"};
+  const flairSymbols = {
+    brilliant: "!!",
+    great: "!",
+    best: "★",
+    forced: "➜",
+    excellent: "🖒",
+    good: "✓",
+    book: "B",
+    inaccuracy: "?!",
+    mistake: "?",
+    miss: "×",
+    blunder: "??",
+    tricky: "!?",
+  };
   function renderFlairPreview() {
     const value = $("profileFlair").value,
       preview = $("profileFlairPreview");
