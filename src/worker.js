@@ -776,6 +776,7 @@ async function api(request, env, url) {
         "miss",
         "blunder",
       ].map((move) => "move:" + move),
+      ...["extraordinary", "horrible", "amazing", "disastrous"].map((move) => "special:" + move),
     ]);
     const flair = body.flair === "" || body.flair == null ? null : body.flair;
     if (flair !== null && (typeof flair !== "string" || !allowedFlairs.has(flair)))
