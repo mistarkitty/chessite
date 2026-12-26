@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#18191b"><link rel="icon" type="image/svg+xml" href="/favicon.png?v=1">
 <title>CHESSITE | Player Profile</title>
 <link rel="stylesheet" href="/styles/user.css?v=profile-appearance-1">
-<link id="siteThemeStylesheet" rel="stylesheet" href="/originalstyle.css?v=classic-themes-1"><script>(()=>{const t=localStorage.getItem("chessite-site-theme");document.documentElement.dataset.siteTheme=["classic","red","green","pink","purple","ocean","sunset","midnight","dynamic"].includes(t)?t:"classic";})();</script>
+<link id="siteThemeStylesheet" rel="stylesheet" href="/originalstyle.css?v=classic-themes-1"><script>(()=>{const allowed=["classic","red","green","pink","purple","ocean","sunset","midnight","dynamic"];const apply=t=>document.documentElement.dataset.siteTheme=allowed.includes(t)?t:"classic";apply(localStorage.getItem("chessite-site-theme"));fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(d?.user?.site_theme)apply(d.user.site_theme)}).catch(()=>{});})();</script>
 
 
 <link rel="stylesheet" href="/styles/credits.css?v=discord-footer-2">

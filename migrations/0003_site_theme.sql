@@ -1,0 +1,1 @@
+ALTER TABLE users ADD COLUMN site_theme TEXT NOT NULL DEFAULT 'classic';

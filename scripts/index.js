@@ -20,6 +20,7 @@ window.openOnlineRanked = async function () {
     puzzleRating = Number(localStorage.getItem("chessite-puzzle-elo") || 1000),
     puzzleDatasetTotal = 0,
     puzzleBusy = false;
+  let accountAppearance = null;
   let puzzleRatingStorageKey = "chessite-puzzle-elo";
   let puzzleStreakStorageKey = "chessite-puzzle-streak";
   let puzzleStreak = Number(localStorage.getItem(puzzleStreakStorageKey) || 0);
@@ -35,7 +36,7 @@ window.openOnlineRanked = async function () {
     return id;
   })();
   function pieceAsset(color, type) {
-    const saved = localStorage.getItem("chessite-piece-style") || "default",
+    const saved = accountAppearance?.pieceStyle || localStorage.getItem("chessite-piece-style") || "default",
       style = ["default", "chessnut", "fantasy", "pixel", "governor", "celtic", "kosal"].includes(
         saved
       )
@@ -51,7 +52,7 @@ window.openOnlineRanked = async function () {
     );
   }
   function applyBoardStyle() {
-    const style = localStorage.getItem("chessite-board-style") || "default",
+    const style = accountAppearance?.boardStyle || localStorage.getItem("chessite-board-style") || "default",
       colors = {
         default: ["#e3e7ef", "#7185a5"],
         brown: ["#f0d9b5", "#b58863"],
@@ -80,6 +81,17 @@ window.openOnlineRanked = async function () {
     document.documentElement.dataset.boardStyle = style;
   }
   applyBoardStyle();
+  fetch("/api/auth/me", { credentials: "same-origin", cache: "no-store" })
+    .then((r) => (r.ok ? r.json() : null))
+    .then((data) => {
+      const u = data?.user;
+      if (!u) return;
+      accountAppearance = { pieceStyle: u.piece_style || "default", boardStyle: u.board_style || "default", siteTheme: u.site_theme || "classic" };
+      document.documentElement.dataset.siteTheme = accountAppearance.siteTheme;
+      applyBoardStyle();
+      if (typeof renderMoves === "function" && $("board")) renderMoves();
+    })
+    .catch(() => {});
   window.addEventListener("storage", (e) => {
     if (e.key === "chessite-board-style") applyBoardStyle();
   });
@@ -1437,7 +1449,9 @@ window.openOnlineRanked = async function () {
       target,
       target.id === "reviewBoard"
         ? reviewArrows
-        : [...gameArrows, ...(target.id === "reviewBoard" ? [] : puzzleHintArrows)]
+        : mode === "puzzle"
+          ? puzzleHintArrows
+          : gameArrows
     );
     if (target.id === "reviewBoard") animateBoardPieces(target, previousPieces, last);
   }
@@ -2292,6 +2306,19 @@ window.openOnlineRanked = async function () {
     const panel = $("liveAnalysisContent"),
       toggle = $("liveAnalysisToggle");
     if (!panel || !toggle) return;
+    if (mode === "puzzle") {
+      liveAnalysisEnabled = false;
+      liveAnalysisToken++;
+      liveAnalysisResult = null;
+      liveAnalysisFen = "";
+      panel.classList.add("hidden");
+      $("liveEvalColumn").classList.add("hidden");
+      const leaked = $("board").querySelector(".live-analysis-arrow");
+      if (leaked) leaked.remove();
+      toggle.textContent = "Turn on analysis";
+      toggle.setAttribute("aria-pressed", "false");
+      return;
+    }
     panel.classList.toggle("hidden", !liveAnalysisEnabled);
     $("liveEvalColumn").classList.toggle("hidden", !liveAnalysisEnabled);
     syncLiveEvalBarHeight();
@@ -3003,14 +3030,10 @@ window.openOnlineRanked = async function () {
         puzzleStreak = Number(localStorage.getItem(puzzleStreakStorageKey) || 0);
         updatePuzzleStreak();
       }
-      const accountLocal = Number(localStorage.getItem(puzzleRatingStorageKey) || 0);
-      const legacyLocal = Number(localStorage.getItem("chessite-puzzle-elo") || 0);
-      const local = Math.max(accountLocal, legacyLocal);
-      puzzleRating = Math.max(saved, local || 1000);
+      puzzleRating = saved;
       localStorage.setItem(puzzleRatingStorageKey, String(puzzleRating));
       localStorage.removeItem("chessite-puzzle-elo");
       $("puzzleRating").textContent = String(puzzleRating);
-      if (puzzleRating !== saved) updatePuzzleRating();
     } catch {}
   }
   function puzzleObjective(themes) {
@@ -3099,6 +3122,11 @@ window.openOnlineRanked = async function () {
       puzzleCurrentThemes = Array.isArray(saved.themes) ? saved.themes : [];
       flipped = game.turn() === "b";
       mode = "puzzle";
+      liveAnalysisEnabled = false;
+      liveAnalysisToken++;
+      liveAnalysisResult = null;
+      liveAnalysisFen = "";
+      gameArrows = [];
       puzzleBusy = false;
       manualResult = null;
       manualResultReason = null;
@@ -3133,6 +3161,11 @@ window.openOnlineRanked = async function () {
     clockTimer = null;
     clockEnabled = false;
     mode = "puzzle";
+    liveAnalysisEnabled = false;
+    liveAnalysisToken++;
+    liveAnalysisResult = null;
+    liveAnalysisFen = "";
+    gameArrows = [];
     puzzleBusy = true;
     puzzlePv = [];
     puzzleHintArrows = [];
@@ -4691,11 +4724,9 @@ window.openOnlineRanked = async function () {
           bookMove = isStockfishLevel ? null : chooseOpeningBookMove(personality);
         if (bookMove) u = bookMove;
         else if (personality === "stockfish" || isStockfishLevel) {
-          const left = clockEnabled ? clockRemaining[botColor] : Infinity,
-            depth = left < 10000 ? 8 : left < 30000 ? 10 : left < 60000 ? 12 : 16,
-            skill = isStockfishLevel
-              ? Math.max(0, Math.min(20, Number(personality.slice(10)) || 0))
-              : 20,
+          const level = isStockfishLevel ? Math.max(0, Math.min(20, Number(personality.slice(10)) || 0)) : -1,
+            depth = 16,
+            skill = isStockfishLevel && level < 19 ? level : 20,
             r = await engineSearch(game.fen(), depth, skill, 1);
           u = r.best;
         } else if (!["blunderfish", "brilliantfish", "levy", "witty"].includes(personality)) {
@@ -6829,7 +6860,8 @@ window.openOnlineRanked = async function () {
             before.moves().length,
             matingDeflection,
             greatMove,
-            stalemateSacrifice
+            stalemateSacrifice,
+            tacticalAcceptance
           );
           const isBookMove = openingBookMoveAt(reviewMoves, i, reviewGame && reviewGame.startFen);
           const priorityGrade = ["Brilliant", "Great"].includes(baseGrade);

@@ -295,7 +295,7 @@ async function currentUser(request, env) {
   const token = cookie(request);
   if (!token) return null;
   const row = await env.DB.prepare(
-    "SELECT u.id,u.username,u.playfab_id,u.rating,u.puzzle_rating,u.puzzle_battle_rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.ultrabullet_rating,u.classical_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data,u.profile_description,u.country_code,u.chess_title,u.custom_title,u.profile_flair,u.piece_style,u.board_style FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?"
+    "SELECT u.id,u.username,u.playfab_id,u.rating,u.puzzle_rating,u.puzzle_battle_rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.ultrabullet_rating,u.classical_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data,u.profile_description,u.country_code,u.chess_title,u.custom_title,u.profile_flair,u.piece_style,u.board_style,u.site_theme FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?"
   )
     .bind(await hash(token), Date.now())
     .first();
@@ -782,12 +782,14 @@ async function api(request, env, url) {
       "monochrome",
       "holidays",
     ]);
-    if (!body || !pieceStyles.has(body.pieceStyle) || !boardStyles.has(body.boardStyle))
-      return json({ error: "Choose valid board and piece styles." }, 400);
-    await env.DB.prepare("UPDATE users SET piece_style=?,board_style=? WHERE id=?")
-      .bind(body.pieceStyle, body.boardStyle, user.id)
+    const siteThemes = new Set(["classic", "red", "green", "pink", "purple", "ocean", "sunset", "midnight", "dynamic"]);
+    if (!body || !pieceStyles.has(body.pieceStyle) || !boardStyles.has(body.boardStyle) || !siteThemes.has(body.siteTheme || "classic"))
+      return json({ error: "Choose valid board, piece, and site styles." }, 400);
+    const theme = body.siteTheme || "classic";
+    await env.DB.prepare("UPDATE users SET piece_style=?,board_style=?,site_theme=? WHERE id=?")
+      .bind(body.pieceStyle, body.boardStyle, theme, user.id)
       .run();
-    return json({ ok: true, piece_style: body.pieceStyle, board_style: body.boardStyle });
+    return json({ ok: true, piece_style: body.pieceStyle, board_style: body.boardStyle, site_theme: theme });
   }
   if (path === "/api/profile/details" && method === "PUT") {
     const user = await currentUser(request, env);
@@ -972,6 +974,23 @@ async function api(request, env, url) {
       .filter(Boolean);
     return json({ games }, 200, { "cache-control": "no-store" });
   }
+  if (path === "/api/admin/user-ratings" && method === "PUT") {
+    const admin = await currentUser(request, env);
+    if (!admin || admin.username.toLowerCase() !== "mistarkitty")
+      return json({ error: "Owner access required." }, 403);
+    const body = await request.json().catch(() => ({}));
+    const username = typeof body.username === "string" ? body.username.trim() : "";
+    const columns = { rapid: "rapid_rating", blitz: "blitz_rating", bullet: "bullet_rating", ultrabullet: "ultrabullet_rating", classical: "classical_rating", puzzle: "puzzle_rating", puzzlebattle: "puzzle_battle_rating" };
+    const column = columns[body.category];
+    if (!validUsername(username) || !column || !Number.isInteger(body.rating) || body.rating < 0 || body.rating > 10000)
+      return json({ error: "Enter a valid player, rating category, and rating (0–10000)." }, 400);
+    const target = await env.DB.prepare("SELECT id,username FROM users WHERE username=? COLLATE NOCASE").bind(username).first();
+    if (!target) return json({ error: "Player not found." }, 404);
+    await env.DB.prepare("UPDATE users SET " + column + "=? WHERE id=?").bind(body.rating, target.id).run();
+    const synced = await env.DB.prepare("SELECT playfab_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?").bind(target.id).first();
+    await syncPlayFabStatistics(env, synced);
+    return json({ ok: true, username: target.username, category: body.category, rating: body.rating });
+  }
   if (path === "/api/admin/user-titles" && method === "PUT") {
     const admin = await currentUser(request, env);
     if (!admin || admin.username.toLowerCase() !== "mistarkitty")
@@ -1017,7 +1036,7 @@ async function api(request, env, url) {
     const viewer = await currentUser(request, env);
     const isAdmin = !!viewer && viewer.username.toLowerCase() === "mistarkitty";
     const row = await env.DB.prepare(
-      "SELECT id,username,avatar_data,profile_description,country_code,chess_title,custom_title,profile_flair,piece_style,board_style,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned FROM users WHERE username=? COLLATE NOCASE"
+      "SELECT id,username,avatar_data,profile_description,country_code,chess_title,custom_title,profile_flair,piece_style,board_style,site_theme,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned FROM users WHERE username=? COLLATE NOCASE"
     )
       .bind(username)
       .first();
