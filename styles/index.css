@@ -367,3 +367,13 @@ body.puzzle-mode #resign {
 .promotion-box button:hover{border-color:var(--accent);background:var(--panel2)}
 .promotion-piece{display:block;width:44px;height:44px;object-fit:contain}
 @media(max-width:420px){.promotion-box{gap:5px;padding:12px}.promotion-box button{min-width:58px;min-height:58px}.promotion-piece{width:38px;height:38px}}
+
+
+/* Special move flairs are displayed on the review board and replace the engine badge. */
+.square.last.review-last-disastrous{box-shadow:inset 0 0 0 999px #09090955!important}
+.square.last.review-last-amazing{box-shadow:inset 0 0 0 999px #f06bb566!important}
+.square.last.review-last-extraordinary{box-shadow:inset 0 0 0 999px #d000a866!important}
+.square.last.review-last-horrible{box-shadow:inset 0 0 0 999px #76001666!important}
+.square .move-rating-tag{width:40px;height:40px;min-width:40px;box-shadow:none!important;filter:none!important}
+.square .move-rating-tag.review-special{width:40px;height:40px;min-width:40px;box-shadow:none!important}
+.square .move-rating-tag img{width:100%;height:100%;object-fit:contain;filter:none!important;box-shadow:none!important}
