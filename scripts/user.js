@@ -178,6 +178,7 @@
         ["Bullet", u.bullet_rating],
         ["Ultrabullet", u.ultrabullet_rating],
         ["Classical", u.classical_rating],
+        ["Puzzle", u.puzzle_rating],
       ]) {
         const box = document.createElement("div");
         box.className = "rating-box";
