@@ -361,3 +361,9 @@ body.puzzle-mode #resign {
 .square.last.review-last-inaccuracy{box-shadow:inset 0 0 0 999px #f7c6312b!important}
 .square.last.review-last-blunder{box-shadow:inset 0 0 0 999px #fa412d2b!important}
 .square.last.review-last-miss{box-shadow:inset 0 0 0 999px #ff77692b!important}
+
+/* Promotion choices use the selected CHESSITE piece set. */
+.promotion-box button{display:grid;place-items:center;min-width:68px;min-height:68px;border:1px solid var(--line);border-radius:4px;cursor:pointer}
+.promotion-box button:hover{border-color:var(--accent);background:var(--panel2)}
+.promotion-piece{display:block;width:44px;height:44px;object-fit:contain}
+@media(max-width:420px){.promotion-box{gap:5px;padding:12px}.promotion-box button{min-width:58px;min-height:58px}.promotion-piece{width:38px;height:38px}}
