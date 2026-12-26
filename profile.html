@@ -6,6 +6,28 @@
 <link rel="stylesheet" href="/styles/profile.css">
 <script>document.write('<link id="siteThemeStylesheet" rel="stylesheet" href="/' + (localStorage.getItem("chessite-site-theme") === "classic" ? "originalstyle.css" : "styles/polish.css") + '">')</script>
 
+<style>
+#signedIn .actions > .btn {
+  display: inline-flex !important;
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 0 !important;
+  max-width: 100%;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+#signedIn .actions > #deleteAccountSection {
+  flex: 1 0 100%;
+  width: 100%;
+}
+@media (max-width: 420px) {
+  #signedIn .actions > .btn {
+    white-space: normal;
+  }
+}
+</style>
+
 
 <link rel="stylesheet" href="/styles/credits.css">
 </head>
