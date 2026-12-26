@@ -3118,8 +3118,9 @@ window.openOnlineRanked = async function () {
       puzzleUserMoveIndex = 0;
       flipped = game.turn() === "b";
       $("puzzleProgress").dataset.rating = String(selectedPuzzle.rating);
+      $("puzzlePrompt").textContent = puzzleObjective(selectedPuzzle.themes);
+      $("puzzleStatus").textContent = "Your move.";
       $("puzzleProgress").textContent = "";
-      $("puzzleStatus").textContent = puzzleObjective(selectedPuzzle.themes);
       puzzleBusy = false;
       $("nextPuzzle").disabled = false;
       renderMoves();
