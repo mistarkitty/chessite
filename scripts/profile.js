@@ -220,7 +220,7 @@
       const key = value.slice(5),
         span = document.createElement("span");
       span.className = "move-flair move-flair-" + key;
-      span.textContent = flairLabels[key] || key;
+      span.textContent = flairSymbols[key] || key;\n      span.title = key.charAt(0).toUpperCase() + key.slice(1);
       preview.appendChild(span);
     }
   }
