@@ -1,5 +1,4 @@
 name = "chessite"
-main = "src/worker.js"
 pages_build_output_dir = "."
 compatibility_date = "2026-12-19"
 
