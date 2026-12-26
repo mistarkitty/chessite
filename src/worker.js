@@ -1900,6 +1900,7 @@ export class MatchmakingQueue {
         const opponent = battle.players.find((p) => p.id !== id);
         await this.finishPuzzleBattle(battle, opponent?.id || null, "forfeit");
       }
+      delete this.battleUsers[id];
       await this.savePuzzleBattles();
       return json({ status: "idle" });
     }
