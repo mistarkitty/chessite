@@ -2951,6 +2951,46 @@ window.openOnlineRanked = async function () {
     localStorage.setItem("chessite-puzzle-elo", String(puzzleRating));
     $("puzzleRating").textContent = String(puzzleRating);
   }
+  function puzzleObjective(themes) {
+    const tags = new Set(themes || []);
+    const numberedMate = [...tags].find((tag) => /^mateIn[1-5]$/.test(tag));
+    if (numberedMate) return "Find mate in " + numberedMate.slice(6);
+    const objectives = [
+      ["pillsburysMate", "Find Pillsbury's mate"],
+      ["arabianMate", "Find the Arabian mate"],
+      ["anastasiasMate", "Find Anastasia's mate"],
+      ["bodenMate", "Find Boden's mate"],
+      ["hookMate", "Find the hook mate"],
+      ["smotheredMate", "Find a smothered mate"],
+      ["backRankMate", "Find a back-rank mate"],
+      ["dovetailMate", "Find the dovetail mate"],
+      ["doubleBishopMate", "Find the double-bishop mate"],
+      ["operaMate", "Find the opera mate"],
+      ["zugzwang", "Find the winning move"],
+      ["underPromotion", "Find an underpromotion"],
+      ["promotion", "Find a promotion"],
+      ["skewer", "Find a skewer"],
+      ["fork", "Find a fork"],
+      ["pin", "Find a pin"],
+      ["discoveredAttack", "Find a discovered attack"],
+      ["doubleCheck", "Find a double check"],
+      ["deflection", "Find a deflection"],
+      ["attraction", "Find an attraction"],
+      ["clearance", "Find a clearance"],
+      ["interference", "Find an interference"],
+      ["xRayAttack", "Find an X-ray attack"],
+      ["sacrifice", "Find the winning sacrifice"],
+      ["trappedPiece", "Trap the piece"],
+      ["hangingPiece", "Win a hanging piece"],
+      ["capturingDefender", "Remove the defender"],
+      ["defensiveMove", "Find the defensive move"],
+      ["quietMove", "Find the quiet move"]
+    ];
+    const match = objectives.find(([tag]) => tags.has(tag));
+    if (match) return match[1];
+    if (tags.has("mate")) return "Find checkmate";
+    return "Find the best move";
+  }
   async function startPuzzleMode() {
     clearTimeout(botTimer);
     clearInterval(clockTimer);
@@ -3054,12 +3094,8 @@ window.openOnlineRanked = async function () {
       puzzleUserMoveIndex = 0;
       flipped = game.turn() === "b";
       $("puzzleProgress").dataset.rating = String(selectedPuzzle.rating);
-      $("puzzleProgress").textContent =
-        selectedPuzzle.themes.slice(0, 4).join(" · ") +
-        "  |  Puzzle rated " +
-        selectedPuzzle.rating;
-      $("puzzleStatus").textContent =
-        "Find the best move for " + (game.turn() === "w" ? "White" : "Black") + ".";
+      $("puzzleProgress").textContent = "";
+      $("puzzleStatus").textContent = puzzleObjective(selectedPuzzle.themes);
       puzzleBusy = false;
       $("nextPuzzle").disabled = false;
       renderMoves();
