@@ -3191,6 +3191,7 @@ window.openOnlineRanked = async function () {
         $("puzzleStatus").textContent = "No chances left. The puzzle is over.";
         $("puzzleProgress").textContent = "The correct move was " + expected.slice(0, 2) + " to " + expected.slice(2, 4) + ".";
         puzzleBusy = true;
+        $("puzzleHint").disabled = true;
         $("nextPuzzle").disabled = false;
       } else {
         $("puzzleStatus").textContent = "Not quite. Try again.";
@@ -3211,6 +3212,7 @@ window.openOnlineRanked = async function () {
       puzzleRating += ratingGain;
       updatePuzzleRating();
       $("nextPuzzle").disabled = false;
+      $("puzzleHint").disabled = true;
       $("puzzleStatus").textContent = "Solved! +" + ratingGain + " Puzzle Elo";
       $("puzzleProgress").textContent =
         "You found the full " + puzzleUserMoves.length + "-move solution.";
