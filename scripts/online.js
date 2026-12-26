@@ -308,7 +308,17 @@
       avatar_data: match.opponentAvatar,
     });
     $("opponentRating").textContent = "Elo " + (match.opponentRating ?? "—");
-    renderPlayerIdentity($("myPlayerName"), user, "Elo " + (user?.rating ?? "—"));
+    const tc = String(match.timeControl || "");
+    const myRating = /^(30m|1h|inf)/.test(tc)
+      ? user?.classical_rating
+      : /^(10s|30\+|15\+)/.test(tc)
+        ? user?.ultrabullet_rating
+        : Number(tc.split("+")[0]) <= 2
+          ? user?.bullet_rating
+          : Number(tc.split("+")[0]) <= 5
+            ? user?.blitz_rating
+            : user?.rapid_rating;
+    renderPlayerIdentity($("myPlayerName"), user, "Elo " + (myRating ?? user?.rating ?? "—"));
     $("myPlayerRating").textContent = "";
     $("mySide").textContent = "You are " + match.color;
     $("gameResult").classList.add("hidden");
