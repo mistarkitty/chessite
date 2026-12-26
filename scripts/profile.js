@@ -158,6 +158,8 @@
     $("profileDescription").value = u.profile_description || "";
     $("profileCountry").value =
       u.country_code || localStorage.getItem("chessite-country-code") || "";
+    $("profileFlair").value = u.profile_flair || "";
+    renderFlairPreview();
     if (u.country_code) localStorage.setItem("chessite-country-code", u.country_code.toLowerCase());
     const publicUrl = new URL("/user.html", location.origin);
     publicUrl.searchParams.set("username", u.username);
@@ -186,6 +188,25 @@
       (u.classical_rating ?? 1000);
     notice("Signed in.");
   }
+  const flairLabels = { brilliant: "Brilliant", great: "Great", best: "Best", forced: "Forced", excellent: "Excellent", good: "Good", book: "Book", inaccuracy: "Inaccuracy", mistake: "Mistake", miss: "Miss", blunder: "Blunder", tricky: "Tricky" };
+  function renderFlairPreview() {
+    const value = $("profileFlair").value, preview = $("profileFlairPreview");
+    preview.innerHTML = "";
+    if (!value) { preview.textContent = "No flair selected"; return; }
+    if (value.startsWith("piece:")) {
+      const img = document.createElement("img");
+      img.src = "/assets/pieces/cburnett/" + value.slice(6) + ".svg";
+      img.alt = "Selected chess piece flair";
+      preview.appendChild(img);
+    } else if (value.startsWith("emoji:")) preview.textContent = value.slice(6);
+    else if (value.startsWith("move:")) {
+      const key = value.slice(5), span = document.createElement("span");
+      span.className = "move-flair move-flair-" + key;
+      span.textContent = flairLabels[key] || key;
+      preview.appendChild(span);
+    }
+  }
+  $("profileFlair").addEventListener("change", renderFlairPreview);
   $("savePublicDetails").onclick = async () => {
     const description = $("profileDescription").value.trim(),
       countryCode = $("profileCountry").value.trim().toUpperCase();
@@ -196,10 +217,11 @@
     try {
       const data = await request("/api/profile/details", {
         method: "PUT",
-        body: JSON.stringify({ description, countryCode }),
+        body: JSON.stringify({ description, countryCode, flair: $("profileFlair").value }),
       });
       user.profile_description = data.profile_description;
       user.country_code = data.country_code;
+      user.profile_flair = data.profile_flair || "";
       $("profileCountry").value = data.country_code || "";
       if (data.country_code)
         localStorage.setItem("chessite-country-code", data.country_code.toLowerCase());
