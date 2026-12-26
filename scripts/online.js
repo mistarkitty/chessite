@@ -998,21 +998,29 @@
   }
   function chooseOnlinePromotion(color) {
     return new Promise((resolve) => {
-      const modal = $("promotion"), choices = $("promotionChoices");
+      const modal = $("promotion"),
+        choices = $("promotionChoices");
       choices.innerHTML = "";
       ["q", "r", "b", "n"].forEach((type) => {
         const button = document.createElement("button");
         button.type = "button";
-        button.setAttribute("aria-label", "Promote to " + ({q:"queen",r:"rook",b:"bishop",n:"knight"}[type]));
+        button.setAttribute(
+          "aria-label",
+          "Promote to " + { q: "queen", r: "rook", b: "bishop", n: "knight" }[type]
+        );
         const image = document.createElement("img");
         image.className = "promotion-piece";
         image.alt = "";
         image.src = pieceAsset(color, type);
         button.appendChild(image);
-        button.addEventListener("click", () => {
-          modal.classList.add("hidden");
-          resolve(type);
-        }, { once: true });
+        button.addEventListener(
+          "click",
+          () => {
+            modal.classList.add("hidden");
+            resolve(type);
+          },
+          { once: true }
+        );
         choices.appendChild(button);
       });
       modal.classList.remove("hidden");
@@ -1020,9 +1028,11 @@
   }
   async function queueOnlinePremove(from, to, piece) {
     let promotion = null;
-    const reachesBackRank = piece && piece.toLowerCase() === "p" &&
+    const reachesBackRank =
+      piece &&
+      piece.toLowerCase() === "p" &&
       ((piece === piece.toUpperCase() && to.endsWith("8")) ||
-       (piece === piece.toLowerCase() && to.endsWith("1")));
+        (piece === piece.toLowerCase() && to.endsWith("1")));
     if (reachesBackRank) {
       promotion = await chooseOnlinePromotion(piece === piece.toUpperCase() ? "w" : "b");
       if (!promotion) return;
