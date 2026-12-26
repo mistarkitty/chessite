@@ -6035,8 +6035,7 @@ window.openOnlineRanked = async function () {
             isPieceSacrifice(before, after, move, replyMove, replyPosition) ||
             matingDeflection ||
             stalemateSacrifice;
-          const tacticalAcceptance =
-            sacrificed && (await isForcedMateAfterAcceptance(after, move, depth));
+          const tacticalAcceptance = await isForcedMateAfterAcceptance(after, move, depth);
           const soundDecisiveSacrifice =
             sacrificed &&
             (tacticalAcceptance ||
