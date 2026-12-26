@@ -3015,6 +3015,7 @@ window.openOnlineRanked = async function () {
       }
       if (!chosen) throw new Error("Stockfish could not find a suitable puzzle. Try again.");
       game = new Chess(chosen.fen);
+      flipped = game.turn() === "b";
       puzzlePv = chosen.pv;
       puzzleUserMoves = puzzlePv.filter((move, index) => index % 2 === 0).slice(0, 4);
       if (!puzzleUserMoves.length) throw new Error("No solution was found.");
@@ -6524,7 +6525,12 @@ window.openOnlineRanked = async function () {
       "Analysis stopped. Reopen or press Analyze again to continue.";
     $("reanalyze").disabled = false;
   }
-  $("openPlay").onclick = () => show("modes");
+  $("openPlay").onclick = () => {
+    $("offlineChoices").classList.add("hidden");
+    $("fenSetup").classList.add("hidden");
+    $("modeSettings").classList.add("hidden");
+    show("modes");
+  };
   $("chooseOffline").onclick = () => {
     $("offlineChoices").classList.toggle("hidden");
     $("fenSetup").classList.remove("hidden");
