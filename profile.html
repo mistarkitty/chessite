@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#18191b"><link rel="icon" type="image/svg+xml" href="/favicon.svg?v=cburnett-knight-1">
 <title>CHESSITE | Profile Settings</title>
 <link rel="stylesheet" href="/styles/profile.css">
-<link rel="stylesheet" href="/styles/polish.css">
+<script>document.write('<link id="siteThemeStylesheet" rel="stylesheet" href="/' + (localStorage.getItem("chessite-site-theme") === "classic" ? "originalstyle.css" : "styles/polish.css") + '">')</script>
 
 
 <link rel="stylesheet" href="/styles/credits.css">
@@ -34,6 +34,9 @@
 <button class="btn alt" id="savePublicDetails" type="button">Save public profile</button></section>
 <hr class="divider">
 <section id="appearanceSettings">
+<h2>Website Theme</h2>
+<div class="field"><label for="siteTheme">Game styling</label><select id="siteTheme"><option value="holiday">Holiday</option><option value="classic">Classic</option></select></div>
+<hr class="divider">
 <h2>Board &amp; Pieces</h2>
 <div class="field"><label for="pieceStyle">Piece style</label><select id="pieceStyle"><option value="default">Cburnett (Default)</option><option value="chessnut">Chessnut</option><option value="fantasy">Fantasy</option><option value="pixel">Pixel</option><option value="governor">Governor</option><option value="celtic">Celtic</option><option value="kosal">Kosal</option></select></div>
 <div class="piece-preview" id="piecePreview" aria-label="Preview of all chess pieces"></div>
