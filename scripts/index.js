@@ -7494,6 +7494,29 @@ window.openOnlineRanked = async function () {
   window.addEventListener("beforeunload", () => {
     if (engine) engine.terminate();
   });
+  const blunderfishFallback = new URLSearchParams(location.search);
+  if (blunderfishFallback.get("blunderfish") === "1") {
+    const requestedTimeControl = blunderfishFallback.get("timeControl") || "5+0";
+    fillBotSelect($("whiteBotType"));
+    $("whiteBotType").value = "blunderfish";
+    $("side").value = "w";
+    if (![...$("localTimeControl").options].some((option) => option.value === requestedTimeControl)) {
+      const option = document.createElement("option");
+      option.value = requestedTimeControl;
+      option.textContent = requestedTimeControl;
+      $("localTimeControl").appendChild(option);
+    }
+    $("localTimeControl").value = requestedTimeControl;
+    $("timeControlEnabled").checked = requestedTimeControl !== "inf";
+    $("localTimeControl").disabled = requestedTimeControl === "inf";
+    startGame("bot");
+    $("gameTitle").textContent = "Blunderfish · Unrated";
+    $("gameDetails").textContent =
+      "Unrated matchmaking fallback. No online rating changes. Time control: " +
+      (requestedTimeControl === "inf" ? "Infinite" : requestedTimeControl) +
+      ".";
+    history.replaceState(null, "", "/");
+  }
   renderHomeRecent();
   syncPuzzleRating();
 })();
