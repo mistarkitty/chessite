@@ -192,8 +192,27 @@
       const appearanceTitle = document.createElement("h2");
       appearanceTitle.textContent = "Board & Pieces";
       appearance.appendChild(appearanceTitle);
-      const styleNames = { default: "Default", chessnut: "Chessnut", fantasy: "Fantasy", pixel: "Pixel", governor: "Governor", celtic: "Celtic", kosal: "Kosal" };
-      const boardNames = { default: "Default", brown: "Brown", green: "Green", blackwhite: "Black & White", red: "Red", dark: "Dark", light: "Light", darkbrown: "Dark Brown", monochrome: "Monochrome", holidays: "Holidays" };
+      const styleNames = {
+        default: "Default",
+        chessnut: "Chessnut",
+        fantasy: "Fantasy",
+        pixel: "Pixel",
+        governor: "Governor",
+        celtic: "Celtic",
+        kosal: "Kosal",
+      };
+      const boardNames = {
+        default: "Default",
+        brown: "Brown",
+        green: "Green",
+        blackwhite: "Black & White",
+        red: "Red",
+        dark: "Dark",
+        light: "Light",
+        darkbrown: "Dark Brown",
+        monochrome: "Monochrome",
+        holidays: "Holidays",
+      };
       const activePieceStyle = styleNames[u.piece_style] ? u.piece_style : "default";
       const activeBoardStyle = boardNames[u.board_style] ? u.board_style : "default";
       const appearanceGrid = document.createElement("div");
@@ -207,12 +226,19 @@
       pieceName.textContent = styleNames[activePieceStyle];
       const piecePreview = document.createElement("div");
       piecePreview.className = "profile-piece-preview";
-      for (const color of ["w", "b"]) for (const piece of ["K", "Q", "R", "B", "N", "P"]) {
-        const img = document.createElement("img");
-        img.src = "/assets/pieces/" + (activePieceStyle === "default" ? "cburnett" : activePieceStyle) + "/" + color + piece + ".svg";
-        img.alt = (color === "w" ? "White " : "Black ") + piece;
-        piecePreview.appendChild(img);
-      }
+      for (const color of ["w", "b"])
+        for (const piece of ["K", "Q", "R", "B", "N", "P"]) {
+          const img = document.createElement("img");
+          img.src =
+            "/assets/pieces/" +
+            (activePieceStyle === "default" ? "cburnett" : activePieceStyle) +
+            "/" +
+            color +
+            piece +
+            ".svg";
+          img.alt = (color === "w" ? "White " : "Black ") + piece;
+          piecePreview.appendChild(img);
+        }
       pieceCard.append(pieceLabel, pieceName, piecePreview);
       const boardCard = document.createElement("div");
       boardCard.className = "profile-style-card";
@@ -224,14 +250,20 @@
       const boardPreview = document.createElement("div");
       boardPreview.className = "profile-board-preview";
       const boardColors = {
-        default: ["#e3e7ef", "#7185a5"], brown: ["#f0d9b5", "#b58863"], green: ["#eeeed2", "#769656"],
-        blackwhite: ["#ffffff", "#000000"], red: ["#f0d0d0", "#b65d5d"], dark: ["#242424", "#000000"],
-        light: ["#ffffff", "#bdbdbd"], darkbrown: ["#9b704c", "#513522"], monochrome: ["#b8b8b8", "#333333"],
-        holidays: ["#d9f2c2", "#c8323e"]
+        default: ["#e3e7ef", "#7185a5"],
+        brown: ["#f0d9b5", "#b58863"],
+        green: ["#eeeed2", "#769656"],
+        blackwhite: ["#ffffff", "#000000"],
+        red: ["#f0d0d0", "#b65d5d"],
+        dark: ["#242424", "#000000"],
+        light: ["#ffffff", "#bdbdbd"],
+        darkbrown: ["#9b704c", "#513522"],
+        monochrome: ["#b8b8b8", "#333333"],
+        holidays: ["#d9f2c2", "#c8323e"],
       };
       for (let i = 0; i < 64; i++) {
         const square = document.createElement("span");
-        square.style.background = boardColors[activeBoardStyle][(Math.floor(i / 8) + i % 8) % 2];
+        square.style.background = boardColors[activeBoardStyle][(Math.floor(i / 8) + (i % 8)) % 2];
         boardPreview.appendChild(square);
       }
       boardCard.append(boardLabel, boardName, boardPreview);
