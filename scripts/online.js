@@ -324,14 +324,7 @@
   }
   $("puzzleBattleJoinBtn").onclick = joinPuzzleBattle;
   $("puzzleBattleCancelBtn").onclick = leavePuzzleBattle;
-  $("battleLeaveBtn").onclick = () => {
-    if (puzzleBattleState?.status === "finished") {
-      puzzleBattleState = null;
-      showPuzzleBattleView(false);
-      $("puzzleBattleJoinBtn").disabled = !user;
-      $("puzzleBattleQueueStatus").textContent = "Battle complete.";
-    } else leavePuzzleBattle();
-  };
+  $("battleLeaveBtn").onclick = leavePuzzleBattle;
   $("leaderboardCategory").onchange = loadLeaderboard;
   $("queueBtn").onclick = async () => {
     if (!user) return;
