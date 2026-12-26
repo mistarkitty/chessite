@@ -6865,7 +6865,8 @@ window.openOnlineRanked = async function () {
             before.moves().length,
             matingDeflection,
             greatMove,
-            stalemateSacrifice
+            stalemateSacrifice,
+            tacticalAcceptance
           );
           const isBookMove = openingBookMoveAt(reviewMoves, i, reviewGame && reviewGame.startFen);
           const priorityGrade = ["Brilliant", "Great"].includes(baseGrade);
