@@ -6,3 +6,8 @@ body>main>h1{font-size:25px;margin:0 0 14px}
 @media(max-width:600px){body>main{padding:18px 13px 30px}}
 
 .custom-title-badge{display:inline-block;margin-right:7px;padding:2px 5px;background:#2878d0;color:#fff;border-radius:2px;font-size:.62em;font-weight:850;line-height:1.35;vertical-align:middle;text-transform:uppercase;letter-spacing:.02em}.chess-title-badge{display:inline-block;margin-right:7px;padding:2px 5px;background:#c8323e;color:#fff;border-radius:2px;font-size:.62em;font-weight:850;line-height:1.35;vertical-align:middle}
+
+.profile-flair{display:inline-flex;align-items:center;justify-content:center;margin-left:7px;vertical-align:middle;font-size:20px;line-height:1}
+.profile-flair img{width:27px;height:27px;object-fit:contain}
+.move-flair{padding:2px 6px;border-radius:3px;font-size:11px;font-weight:800;color:#fff;background:#596273}
+.move-flair-brilliant{background:#18a6a0}.move-flair-great{background:#238b65}.move-flair-best{background:#55a66a}.move-flair-forced{background:#398b62}.move-flair-excellent{background:#65a85d}.move-flair-good{background:#789b50}.move-flair-book{background:#96764d}.move-flair-inaccuracy{background:#c6a23c}.move-flair-mistake{background:#d88936}.move-flair-miss{background:#c65b5b}.move-flair-blunder{background:#c43d48}.move-flair-tricky{background:#8b62bd}
