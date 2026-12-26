@@ -2004,8 +2004,10 @@ export class MatchmakingQueue {
 
     // Reuse a shared puzzle sample for ten minutes instead of making
     // eight Hugging Face requests every time a battle starts or expands.
-    if ((!cache || now - Number(cache.fetchedAt || 0) >= CACHE_TTL || rows.length < 100) &&
-        now - Number(cache?.failedAt || 0) >= 60 * 1000) {
+    if (
+      (!cache || now - Number(cache.fetchedAt || 0) >= CACHE_TTL || rows.length < 100) &&
+      now - Number(cache?.failedAt || 0) >= 60 * 1000
+    ) {
       try {
         let total = Number(cache?.total) || 0;
         if (!total || now - Number(cache?.metaFetchedAt || 0) >= 6 * 60 * 60 * 1000) {
@@ -2068,7 +2070,7 @@ export class MatchmakingQueue {
       if (!row.FEN || !row.Moves || used.has(row.PuzzleId)) continue;
       const rating = Number(row.Rating);
       if (!Number.isFinite(rating) || rating < minRating || rating > maxRating) continue;
-      const moves = String(row.Moves).trim().split(' ').filter(Boolean);
+      const moves = String(row.Moves).trim().split(" ").filter(Boolean);
       if (![2, 4, 6, 8].includes(moves.length)) continue;
       try {
         const chess = new Chess(row.FEN);
@@ -2103,7 +2105,11 @@ export class MatchmakingQueue {
           fen: verify.fen(),
           solution: moves.slice(1),
           rating,
-          themes: Array.isArray(row.Themes) ? row.Themes : String(row.Themes || "").split(' ').filter(Boolean),
+          themes: Array.isArray(row.Themes)
+            ? row.Themes
+            : String(row.Themes || "")
+                .split(" ")
+                .filter(Boolean),
         });
         used.add(row.PuzzleId);
       } catch {
