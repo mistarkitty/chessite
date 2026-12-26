@@ -4,6 +4,14 @@
   let authMode = "login",
     user = null;
   const pieceNames = ["P", "N", "B", "R", "Q", "K"];
+  function siteTheme() {
+    return localStorage.getItem("chessite-site-theme") === "classic" ? "classic" : "holiday";
+  }
+  function applySiteTheme(theme) {
+    const stylesheet = $("siteThemeStylesheet");
+    if (stylesheet) stylesheet.href = theme === "classic" ? "/originalstyle.css" : "/styles/polish.css";
+    document.documentElement.dataset.siteTheme = theme;
+  }
   function pieceStyle() {
     const style = localStorage.getItem("chessite-piece-style") || "default";
     return ["default", "chessnut", "fantasy", "pixel", "governor", "celtic", "kosal"].includes(
@@ -58,6 +66,8 @@
   function renderAppearance() {
     const ps = pieceStyle(),
       bs = boardStyle();
+    $("siteTheme").value = siteTheme();
+    applySiteTheme(siteTheme());
     $("pieceStyle").value = ps;
     $("boardStyle").value = bs;
     $("pieceMovement").value = movementStyle();
@@ -78,6 +88,11 @@
     for (let i = 0; i < 64; i++) board.appendChild(document.createElement("span"));
     applyBoardStyle(bs);
   }
+  $("siteTheme").addEventListener("change", () => {
+    const theme = $("siteTheme").value;
+    localStorage.setItem("chessite-site-theme", theme);
+    applySiteTheme(theme);
+  });
   $("pieceStyle").addEventListener("change", () => {
     localStorage.setItem("chessite-piece-style", $("pieceStyle").value);
     renderAppearance();
