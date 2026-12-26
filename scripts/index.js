@@ -6638,7 +6638,7 @@ window.openOnlineRanked = async function () {
               loss,
               move.color
             );
-          } // A unique difficult reply alone does not make a move tricky.
+          }
           const bestWinsImmediately = !!(bestMove && bestPosition.in_checkmate());
           const missedForcedMate =
             preMate !== null &&
