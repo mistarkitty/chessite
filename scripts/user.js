@@ -87,6 +87,27 @@
       }
       const flagNode = flag(u.country_code);
       if (flagNode) title.appendChild(flagNode);
+      if (u.profile_flair) {
+        const flair = document.createElement("span");
+        flair.className = "profile-flair";
+        if (/^piece:[wb][PNBRQK]$/.test(u.profile_flair)) {
+          const img = document.createElement("img");
+          img.src = "/assets/pieces/cburnett/" + u.profile_flair.slice(6) + ".svg";
+          img.alt = "Profile flair";
+          img.title = "Profile flair";
+          flair.appendChild(img);
+        } else if (u.profile_flair.startsWith("emoji:")) {
+          flair.textContent = u.profile_flair.slice(6);
+        } else if (u.profile_flair.startsWith("move:")) {
+          const key = u.profile_flair.slice(5);
+          const labels = { brilliant: "Brilliant", great: "Great", best: "Best", forced: "Forced", excellent: "Excellent", good: "Good", book: "Book", inaccuracy: "Inaccuracy", mistake: "Mistake", miss: "Miss", blunder: "Blunder", tricky: "Tricky" };
+          if (labels[key]) {
+            flair.classList.add("move-flair", "move-flair-" + key);
+            flair.textContent = labels[key];
+          }
+        }
+        if (flair.childNodes.length || flair.textContent) title.appendChild(flair);
+      }
       name.append(title);
       identity.appendChild(name);
       const challengeButton = document.createElement("button");
