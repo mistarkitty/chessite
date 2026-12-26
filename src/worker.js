@@ -542,14 +542,14 @@ async function api(request, env, url) {
       playFabId = playFab.data.PlayFabId || null;
       const accountName = playFab.data.Username || body.username;
       row = await env.DB.prepare(
-        "SELECT id,username,password_salt,password_hash,rating,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code,playfab_id FROM users WHERE username=? COLLATE NOCASE"
+        "SELECT id,username,password_salt,password_hash,rating,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code,profile_flair,playfab_id FROM users WHERE username=? COLLATE NOCASE"
       )
         .bind(accountName)
         .first();
       if (!row) return json({ error: "This PlayFab account has no Chessite profile." }, 403);
     } else {
       row = await env.DB.prepare(
-        "SELECT id,username,password_salt,password_hash,rating,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code,playfab_id FROM users WHERE username=? COLLATE NOCASE"
+        "SELECT id,username,password_salt,password_hash,rating,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code,profile_flair,playfab_id FROM users WHERE username=? COLLATE NOCASE"
       )
         .bind(body.username)
         .first();
@@ -616,6 +616,7 @@ async function api(request, env, url) {
       avatar_data: row.avatar_data || null,
       profile_description: row.profile_description || "",
       country_code: row.country_code || null,
+      profile_flair: row.profile_flair || null,
     };
     await Promise.all([syncPlayFabProfile(env, user), syncPlayFabStatistics(env, user)]);
     return json({ user }, 200, await issueSession(user, env));
