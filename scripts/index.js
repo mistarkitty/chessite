@@ -2971,12 +2971,14 @@ window.openOnlineRanked = async function () {
     $("puzzlePanel").classList.remove("hidden");
     $("puzzleRating").textContent = String(puzzleRating);
     $("puzzleStatus").textContent = "Finding a real-game puzzle…";
-    $("puzzleProgress").textContent = "Selecting a vetted position from the Lichess puzzle database.";
+    $("puzzleProgress").textContent =
+      "Selecting a vetted position from the Lichess puzzle database.";
     $("nextPuzzle").disabled = true;
     $("liveAnalysisPanel").classList.add("hidden");
     show("play");
     try {
-      const base = "https://datasets-server.huggingface.co/rows?dataset=Lichess%2Fchess-puzzles&config=default&split=train&";
+      const base =
+        "https://datasets-server.huggingface.co/rows?dataset=Lichess%2Fchess-puzzles&config=default&split=train&";
       if (!puzzleDatasetTotal) {
         const metadataResponse = await fetch(base + "offset=0&length=1");
         if (!metadataResponse.ok) throw new Error("Puzzle database is temporarily unavailable.");
@@ -2987,18 +2989,21 @@ window.openOnlineRanked = async function () {
       let selectedPuzzle = null;
       for (let attempt = 0; attempt < 8 && !selectedPuzzle; attempt++) {
         const offset = Math.floor(Math.random() * puzzleDatasetTotal);
-        const response = await fetch(base + "offset=" + offset + "&length=20", { cache: "no-store" });
+        const response = await fetch(base + "offset=" + offset + "&length=20", {
+          cache: "no-store",
+        });
         if (!response.ok) throw new Error("Puzzle database returned HTTP " + response.status + ".");
         const data = await response.json();
         const candidates = (data.rows || [])
           .map((entry) => entry.row)
-          .filter((row) =>
-            row &&
-            row.FEN &&
-            row.Moves &&
-            Number(row.Popularity) >= 75 &&
-            Number(row.NbPlays) >= 50 &&
-            Number(row.Rating) > 0
+          .filter(
+            (row) =>
+              row &&
+              row.FEN &&
+              row.Moves &&
+              Number(row.Popularity) >= 75 &&
+              Number(row.NbPlays) >= 50 &&
+              Number(row.Rating) > 0
           );
         for (const row of candidates.sort(() => Math.random() - 0.5)) {
           const position = new Chess(row.FEN);
@@ -3033,7 +3038,9 @@ window.openOnlineRanked = async function () {
             position: position.fen(),
             solution,
             rating: Number(row.Rating) || 1500,
-            themes: String(row.Themes || "").split(/\s+/).filter(Boolean),
+            themes: String(row.Themes || "")
+              .split(/\s+/)
+              .filter(Boolean),
             id: String(row.PuzzleId || ""),
           };
           break;
@@ -3049,7 +3056,8 @@ window.openOnlineRanked = async function () {
       $("puzzleProgress").dataset.rating = String(selectedPuzzle.rating);
       $("puzzleProgress").textContent =
         selectedPuzzle.themes.slice(0, 4).join(" · ") +
-        "  |  Puzzle rated " + selectedPuzzle.rating;
+        "  |  Puzzle rated " +
+        selectedPuzzle.rating;
       $("puzzleStatus").textContent =
         "Find the best move for " + (game.turn() === "w" ? "White" : "Black") + ".";
       puzzleBusy = false;
