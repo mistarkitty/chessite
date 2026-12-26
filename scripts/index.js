@@ -3056,11 +3056,7 @@ window.openOnlineRanked = async function () {
           .map((entry) => entry.row)
           .filter(
             (row) =>
-              row &&
-              row.FEN &&
-              row.Moves &&
-              Number(row.Rating) >= 200 &&
-              Number(row.Rating) <= 3000
+              row && row.FEN && row.Moves && Number(row.Rating) >= 200 && Number(row.Rating) <= 3000
           );
         for (const row of candidates.sort(() => Math.random() - 0.5)) {
           const themes = Array.isArray(row.Themes)
