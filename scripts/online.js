@@ -842,14 +842,23 @@
         toFile = move.to.charCodeAt(0) - 97,
         toRank = 8 - Number(move.to[1]);
       if (
-        fromRank < 0 || fromRank > 7 || fromFile < 0 || fromFile > 7 ||
-        toRank < 0 || toRank > 7 || toFile < 0 || toFile > 7
-      ) continue;
+        fromRank < 0 ||
+        fromRank > 7 ||
+        fromFile < 0 ||
+        fromFile > 7 ||
+        toRank < 0 ||
+        toRank > 7 ||
+        toFile < 0 ||
+        toFile > 7
+      )
+        continue;
       const piece = board[fromRank]?.[fromFile];
       if (!piece) continue;
       board[fromRank][fromFile] = null;
       board[toRank][toFile] = move.promotion
-        ? (piece === piece.toUpperCase() ? move.promotion.toUpperCase() : move.promotion.toLowerCase())
+        ? piece === piece.toUpperCase()
+          ? move.promotion.toUpperCase()
+          : move.promotion.toLowerCase()
         : piece;
     }
     return board;
@@ -859,7 +868,10 @@
     const shownPly = viewPly === null ? game.moves.length : Math.min(viewPly, game.moves.length),
       shownFen = game.historyFens?.[shownPly] || game.fen,
       board = parseFen(shownFen),
-      projectedBoard = shownPly === game.moves.length && game.turn !== matchMeta.color ? projectedPremoveBoard() : board,
+      projectedBoard =
+        shownPly === game.moves.length && game.turn !== matchMeta.color
+          ? projectedPremoveBoard()
+          : board,
       white = matchMeta.color === "white",
       last = shownPly > 0 ? game.moves[shownPly - 1] : null,
       checkedKing =
@@ -935,12 +947,18 @@
             });
         }
         const projectedPiece = projectedBoard?.[r]?.[c];
-        const projectedIsMine = projectedPiece &&
-          (matchMeta.color === "white" ? projectedPiece === projectedPiece.toUpperCase() : projectedPiece === projectedPiece.toLowerCase());
+        const projectedIsMine =
+          projectedPiece &&
+          (matchMeta.color === "white"
+            ? projectedPiece === projectedPiece.toUpperCase()
+            : projectedPiece === projectedPiece.toLowerCase());
         if (premoves.length && projectedIsMine && projectedPiece !== p) {
           const ghostPiece = document.createElement("img");
           ghostPiece.className = "premove-piece";
-          ghostPiece.src = pieceAsset(projectedPiece === projectedPiece.toUpperCase() ? "w" : "b", projectedPiece);
+          ghostPiece.src = pieceAsset(
+            projectedPiece === projectedPiece.toUpperCase() ? "w" : "b",
+            projectedPiece
+          );
           ghostPiece.alt = "Projected premove piece";
           sq.appendChild(ghostPiece);
           sq.addEventListener("pointerdown", (e) => {
@@ -1015,7 +1033,10 @@
     const projectedBoard = game.turn !== matchMeta.color ? projectedPremoveBoard() : null;
     const pieceAtSquare = projectedBoard?.[r]?.[c] ?? (projectedBoard ? null : p);
     const isMine =
-      pieceAtSquare && (matchMeta.color === "white" ? pieceAtSquare === pieceAtSquare.toUpperCase() : pieceAtSquare === pieceAtSquare.toLowerCase());
+      pieceAtSquare &&
+      (matchMeta.color === "white"
+        ? pieceAtSquare === pieceAtSquare.toUpperCase()
+        : pieceAtSquare === pieceAtSquare.toLowerCase());
     if (isMine) {
       selected = selected && selected.r === r && selected.c === c ? null : { r, c };
       if (selected) playSound("select");
