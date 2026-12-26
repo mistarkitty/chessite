@@ -292,3 +292,5 @@ html[data-board-style="rgb"] .square.dark,html[data-board-style="rgb"] .fen-buil
   transform-origin:top left;
   will-change:transform;
 }
+
+.square.in-check::before,.sq.in-check::before{content:none!important;display:none!important}
