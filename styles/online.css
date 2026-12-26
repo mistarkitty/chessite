@@ -150,3 +150,5 @@ body>main{max-width:1240px;padding:24px 24px 42px}
 }
 
 .square.in-check::before,.sq.in-check::before{content:none!important;display:none!important}
+
+.sq.last{background-image:linear-gradient(#f4d03f88,#f4d03f88)!important;box-shadow:inset 0 0 0 2px #e5c52f}
