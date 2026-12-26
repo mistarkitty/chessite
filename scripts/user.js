@@ -190,6 +190,7 @@
       root.appendChild(games);
     })
     .then(async (data) => {
+      const u = data.user;
       try {
         const session = await fetch("/api/auth/me", {
           credentials: "same-origin",
