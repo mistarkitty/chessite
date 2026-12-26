@@ -294,3 +294,11 @@ html[data-board-style="rgb"] .square.dark,html[data-board-style="rgb"] .fen-buil
 }
 
 .square.in-check::before,.sq.in-check::before{content:none!important;display:none!important}
+
+body.puzzle-mode .save-row,
+body.puzzle-mode .side-tabs button[data-tab="details"] {
+  display: none !important;
+}
+body.puzzle-mode #resign {
+  display: none !important;
+}
