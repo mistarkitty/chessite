@@ -2976,20 +2976,31 @@ window.openOnlineRanked = async function () {
     show("play");
     try {
       const difficulty =
-        puzzleRating < 1200 ? "easiest" :
-        puzzleRating < 1500 ? "easier" :
-        puzzleRating < 1850 ? "normal" :
-        puzzleRating < 2200 ? "harder" : "hardest";
-      const response = await fetch(
-        "https://lichess.org/api/puzzle/next?difficulty=" + difficulty,
-        { headers: { Accept: "application/json" }, cache: "no-store" }
-      );
+        puzzleRating < 1200
+          ? "easiest"
+          : puzzleRating < 1500
+            ? "easier"
+            : puzzleRating < 1850
+              ? "normal"
+              : puzzleRating < 2200
+                ? "harder"
+                : "hardest";
+      const response = await fetch("https://lichess.org/api/puzzle/next?difficulty=" + difficulty, {
+        headers: { Accept: "application/json" },
+        cache: "no-store",
+      });
       if (!response.ok) {
-        if (response.status === 429) throw new Error("Puzzle service is busy. Wait a minute and try again.");
+        if (response.status === 429)
+          throw new Error("Puzzle service is busy. Wait a minute and try again.");
         throw new Error("Puzzle service returned HTTP " + response.status + ".");
       }
       const data = await response.json();
-      if (!data.puzzle || !data.puzzle.fen || !Array.isArray(data.puzzle.solution) || !data.puzzle.solution.length) {
+      if (
+        !data.puzzle ||
+        !data.puzzle.fen ||
+        !Array.isArray(data.puzzle.solution) ||
+        !data.puzzle.solution.length
+      ) {
         throw new Error("The puzzle service returned an incomplete puzzle.");
       }
       const position = new Chess(data.puzzle.fen);
@@ -3030,7 +3041,8 @@ window.openOnlineRanked = async function () {
       $("puzzleProgress").dataset.rating = String(Number(data.puzzle.rating || 1500));
       $("puzzleProgress").textContent =
         (data.puzzle.themes || []).slice(0, 3).join(" · ") +
-        "  |  Puzzle rated " + Number(data.puzzle.rating || 1500);
+        "  |  Puzzle rated " +
+        Number(data.puzzle.rating || 1500);
       puzzleBusy = false;
       $("nextPuzzle").disabled = false;
       renderMoves();
