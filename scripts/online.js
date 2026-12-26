@@ -1048,7 +1048,8 @@
     renderBoard();
   }
   async function sendMove(fr, fc, tr, tc, promotion = null, fromPremove = false) {
-    if (!game || game.status === "finished" || submitting || game.turn !== matchMeta.color) return false;
+    if (!game || game.status === "finished" || submitting || game.turn !== matchMeta.color)
+      return false;
     const from = String.fromCharCode(97 + fc) + (8 - fr),
       to = String.fromCharCode(97 + tc) + (8 - tr);
     const choices = (game.legalMoves || []).filter(
