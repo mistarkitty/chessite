@@ -1953,6 +1953,22 @@ window.openOnlineRanked = async function () {
   function identifyOpening(moves, fen) {
     if (!standardBookStart(fen || new Chess().fen())) return null;
     const uci = historyUci(moves);
+    const gambits = [
+      { name: "King's Gambit", eco: "C30", moves: ["e2e4", "e7e5", "f2f4"] },
+      { name: "Danish Gambit", eco: "C21", moves: ["e2e4", "e7e5", "d2d4", "e5d4", "c2c3"] },
+      { name: "Evans Gambit", eco: "C51", moves: ["e2e4", "e7e5", "g1f3", "b8c6", "f1c4", "f8c5", "b2b4"] },
+      { name: "Elephant Gambit", eco: "C40", moves: ["e2e4", "e7e5", "g1f3", "d7d5", "e4d5", "e5e4"] },
+      { name: "Smith-Morra Gambit", eco: "B21", moves: ["e2e4", "c7c5", "d2d4", "c5d4", "c2c3"] },
+      { name: "Blackmar-Diemer Gambit", eco: "D00", moves: ["d2d4", "d7d5", "e2e4", "d5e4", "b1c3"] },
+      { name: "Albin Countergambit", eco: "D08", moves: ["d2d4", "d7d5", "c2c4", "e7e5"] },
+      { name: "Budapest Gambit", eco: "A52", moves: ["d2d4", "g8f6", "c2c4", "e7e5"] },
+      { name: "Englund Gambit", eco: "A40", moves: ["d2d4", "e7e5"] },
+      { name: "Benko Gambit", eco: "A57", moves: ["d2d4", "g8f6", "c2c4", "c7c5", "d4d5", "b7b5"] },
+    ];
+    const gambit = gambits
+      .filter((entry) => entry.moves.length <= uci.length && entry.moves.every((m, i) => uci[i] === m))
+      .sort((a, b) => b.moves.length - a.moves.length)[0];
+    if (gambit) return { ...gambit, matched: gambit.moves.length, complete: false };
     let best = 0,
       names = [];
     for (const entry of OPENING_BOOK) {
