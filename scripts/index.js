@@ -1979,6 +1979,7 @@ window.openOnlineRanked = async function () {
       return { ...unique[0], matched: best, complete: uci.length <= unique[0].moves.length };
     if (unique.every((x) => ["Italian Game", "Giuoco Piano", "Evans Gambit"].includes(x.name)))
       return { name: "Italian Game", eco: "C50", matched: best, complete: false };
+    if (uci.length < 4) return null;
     const first = uci[0];
     const family =
       first === "e2e4"
