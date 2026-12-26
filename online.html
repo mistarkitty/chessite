@@ -22,10 +22,22 @@
 <div class="actions"><button class="btn" id="queueBtn" type="button" disabled>Find opponent</button><button class="btn alt hidden" id="leaveBtn" type="button">Cancel search</button></div>
 <div class="status" id="queueStatus">Sign in through Profile Settings to play ranked.</div><div id="matchInfo" class="match hidden"></div>
 <div class="status" id="notice" role="status">Sign in through <a href="/profile.html">Profile Settings</a> to play ranked.</div><h2 style="margin-top:22px">Challenge a player</h2><div class="field"><label for="challengeUsername">Username</label><input id="challengeUsername" maxlength="20" autocomplete="off" placeholder="Enter username"></div><div class="field"><label for="challengeFen">Starting FEN (optional)</label><textarea id="challengeFen" rows="2" placeholder="Leave blank for the standard starting position"></textarea></div><button class="btn alt" id="sendChallengeBtn" type="button">Send challenge</button><div class="muted" id="challengeStatus" role="status"></div>
+<h2 style="margin-top:24px">Puzzle Battles</h2>
+<div class="muted">Race through the same five puzzles. You have three minutes and three mistakes per puzzle.</div>
+<div class="actions"><button class="btn" id="puzzleBattleJoinBtn" type="button" disabled>Find battle</button><button class="btn alt hidden" id="puzzleBattleCancelBtn" type="button">Cancel search</button></div>
+<div class="status" id="puzzleBattleQueueStatus">Sign in to find a Puzzle Battle opponent.</div>
 
 </section>
-<section class="panel"><h2>Leaderboard</h2><div class="field"><label for="leaderboardCategory">Rating category</label><select id="leaderboardCategory"><option value="rapid">Rapid</option><option value="blitz" selected>Blitz</option><option value="bullet">Bullet</option><option value="ultrabullet">Ultrabullet</option><option value="classical">Classical</option></select></div><table class="table"><thead><tr><th>#</th><th>Player</th><th>W-L-D</th><th>Rating</th></tr></thead><tbody id="leaderboard"><tr><td colspan="4" class="muted">Loading leaderboard…</td></tr></tbody></table></section>
+<section class="panel"><h2>Leaderboard</h2><div class="field"><label for="leaderboardCategory">Rating category</label><select id="leaderboardCategory"><option value="rapid">Rapid</option><option value="blitz" selected>Blitz</option><option value="bullet">Bullet</option><option value="ultrabullet">Ultrabullet</option><option value="classical">Classical</option><option value="puzzle">Puzzle Elo</option><option value="puzzlebattle">Puzzle Battle</option></select></div><table class="table"><thead><tr><th>#</th><th>Player</th><th>W-L-D</th><th>Rating</th></tr></thead><tbody id="leaderboard"><tr><td colspan="4" class="muted">Loading leaderboard…</td></tr></tbody></table></section>
 </div></div>
+<section id="puzzleBattleView" class="hidden">
+<h1>Puzzle Battle</h1>
+<div class="battle-head"><div><strong id="battleOpponentName">Opponent</strong><div class="muted" id="battleOpponentRating"></div></div><div class="battle-clock" id="battleTimer">03:00</div></div>
+<div class="battle-layout"><div><div class="battle-board" id="battleBoard" aria-label="Puzzle Battle board"></div></div>
+<aside class="panel battle-side"><div class="battle-scores"><div><span>You</span><strong id="battleYourScore">0 / 5</strong><small id="battleYourRating">1000</small></div><div><span>Opponent</span><strong id="battleTheirScore">0 / 5</strong><small id="battleTheirRating">1000</small></div></div>
+<div class="status" id="battlePrompt">Solve the position.</div><div class="muted" id="battlePuzzleCount">Puzzle 1 of 5</div><div class="muted" id="battleMistakes">Mistakes: 0 / 3</div><div class="status" id="battleStatus">Battle starting…</div>
+<div class="actions"><button class="btn alt" id="battleLeaveBtn" type="button">Leave battle</button></div></aside></div>
+</section>
 <section id="gameView" class="hidden"><h1 id="gameTitle">Game</h1><p class="sub" id="gameSubtitle"></p>
 <div class="game-layout"><div><div class="clock" id="opponentClock">05:00</div><div class="material-strip" id="opponentMaterial" aria-label="Opponent material advantage"></div><div class="board" id="board" aria-label="Chess board"></div><div class="material-strip" id="myMaterial" aria-label="Your material advantage"></div><div class="clock" id="myClock">05:00</div></div>
 <aside class="panel game-side"><h2 id="opponentName">Opponent</h2><div class="muted" id="opponentRating"></div><div class="muted" id="mySide"></div><div class="actions"><button class="btn alt" id="resignBtn" type="button">Resign</button><button class="btn alt hidden" id="claimWinBtn" type="button" disabled>Claim win</button><button class="btn alt" id="backBtn" type="button">Back to lobby</button></div><div class="muted" id="claimWinStatus"></div><div class="result hidden" id="gameResult"></div><h2 style="margin-top:18px">Moves</h2><div class="moves" id="moveList"></div></aside></div></section>
@@ -51,6 +63,7 @@
 </div>
 </details>
 </footer>
-<script src="/scripts/online.js?v=opponent-refresh-only-3"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js" crossorigin="anonymous"></script>
+<script src="/scripts/online.js?v=puzzle-battles-live-1"></script>
 <script src="/scripts/challenge.js"></script>
 </body></html>
