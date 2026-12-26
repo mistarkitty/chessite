@@ -5858,9 +5858,13 @@ window.openOnlineRanked = async function () {
       if (whiteMate < 0) return 0;
       return result === "1-0" ? 100 : result === "0-1" ? 0 : 50;
     }
-    return whiteScore === null || !Number.isFinite(whiteScore)
-      ? 50
-      : Math.max(0, Math.min(100, 50 + whiteScore * 10));
+    if (whiteScore === null || !Number.isFinite(whiteScore)) return 50;
+
+    // Stockfish scores are in pawns from White's perspective. A smooth curve
+    // keeps small advantages visible without making modest evaluations look
+    // like completely winning positions.
+    const score = Math.max(-30, Math.min(30, whiteScore));
+    return Math.max(0, Math.min(100, 50 + 50 * (2 / (1 + Math.exp(-0.42 * score)) - 1)));
   }
   function setEvalBarHeight(value) {
     const fill = $("evalFill");
