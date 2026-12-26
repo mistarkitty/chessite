@@ -1033,7 +1033,10 @@
   }
   function validatePremoveSequence(candidate) {
     if (!game?.fen || typeof Chess !== "function")
-      return { legal: false, reason: "Premove validation is unavailable. Reload the game and try again." };
+      return {
+        legal: false,
+        reason: "Premove validation is unavailable. Reload the game and try again.",
+      };
     const ownTurn = matchMeta.color === "white" ? "w" : "b";
     const fen = game.fen.split(" ");
     fen[1] = ownTurn;
@@ -1059,7 +1062,10 @@
         result = null;
       }
       if (!result)
-        return { legal: false, reason: queued.from + " to " + queued.to + " is not a legal move in the queued position." };
+        return {
+          legal: false,
+          reason: queued.from + " to " + queued.to + " is not a legal move in the queued position.",
+        };
       // Treat the opponent's reply as unknown. Re-check the next queued move
       // on the position after our previous move, with our turn restored.
       const nextFen = chess.fen().split(" ");
@@ -1068,7 +1074,10 @@
       try {
         chess.load(nextFen.join(" "));
       } catch {
-        return { legal: false, reason: "Could not validate the next move in this premove sequence." };
+        return {
+          legal: false,
+          reason: "Could not validate the next move in this premove sequence.",
+        };
       }
     }
     return { legal: true };
