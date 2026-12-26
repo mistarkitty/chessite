@@ -188,6 +188,7 @@
         }
       }
       root.appendChild(games);
+      return data;
     })
     .then(async (data) => {
       const u = data.user;
