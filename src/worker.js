@@ -1841,7 +1841,6 @@ export class MatchmakingQueue {
         return json({ error: "Could not prepare enough puzzles. Try again." }, 503);
       }
       const id = crypto.randomUUID();
-      const now = Date.now();
       const battle = {
         id,
         status: "active",
