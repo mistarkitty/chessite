@@ -2639,7 +2639,13 @@ window.openOnlineRanked = async function () {
     $("promotionChoices").innerHTML = "";
     ["q", "r", "b", "n"].forEach((t) => {
       const b = document.createElement("button");
-      b.textContent = glyph[game.turn()][t];
+      b.type = "button";
+      b.setAttribute("aria-label", "Promote to " + ({q:"queen",r:"rook",b:"bishop",n:"knight"}[t]));
+      const piece = document.createElement("img");
+      piece.className = "promotion-piece";
+      piece.alt = "";
+      piece.src = pieceAsset(game.turn() === "w" ? "w" : "b", t);
+      b.appendChild(piece);
       b.onclick = () => {
         $("promotion").classList.add("hidden");
         commitMove(from, to, t);
