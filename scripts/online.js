@@ -313,7 +313,7 @@
     $("queueBtn").classList.toggle("hidden", queued);
     $("leaveBtn").classList.toggle("hidden", !queued);
     $("rankedMode").disabled = queued;
-    $("blunderfishFallbackBtn")?.classList.toggle("hidden", !queued);
+    $("blunderfishFallbackBtn")?.classList.toggle("hidden", !user);
   }
   async function acceptMatch(match) {
     stopQueue();
@@ -385,24 +385,27 @@
   $("battleLeaveBtn").onclick = leavePuzzleBattle;
   $("leaderboardCategory").onchange = loadLeaderboard;
   $("blunderfishFallbackBtn").onclick = async () => {
-    if (!user || !queued) return;
+    if (!user) return;
     const timeControl = $("timeControl").value;
-    try {
-      await request("/api/queue/leave", {
-        method: "POST",
-        body: JSON.stringify({
-          timeControl,
-          rated: $("rankedMode").checked,
-        }),
-      });
-    } catch (e) {
-      notice("Could not leave matchmaking: " + e.message, true);
-      return;
+    if (queued) {
+      try {
+        await request("/api/queue/leave", {
+          method: "POST",
+          body: JSON.stringify({
+            timeControl,
+            rated: $("rankedMode").checked,
+          }),
+        });
+      } catch (e) {
+        notice("Could not leave matchmaking: " + e.message, true);
+        return;
+      }
+      stopQueue();
     }
-    stopQueue();
     const params = new URLSearchParams({
       blunderfish: "1",
       timeControl,
+      rated: "0",
     });
     location.href = "/?" + params.toString();
   };
