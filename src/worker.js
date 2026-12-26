@@ -512,6 +512,7 @@ async function api(request, env, url) {
       playfab_id: playFabId,
       rating: 1000,
       puzzle_rating: 1000,
+      puzzle_battle_rating: 1000,
       rapid_rating: 1000,
       blitz_rating: 1000,
       bullet_rating: 1000,
@@ -541,14 +542,14 @@ async function api(request, env, url) {
       playFabId = playFab.data.PlayFabId || null;
       const accountName = playFab.data.Username || body.username;
       row = await env.DB.prepare(
-        "SELECT id,username,password_salt,password_hash,rating,puzzle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code,playfab_id FROM users WHERE username=? COLLATE NOCASE"
+        "SELECT id,username,password_salt,password_hash,rating,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code,playfab_id FROM users WHERE username=? COLLATE NOCASE"
       )
         .bind(accountName)
         .first();
       if (!row) return json({ error: "This PlayFab account has no Chessite profile." }, 403);
     } else {
       row = await env.DB.prepare(
-        "SELECT id,username,password_salt,password_hash,rating,puzzle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code,playfab_id FROM users WHERE username=? COLLATE NOCASE"
+        "SELECT id,username,password_salt,password_hash,rating,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code,playfab_id FROM users WHERE username=? COLLATE NOCASE"
       )
         .bind(body.username)
         .first();
@@ -602,6 +603,7 @@ async function api(request, env, url) {
       playfab_id: playFabId,
       rating: row.rating,
       puzzle_rating: Number(row.puzzle_rating) || 1000,
+      puzzle_battle_rating: Number(row.puzzle_battle_rating) || 1000,
       rapid_rating: row.rapid_rating,
       blitz_rating: row.blitz_rating,
       bullet_rating: row.bullet_rating,
