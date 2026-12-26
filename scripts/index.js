@@ -253,7 +253,8 @@ window.openOnlineRanked = async function () {
     liveAnalysisEnabled = false,
     liveAnalysisToken = 0,
     liveAnalysisFen = "",
-    liveAnalysisResult = null;
+    liveAnalysisResult = null,
+    lastRattledCheck = null;
   function show(id) {
     screens.forEach((s) => $(s).classList.toggle("hidden", s !== id));
   }
@@ -1263,6 +1264,7 @@ window.openOnlineRanked = async function () {
               )
               .find(Boolean)
           : null;
+    if (target.id === "board" && !checkedKing) lastRattledCheck = null;
     orderedSquares().forEach((sq) => {
       const f = "abcdefgh".indexOf(sq[0]),
         r = 8 - Number(sq[1]),
