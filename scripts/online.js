@@ -225,6 +225,13 @@
           };
           wrap.appendChild(flag);
         }
+        if (p.chess_title) {
+          const title = document.createElement("span");
+          title.className = "leaderboard-title-badge";
+          title.textContent = p.chess_title;
+          title.title = "FIDE title";
+          wrap.appendChild(title);
+        }
         const label = document.createElement("a");
         label.textContent = p.username;
         label.href = "/user.html?username=" + encodeURIComponent(p.username);
