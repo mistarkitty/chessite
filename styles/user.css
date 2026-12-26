@@ -28,3 +28,6 @@ body>main>h1{font-size:25px;margin:0 0 14px}
 .flair-preview .move-rating-tag.mistake,.profile-flair .move-rating-tag.mistake{background:#ffa459;color:#442000!important;text-shadow:0 1px 2px #0003}
 .flair-preview .move-rating-tag.blunder,.profile-flair .move-rating-tag.blunder{background:#fa412d}
 .flair-preview .move-rating-tag.miss,.profile-flair .move-rating-tag.miss{background:#ff7769}
+
+/* Cburnett king artwork has a taller visual silhouette; scale it to match the other piece flairs. */
+.flair-preview img[src$="/wK.svg"],.flair-preview img[src$="/bK.svg"],.profile-flair img[src$="/wK.svg"],.profile-flair img[src$="/bK.svg"]{width:21px;height:21px}
