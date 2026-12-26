@@ -165,3 +165,14 @@ body>main{max-width:1240px;padding:24px 24px 42px}
 .battle-scores strong{font-size:23px;font-variant-numeric:tabular-nums}
 .battle-side .status{overflow-wrap:anywhere}
 @media(max-width:850px){.battle-layout{grid-template-columns:1fr}.battle-board{width:min(100%,600px);margin:auto}.battle-side{width:100%}}
+
+/* Online player identity rows */
+.my-player-block{margin-top:18px;padding-top:14px;border-top:1px solid var(--line)}
+#opponentName,.my-player-block h2{display:flex;align-items:center;gap:7px;flex-wrap:wrap;margin:0 0 6px}
+#opponentName .avatar,.my-player-block .avatar{width:34px;height:34px;min-width:34px;margin:0}
+.player-identity-rating{font-size:12px;font-weight:600;color:var(--muted);margin-left:5px}
+#battleOpponentName{display:flex;align-items:center;gap:7px}
+#battleOpponentName .avatar{width:34px;height:34px;min-width:34px;margin:0}
+.battle-scores>div>span[id$="Identity"]{display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0}
+.battle-scores>div>span[id$="Identity"] .avatar{width:26px;height:26px;min-width:26px;margin:0}
+.battle-scores .player-identity-rating{display:none}
