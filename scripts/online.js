@@ -61,6 +61,7 @@
     gamePoll = null,
     gameRefreshBusy = false,
     submitting = false,
+    processingPremoves = false,
     premoves = [],
     viewPly = null,
     dragState = null,
@@ -1271,6 +1272,57 @@
         : "Your opponent has been inactive for 15 minutes. You can claim a win."
       : "";
   }
+  async function processOnlinePremoves() {
+    if (
+      processingPremoves ||
+      submitting ||
+      gameRefreshBusy ||
+      !activeMatch ||
+      !game ||
+      game.status !== "active" ||
+      game.turn !== matchMeta.color ||
+      !premoves.length
+    )
+      return;
+    processingPremoves = true;
+    try {
+      while (
+        premoves.length &&
+        game?.status === "active" &&
+        game.turn === matchMeta.color &&
+        !submitting
+      ) {
+        const pending = premoves[0],
+          piece = parseFen(game.fen || "")[8 - Number(pending.from[1])]?.[
+            pending.from.charCodeAt(0) - 97
+          ],
+          legal = (game.legalMoves || []).some(
+            (m) =>
+              m.from === pending.from &&
+              m.to === pending.to &&
+              (!m.promotion || m.promotion === pending.promotion)
+          );
+        if (!piece || !legal) {
+          premoves = [];
+          notice(
+            "Premove sequence cancelled: " + pending.from + " to " + pending.to + " is illegal."
+          );
+          break;
+        }
+        premoves.shift();
+        const fr = 8 - Number(pending.from[1]),
+          fc = pending.from.charCodeAt(0) - 97,
+          tr = 8 - Number(pending.to[1]),
+          tc = pending.to.charCodeAt(0) - 97;
+        await sendMove(fr, fc, tr, tc, pending.promotion || null, true);
+        // A successful move hands the turn to the opponent. The next queued
+        // move remains projected and waits for the next opponent reply.
+      }
+    } finally {
+      processingPremoves = false;
+      renderBoard();
+    }
+  }
   async function refreshGame() {
     if (!activeMatch || submitting || gameRefreshBusy || document.hidden) return;
     gameRefreshBusy = true;
@@ -1286,30 +1338,12 @@
       if (opponentAdvanced) viewPly = null;
       playLastMoveSound(previous, game);
       renderGame(opponentAdvanced);
-      if (premoves.length && game.status === "active" && game.turn === matchMeta.color) {
-        const pending = premoves.shift();
-        const legal = (game.legalMoves || []).some(
-          (m) => m.from === pending.from && m.to === pending.to
-        );
-        if (legal) {
-          const fr = 8 - Number(pending.from[1]),
-            fc = pending.from.charCodeAt(0) - 97,
-            tr = 8 - Number(pending.to[1]),
-            tc = pending.to.charCodeAt(0) - 97;
-          await sendMove(fr, fc, tr, tc, pending.promotion || null, true);
-        } else {
-          premoves = [];
-          notice(
-            "Premove sequence cancelled: " + pending.from + " to " + pending.to + " is illegal."
-          );
-        }
-        renderBoard();
-      }
     } catch (e) {
       notice(e.message, true);
     } finally {
       gameRefreshBusy = false;
     }
+    await processOnlinePremoves();
   }
   async function refreshUser() {
     try {
