@@ -4604,7 +4604,7 @@ window.openOnlineRanked = async function () {
         canvas.width = Math.max(1, Math.round(img.width * scale));
         canvas.height = Math.max(1, Math.round(img.height * scale));
         canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-        const data = canvas.toDataURL("image/jpeg", 0.82);
+        const data = canvas.toDataURL("image/png");
         if (side === "w") editedWhiteAvatar = data;
         else editedBlackAvatar = data;
         previewEditAvatar(
