@@ -355,9 +355,9 @@ body.puzzle-mode #resign {
 .square.last.review-last-blunder{box-shadow:inset 0 0 0 999px #fa412d77!important}
 
 /* Softer reviewed-move highlights: keep the grade colors without overpowering the pieces. */
-.square.last.review-last-brilliant{box-shadow:inset 0 0 0 999px #1baca633!important}
-.square.last.review-last-great{box-shadow:inset 0 0 0 999px #579bff33!important}
-.square.last.review-last-mistake{box-shadow:inset 0 0 0 999px #ffa45940!important}
-.square.last.review-last-inaccuracy{box-shadow:inset 0 0 0 999px #f7c63140!important}
-.square.last.review-last-blunder{box-shadow:inset 0 0 0 999px #fa412d40!important}
-.square.last.review-last-miss{box-shadow:inset 0 0 0 999px #ff776940!important}
+.square.last.review-last-brilliant{box-shadow:inset 0 0 0 999px #1baca622!important}
+.square.last.review-last-great{box-shadow:inset 0 0 0 999px #579bff22!important}
+.square.last.review-last-mistake{box-shadow:inset 0 0 0 999px #ffa4592b!important}
+.square.last.review-last-inaccuracy{box-shadow:inset 0 0 0 999px #f7c6312b!important}
+.square.last.review-last-blunder{box-shadow:inset 0 0 0 999px #fa412d2b!important}
+.square.last.review-last-miss{box-shadow:inset 0 0 0 999px #ff77692b!important}
