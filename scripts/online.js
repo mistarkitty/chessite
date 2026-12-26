@@ -261,6 +261,7 @@
     stopQueue();
     matchMeta = match;
     activeMatch = match.id;
+    $("puzzleBattleView").classList.add("hidden");
     $("lobby").classList.add("hidden");
     $("gameView").classList.remove("hidden");
     $("gameTitle").textContent = "Playing " + match.opponent;
