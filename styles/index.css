@@ -346,3 +346,10 @@ body.puzzle-mode #resign {
 .analysis-row .analysis-grade{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0;white-space:nowrap}
 .analysis-grade-icon{display:block;width:30px;height:30px;min-width:30px;object-fit:contain}
 .analysis-grade-evaluation{font-size:11px;color:var(--muted)}
+
+/* Strong classification overlays for both squares involved in the reviewed move. */
+.square.last.review-last-brilliant{box-shadow:inset 0 0 0 999px #1baca655!important}
+.square.last.review-last-great{box-shadow:inset 0 0 0 999px #579bff55!important}
+.square.last.review-last-mistake{box-shadow:inset 0 0 0 999px #ffa45977!important}
+.square.last.review-last-inaccuracy{box-shadow:inset 0 0 0 999px #f7c63177!important}
+.square.last.review-last-blunder{box-shadow:inset 0 0 0 999px #fa412d77!important}
