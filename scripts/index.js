@@ -225,6 +225,7 @@ window.openOnlineRanked = async function () {
     reviewGame = null,
     reviewPly = 0,
     reviewMoves = [],
+    manualMoveFlairs = Object.create(null),
     analysisToken = 0,
     analysisRunning = false,
     manualResult = null,
@@ -5056,6 +5057,7 @@ window.openOnlineRanked = async function () {
     if (!reviewGame) return;
     reviewArrows = [];
     reviewCircles = [];
+    manualMoveFlairs = Object.create(null);
     reviewMoves = reviewGame.moves || [];
     reviewPly = 0;
     activeVariationId = null;
@@ -6025,6 +6027,55 @@ window.openOnlineRanked = async function () {
         });
       }
       row.append(n, move, grade);
+      const manualWrap = document.createElement("div");
+      manualWrap.className = "manual-flair-control";
+      const manualBadge = document.createElement("span");
+      const manualOptions = {
+        Brilliant: ["!!", "Brilliant"],
+        Great: ["!", "Great"],
+        Best: ["★", "Best"],
+        Forced: ["➜", "Forced"],
+        Excellent: ["🖒", "Excellent"],
+        Good: ["✓", "Good"],
+        Book: ["🕮", "Book"],
+        Inaccuracy: ["?!", "Inaccuracy"],
+        Miss: ["×", "Miss"],
+        Mistake: ["?", "Mistake"],
+        Blunder: ["??", "Blunder"],
+        Extraordinary: ["!!!", "Extraordinary"],
+        Horrible: ["???", "Horrible"],
+        Amazing: ["!!!!", "Amazing"],
+        Disastrous: ["????", "Disastrous"],
+      };
+      const manualValue = branch ? "" : manualMoveFlairs[i] || "";
+      if (manualValue && manualOptions[manualValue]) {
+        manualBadge.className = "manual-move-flair manual-" + manualValue.toLowerCase();
+        manualBadge.textContent = manualOptions[manualValue][0];
+        manualBadge.title = manualValue + " (your annotation)";
+        manualWrap.appendChild(manualBadge);
+      }
+      const manualSelect = document.createElement("select");
+      manualSelect.className = "manual-flair-select";
+      manualSelect.setAttribute("aria-label", "Your classification for " + m.san);
+      const emptyOption = document.createElement("option");
+      emptyOption.value = "";
+      emptyOption.textContent = "Add flair…";
+      manualSelect.appendChild(emptyOption);
+      Object.keys(manualOptions).forEach((name) => {
+        const option = document.createElement("option");
+        option.value = name;
+        option.textContent = manualOptions[name][0] + " " + name;
+        manualSelect.appendChild(option);
+      });
+      manualSelect.value = manualValue;
+      manualSelect.disabled = !!branch;
+      manualSelect.addEventListener("change", () => {
+        if (manualSelect.value) manualMoveFlairs[i] = manualSelect.value;
+        else delete manualMoveFlairs[i];
+        renderReview();
+      });
+      manualWrap.appendChild(manualSelect);
+      row.appendChild(manualWrap);
       const note = document.createElement("textarea");
       note.className = "move-note";
       note.placeholder = "Add a note for this move…";
