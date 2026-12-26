@@ -156,6 +156,36 @@
     $("notice").textContent = message;
     $("notice").classList.toggle("error", error);
   }
+  function renderPlayerIdentity(container, player, ratingText) {
+    if (!container) return;
+    container.replaceChildren();
+    const username = String(player?.username || "Player");
+    const avatarUrl = player?.avatar_data || player?.avatarData || player?.avatar || "";
+    const avatar = document.createElement(avatarUrl ? "img" : "span");
+    avatar.className = "avatar";
+    if (avatarUrl) {
+      avatar.src = avatarUrl;
+      avatar.alt = username + " profile picture";
+      avatar.onerror = () => {
+        avatar.removeAttribute("src");
+        avatar.textContent = username.trim().charAt(0).toUpperCase() || "?";
+      };
+    } else {
+      avatar.textContent = username.trim().charAt(0).toUpperCase() || "?";
+      avatar.setAttribute("aria-label", username + " default profile picture");
+    }
+    const link = document.createElement("a");
+    link.className = "profile-player-link";
+    link.href = "/user.html?username=" + encodeURIComponent(username);
+    link.textContent = username;
+    container.append(avatar, link);
+    if (ratingText) {
+      const rating = document.createElement("span");
+      rating.className = "player-identity-rating";
+      rating.textContent = ratingText;
+      container.appendChild(rating);
+    }
+  }
   function renderUser(u) {
     user = u;
     $("queueBtn").disabled = !u;
@@ -273,33 +303,13 @@
     $("gameView").classList.remove("hidden");
     $("gameTitle").textContent = "Playing " + match.opponent;
     $("gameSubtitle").textContent = match.timeControl;
-    $("opponentName").textContent = "";
-    const oldAvatar = $("opponentAvatar");
-    if (oldAvatar) oldAvatar.remove();
-    const avatar = match.opponentAvatar
-      ? document.createElement("img")
-      : document.createElement("span");
-    avatar.id = "opponentAvatar";
-    avatar.className = "avatar";
-    if (match.opponentAvatar) {
-      avatar.src = match.opponentAvatar;
-      avatar.alt = "";
-      avatar.onerror = () => {
-        avatar.removeAttribute("src");
-        avatar.textContent = (match.opponent || "?").trim().charAt(0).toUpperCase();
-        avatar.setAttribute("aria-label", avatar.textContent + " default avatar");
-      };
-    } else {
-      avatar.textContent = (match.opponent || "?").trim().charAt(0).toUpperCase();
-      avatar.setAttribute("aria-label", avatar.textContent + " default avatar");
-    }
-    $("opponentName").appendChild(avatar);
-    const profileLink = document.createElement("a");
-    profileLink.href = "/user.html?username=" + encodeURIComponent(match.opponent);
-    profileLink.textContent = match.opponent;
-    profileLink.className = "profile-player-link";
-    $("opponentName").appendChild(profileLink);
-    $("opponentRating").textContent = "Rating " + match.opponentRating;
+    renderPlayerIdentity($("opponentName"), {
+      username: match.opponent,
+      avatar_data: match.opponentAvatar
+    });
+    $("opponentRating").textContent = "Elo " + (match.opponentRating ?? "—");
+    renderPlayerIdentity($("myPlayerName"), user, "Elo " + (user?.rating ?? "—"));
+    $("myPlayerRating").textContent = "";
     $("mySide").textContent = "You are " + match.color;
     $("gameResult").classList.add("hidden");
     selected = null;
@@ -474,8 +484,12 @@
     if (!state) return;
     const own = state.you;
     const opponent = state.opponent || {};
-    $("battleOpponentName").textContent = opponent.username || "Opponent";
-    $("battleOpponentRating").textContent = "Puzzle Battle rating " + (opponent.rating || 1000);
+    renderPlayerIdentity($("battleOpponentName"), opponent, "");
+    $("battleOpponentRating").textContent = "Puzzle Battle Elo " + (opponent.rating || 1000);
+    const battleOwnName = $("battleYourIdentity");
+    if (battleOwnName) renderPlayerIdentity(battleOwnName, user, "");
+    const battleTheirName = $("battleTheirIdentity");
+    if (battleTheirName) renderPlayerIdentity(battleTheirName, opponent, "");
     $("battleYourScore").textContent = own.score + " solved";
     $("battleTheirScore").textContent = (opponent.score || 0) + " solved";
     const ownFinalRating =
