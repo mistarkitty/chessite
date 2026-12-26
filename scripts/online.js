@@ -66,8 +66,7 @@
     dragState = null,
     suppressNextClick = false,
     lastRattledCheck = null,
-    lastRenderedPly = null,
-    localMovePending = null;
+    lastRenderedPly = null;
   const soundFiles = {
       move: "Move.mp3",
       capture: "Capture.mp3",
@@ -610,7 +609,6 @@
     if (!fromPremove) premoves = [];
     viewPly = null;
     submitting = true;
-    localMovePending = { from, to };
     try {
       const data = await request("/api/matches/" + activeMatch + "/move", {
         method: "POST",
@@ -623,7 +621,6 @@
       await refreshGame();
       if (e.message !== "Illegal move.") notice(e.message, true);
     } finally {
-      localMovePending = null;
       submitting = false;
     }
   }
