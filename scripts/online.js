@@ -505,10 +505,13 @@
       shownPly === lastRenderedPly + 1;
     const lastMover = shownPly % 2 === 1 ? "white" : "black";
     const isLocalMove = !!(
-      localMovePending && last &&
-      last.from === localMovePending.from && last.to === localMovePending.to
+      localMovePending &&
+      last &&
+      last.from === localMovePending.from &&
+      last.to === localMovePending.to
     );
-    const animateOpponentMove = moveAdvanced && last && lastMover !== matchMeta.color && !isLocalMove;
+    const animateOpponentMove =
+      moveAdvanced && last && lastMover !== matchMeta.color && !isLocalMove;
     if (isLocalMove) localMovePending = null;
     lastRenderedPly = shownPly;
     if (!checkedKing) lastRattledCheck = null;
