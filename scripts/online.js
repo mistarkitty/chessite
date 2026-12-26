@@ -1097,7 +1097,8 @@
       return;
     }
     if (game.turn !== matchMeta.color) {
-      await queueOnlinePremove(fromSq, toSq, pieceAtSquare);
+      const movingPiece = projectedBoard?.[from.r]?.[from.c] || null;
+      await queueOnlinePremove(fromSq, toSq, movingPiece);
       return;
     }
     const legal = (game.legalMoves || []).some((m) => m.from === fromSq && m.to === toSq);
