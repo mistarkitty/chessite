@@ -6699,6 +6699,7 @@ window.openOnlineRanked = async function () {
     $("modeSettings").classList.remove("hidden");
   };
   $("choosePuzzles").onclick = startPuzzleMode;
+  $("puzzleHint").onclick = usePuzzleHint;
   $("nextPuzzle").onclick = startPuzzleMode;
   $("exitPuzzles").onclick = () => {
     document.body.classList.remove("puzzle-mode");
