@@ -3075,7 +3075,13 @@ window.openOnlineRanked = async function () {
     if (puzzleBusy || puzzleUserMoveIndex >= puzzleUserMoves.length) return;
     const attempted = from + to + (promotionPiece || "");
     const expected = puzzleUserMoves[puzzleUserMoveIndex];
-    if (attempted !== expected) {
+    let accepted = attempted === expected;
+    if (!accepted) {
+      const alternative = new Chess(game.fen());
+      const alternativeMove = alternative.move({ from, to, promotion: promotionPiece || "q" });
+      accepted = !!alternativeMove && alternative.in_checkmate();
+    }
+    if (!accepted) {
       $("puzzleStatus").textContent = "Incorrect. The solution is different. Try another puzzle.";
       $("puzzleProgress").textContent = "Puzzle not solved.";
       puzzleBusy = true;
@@ -3093,10 +3099,11 @@ window.openOnlineRanked = async function () {
     if (puzzleUserMoveIndex >= puzzleUserMoves.length) {
       const targetRating = Number($("puzzleProgress").dataset.rating || 1500);
       const expectedScore = 1 / (1 + Math.pow(10, (targetRating - puzzleRating) / 400));
-      puzzleRating += Math.max(2, Math.round(24 * (1 - expectedScore)));
+      const ratingGain = Math.max(2, Math.round(24 * (1 - expectedScore)));
+      puzzleRating += ratingGain;
       updatePuzzleRating();
       $("nextPuzzle").disabled = false;
-      $("puzzleStatus").textContent = "Solved! +8 Puzzle Elo";
+      $("puzzleStatus").textContent = "Solved! +" + ratingGain + " Puzzle Elo";
       $("puzzleProgress").textContent =
         "You found the full " + puzzleUserMoves.length + "-move solution.";
       renderMoves();
