@@ -893,7 +893,7 @@
       for (let vc = 0; vc < 8; vc++) {
         const r = white ? vr : 7 - vr,
           c = white ? vc : 7 - vc,
-          p = board[r][c],
+          p = projectedBoard[r][c],
           sq = document.createElement("button");
         sq.type = "button";
         sq.dataset.row = r;
@@ -996,6 +996,42 @@
       }
     animateOnlinePieces(previousPieces, last, animateOpponentMove);
   }
+  function chooseOnlinePromotion(color) {
+    return new Promise((resolve) => {
+      const modal = $("promotion"), choices = $("promotionChoices");
+      choices.innerHTML = "";
+      ["q", "r", "b", "n"].forEach((type) => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.setAttribute("aria-label", "Promote to " + ({q:"queen",r:"rook",b:"bishop",n:"knight"}[type]));
+        const image = document.createElement("img");
+        image.className = "promotion-piece";
+        image.alt = "";
+        image.src = pieceAsset(color, type);
+        button.appendChild(image);
+        button.addEventListener("click", () => {
+          modal.classList.add("hidden");
+          resolve(type);
+        }, { once: true });
+        choices.appendChild(button);
+      });
+      modal.classList.remove("hidden");
+    });
+  }
+  async function queueOnlinePremove(from, to, piece) {
+    let promotion = null;
+    const reachesBackRank = piece && piece.toLowerCase() === "p" &&
+      ((piece === piece.toUpperCase() && to.endsWith("8")) ||
+       (piece === piece.toLowerCase() && to.endsWith("1")));
+    if (reachesBackRank) {
+      promotion = await chooseOnlinePromotion(piece === piece.toUpperCase() ? "w" : "b");
+      if (!promotion) return;
+    }
+    premoves.push({ from, to, promotion });
+    selected = null;
+    notice("Premove " + premoves.length + " queued: " + from + " to " + to);
+    renderBoard();
+  }
   async function sendMove(fr, fc, tr, tc, promotion = null, fromPremove = false) {
     if (!game || game.status === "finished" || submitting || game.turn !== matchMeta.color) return;
     const from = String.fromCharCode(97 + fc) + (8 - fr),
@@ -1003,15 +1039,9 @@
     const choices = (game.legalMoves || []).filter(
       (m) => m.from === from && m.to === to && m.promotion
     );
-    if (choices.length && !promotion && fromPremove) promotion = "q";
     if (choices.length && !promotion) {
-      const answer = prompt("Promote pawn to: Q (queen), R (rook), B (bishop), or N (knight)", "q");
-      if (answer === null) return;
-      promotion = answer.trim().toLowerCase();
-      if (!["q", "r", "b", "n"].includes(promotion)) {
-        notice("Choose q, r, b, or n.", true);
-        return;
-      }
+      promotion = await chooseOnlinePromotion(matchMeta.color === "white" ? "w" : "b");
+      if (!promotion) return;
     }
     const previous = game;
     selected = null;
@@ -1057,10 +1087,7 @@
       return;
     }
     if (game.turn !== matchMeta.color) {
-      premoves.push({ from: fromSq, to: toSq });
-      selected = null;
-      notice("Premove " + premoves.length + " queued: " + fromSq + " to " + toSq);
-      renderBoard();
+      await queueOnlinePremove(fromSq, toSq, pieceAtSquare);
       return;
     }
     const legal = (game.legalMoves || []).some((m) => m.from === fromSq && m.to === toSq);
@@ -1118,10 +1145,7 @@
         return;
       }
       if (game.turn !== matchMeta.color) {
-        premoves.push({ from: fromSq, to: toSq });
-        selected = null;
-        notice("Premove " + premoves.length + " queued: " + fromSq + " to " + toSq);
-        renderBoard();
+        await queueOnlinePremove(fromSq, toSq, p);
         return;
       }
       const legal = (game.legalMoves || []).some((m) => m.from === fromSq && m.to === toSq);
