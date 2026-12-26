@@ -10,7 +10,11 @@ window.openOnlineRanked = async function () {
   "use strict";
   const $ = (id) => document.getElementById(id),
     screens = ["home", "modes", "games", "published", "ongoing", "spectate", "play", "review"];
-  let puzzlePv = [],
+  let puzzleHintArrows = [],
+    puzzleAttemptsLeft = 3,
+    puzzleHintUsed = false,
+    puzzleCurrentThemes = [],
+    puzzlePv = [],
     puzzleUserMoves = [],
     puzzleUserMoveIndex = 0,
     puzzleRating = Number(localStorage.getItem("chessite-puzzle-elo") || 1000),
@@ -1422,7 +1426,7 @@ window.openOnlineRanked = async function () {
       }
       target.appendChild(el);
     });
-    renderArrows(target, target.id === "reviewBoard" ? reviewArrows : gameArrows);
+    renderArrows(target, target.id === "reviewBoard" ? reviewArrows : [...gameArrows, ...(target.id === "reviewBoard" ? [] : puzzleHintArrows)]);
     if (target.id === "reviewBoard") animateBoardPieces(target, previousPieces, last);
   }
   function arrowPoint(square) {
@@ -2950,6 +2954,9 @@ window.openOnlineRanked = async function () {
     puzzleRating = Math.max(100, Math.min(4000, puzzleRating));
     localStorage.setItem("chessite-puzzle-elo", String(puzzleRating));
     $("puzzleRating").textContent = String(puzzleRating);
+    $("puzzleAttempts").textContent = "3 chances left";
+    $("puzzleHint").disabled = false;
+    $("puzzleHint").textContent = "Use hint";
   }
   function puzzleObjective(themes) {
     const tags = new Set(themes || []);
@@ -2999,6 +3006,9 @@ window.openOnlineRanked = async function () {
     mode = "puzzle";
     puzzleBusy = true;
     puzzlePv = [];
+    puzzleHintArrows = [];
+    puzzleAttemptsLeft = 3;
+    puzzleHintUsed = false;
     puzzleUserMoves = [];
     puzzleUserMoveIndex = 0;
     manualResult = null;
@@ -3114,6 +3124,9 @@ window.openOnlineRanked = async function () {
       flipped = game.turn() === "b";
       $("puzzleProgress").dataset.rating = String(selectedPuzzle.rating);
       $("puzzlePrompt").textContent = puzzleObjective(selectedPuzzle.themes);
+      $("puzzleAttempts").textContent = "3 chances left";
+      puzzleHintArrows = [];
+      puzzleCurrentThemes = selectedPuzzle.themes;
       $("puzzleStatus").textContent = "Your move.";
       $("puzzleProgress").textContent = "";
       puzzleBusy = false;
@@ -3127,6 +3140,38 @@ window.openOnlineRanked = async function () {
       renderMoves();
     }
   }
+  function usePuzzleHint() {
+    if (mode !== "puzzle" || puzzleBusy || puzzleHintUsed || !puzzleUserMoves.length) return;
+    puzzleHintUsed = true;
+    $("puzzleHint").disabled = true;
+    $("puzzleHint").textContent = "Hint used";
+    const firstMove = puzzleUserMoves[puzzleUserMoveIndex];
+    if (puzzleUserMoves.length === 1) {
+      puzzleHintArrows = [{ from: firstMove.slice(0, 2), to: firstMove.slice(2, 4) }];
+      $("puzzleProgress").textContent = "Follow the arrow to find the move.";
+      renderBoard();
+      return;
+    }
+    const tags = new Set(puzzleCurrentThemes || []);
+    const hints = [
+      ["fork", "Look for a move that attacks two pieces at once."],
+      ["skewer", "Attack a valuable piece so it must move, exposing another piece behind it."],
+      ["pin", "Look for a piece that cannot move without exposing something more valuable."],
+      ["hangingPiece", "Look for an undefended piece you can win."],
+      ["trappedPiece", "Find a way to restrict the opponent's piece until it can be captured."],
+      ["discoveredAttack", "Move one piece to uncover an attack from another."],
+      ["doubleCheck", "Look for a move that gives check with two pieces at once."],
+      ["backRankMate", "Look for a mating attack along the opponent's back rank."],
+      ["deflection", "Try to distract a defender from the piece or square it protects."],
+      ["attraction", "Try to lure an enemy piece onto a vulnerable square."],
+      ["sacrifice", "Consider giving up material to gain a stronger tactical result."],
+      ["mateIn2", "Look for a forcing first move. The follow-up should leave no escape from mate."],
+      ["mateIn1", "Look for a direct checkmate."],
+      ["promotion", "Look for a pawn that can advance to its final rank."],
+    ];
+    const hint = hints.find(([tag]) => tags.has(tag));
+    $("puzzleProgress").textContent = hint ? hint[1] : "Look for forcing moves: checks, captures, and threats.";
+  }
   async function submitPuzzleMove(from, to, promotionPiece) {
     if (puzzleBusy || puzzleUserMoveIndex >= puzzleUserMoves.length) return;
     const attempted = from + to + (promotionPiece || "");
@@ -3138,12 +3183,19 @@ window.openOnlineRanked = async function () {
       accepted = !!alternativeMove && alternative.in_checkmate();
     }
     if (!accepted) {
-      $("puzzleStatus").textContent = "Incorrect. The solution is different. Try another puzzle.";
-      $("puzzleProgress").textContent = "Puzzle not solved.";
-      puzzleBusy = true;
-      puzzleRating = Math.max(100, puzzleRating - 8);
+      puzzleAttemptsLeft--;
+      $("puzzleAttempts").textContent = puzzleAttemptsLeft + (puzzleAttemptsLeft === 1 ? " chance left" : " chances left");
+      puzzleRating = Math.max(100, puzzleRating - 4);
       updatePuzzleRating();
-      $("nextPuzzle").disabled = false;
+      if (puzzleAttemptsLeft <= 0) {
+        $("puzzleStatus").textContent = "No chances left. The puzzle is over.";
+        $("puzzleProgress").textContent = "The correct move was " + expected.slice(0, 2) + " to " + expected.slice(2, 4) + ".";
+        puzzleBusy = true;
+        $("nextPuzzle").disabled = false;
+      } else {
+        $("puzzleStatus").textContent = "Not quite. Try again.";
+        $("puzzleProgress").textContent = "You have " + puzzleAttemptsLeft + " chances remaining.";
+      }
       playSound("move");
       return;
     }
