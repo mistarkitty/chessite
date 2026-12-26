@@ -200,7 +200,6 @@
     mistake: "?",
     miss: "×",
     blunder: "??",
-    tricky: "!?",
   };
   function renderFlairPreview() {
     const value = $("profileFlair").value,
