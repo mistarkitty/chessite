@@ -2959,9 +2959,6 @@ window.openOnlineRanked = async function () {
     puzzleRating = Math.max(100, Math.min(4000, puzzleRating));
     localStorage.setItem("chessite-puzzle-elo", String(puzzleRating));
     $("puzzleRating").textContent = String(puzzleRating);
-    $("puzzleAttempts").textContent = "3 chances left";
-    $("puzzleHint").disabled = false;
-    $("puzzleHint").textContent = "Use hint";
   }
   function puzzleObjective(themes) {
     const tags = new Set(themes || []);
@@ -3193,9 +3190,9 @@ window.openOnlineRanked = async function () {
       puzzleAttemptsLeft--;
       $("puzzleAttempts").textContent =
         puzzleAttemptsLeft + (puzzleAttemptsLeft === 1 ? " chance left" : " chances left");
-      puzzleRating = Math.max(100, puzzleRating - 4);
-      updatePuzzleRating();
       if (puzzleAttemptsLeft <= 0) {
+        puzzleRating = Math.max(100, puzzleRating - 4);
+        updatePuzzleRating();
         $("puzzleStatus").textContent = "No chances left. The puzzle is over.";
         $("puzzleProgress").textContent =
           "The correct move was " + expected.slice(0, 2) + " to " + expected.slice(2, 4) + ".";
