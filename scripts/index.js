@@ -4839,7 +4839,16 @@ window.openOnlineRanked = async function () {
   function startLocalClock() {
     const selectedTime = $("localTimeControl").value,
       value = selectedTime.split("+");
-    const ultraControls = new Set(["30s+1s", "30s+0s", "15s+2s", "15s+0s", "30+1", "30+0", "15+2", "15+0"]);
+    const ultraControls = new Set([
+      "30s+1s",
+      "30s+0s",
+      "15s+2s",
+      "15s+0s",
+      "30+1",
+      "30+0",
+      "15+2",
+      "15+0",
+    ]);
     const parseClockPart = (part, defaultUnit = "s") => {
       const match = String(part).match(/^(\d+)(s|m|h)?$/);
       if (!match) return 0;
