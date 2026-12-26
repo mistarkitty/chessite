@@ -150,6 +150,7 @@
       notice("Sign in or create an account.");
       return;
     }
+    $("deleteAccountSection").classList.toggle("hidden", u.username.toLowerCase() !== "mistarkitty");
     $("profileName").textContent = u.username;
     $("profileDescription").value = u.profile_description || "";
     $("profileCountry").value =
@@ -295,6 +296,27 @@
       notice(err.message, true);
     } finally {
       $("authSubmit").disabled = false;
+    }
+  };
+  $("deleteAccountBtn").onclick = async () => {
+    if (!user || user.username.toLowerCase() !== "mistarkitty") return;
+    const confirmation = prompt(
+      "PERMANENTLY delete your admin account, games, profile, and login sessions. This cannot be undone. Type " +
+        user.username +
+        " to confirm."
+    );
+    if (confirmation === null) return;
+    try {
+      const result = await request("/api/account/delete", {
+        method: "POST",
+        body: JSON.stringify({ confirmUsername: confirmation }),
+      });
+      if (!result.deleted) throw new Error("Account deletion was not confirmed by the server.");
+      user = null;
+      localStorage.removeItem("chessite-puzzle-elo");
+      location.replace("/");
+    } catch (error) {
+      notice(error.message, true);
     }
   };
   $("logoutBtn").onclick = async () => {
