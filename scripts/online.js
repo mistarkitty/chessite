@@ -522,7 +522,11 @@
         sq.dataset.col = c;
         sq.className = "sq " + ((r + c) % 2 === 0 ? "light" : "dark");
         const algebraic = String.fromCharCode(97 + c) + (8 - r);
-        if (algebraic === checkedKing && localStorage.getItem("chessite-king-rattling") === "true" && lastRattledCheck !== checkedKing) {
+        if (
+          algebraic === checkedKing &&
+          localStorage.getItem("chessite-king-rattling") === "true" &&
+          lastRattledCheck !== checkedKing
+        ) {
           sq.classList.add("in-check");
           lastRattledCheck = checkedKing;
         }
