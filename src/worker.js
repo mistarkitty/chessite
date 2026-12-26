@@ -280,7 +280,7 @@ async function currentUser(request, env) {
   const token = cookie(request);
   if (!token) return null;
   const row = await env.DB.prepare(
-    "SELECT u.id,u.username,u.playfab_id,u.rating,u.puzzle_rating,u.puzzle_battle_rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.ultrabullet_rating,u.classical_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data,u.profile_description,u.country_code FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?"
+    "SELECT u.id,u.username,u.playfab_id,u.rating,u.puzzle_rating,u.puzzle_battle_rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.ultrabullet_rating,u.classical_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data,u.profile_description,u.country_code,u.chess_title,u.custom_title FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?"
   )
     .bind(await hash(token), Date.now())
     .first();
@@ -891,7 +891,26 @@ async function api(request, env, url) {
       .filter(Boolean);
     return json({ games }, 200, { "cache-control": "no-store" });
   }
-  const publicUserRoute = path.match(/^\/api\/users\/([^/]+)$/i);
+  if (path === "/api/admin/user-titles" && method === "PUT") {
+    const admin = await currentUser(request, env);
+    if (!admin || admin.username.toLowerCase() !== "mistarkitty")
+      return json({ error: "Owner access required." }, 403);
+    const body = await request.json().catch(() => ({}));
+    const username = typeof body.username === "string" ? body.username.trim() : "";
+    const chessTitle = typeof body.chessTitle === "string" ? body.chessTitle.trim().toUpperCase() : "";
+    const customTitle = typeof body.customTitle === "string" ? body.customTitle.trim() : "";
+    const officialTitles = new Set(["", "GM", "WGM", "IM", "WIM", "FM", "WFM", "CM", "WCM"]);
+    if (!validUsername(username)) return json({ error: "Enter a valid username." }, 400);
+    if (!officialTitles.has(chessTitle)) return json({ error: "Choose a valid chess title." }, 400);
+    if (customTitle.length > 24 || /[<>\\n\\r]/.test(customTitle))
+      return json({ error: "Custom titles must be 24 characters or fewer and cannot contain markup." }, 400);
+    const target = await env.DB.prepare("SELECT id,username FROM users WHERE username=? COLLATE NOCASE").bind(username).first();
+    if (!target) return json({ error: "Player not found." }, 404);
+    await env.DB.prepare("UPDATE users SET chess_title=?,custom_title=? WHERE id=?")
+      .bind(chessTitle || null, customTitle || null, target.id).run();
+    return json({ ok: true, username: target.username, chess_title: chessTitle, custom_title: customTitle });
+  }
+  const publicUserRoute = path.match(/^\\/api\\/users\\/([^/]+)$/i);
   if (publicUserRoute && method === "GET") {
     let username;
     try {
@@ -903,7 +922,7 @@ async function api(request, env, url) {
     const viewer = await currentUser(request, env);
     const isAdmin = !!viewer && viewer.username.toLowerCase() === "mistarkitty";
     const row = await env.DB.prepare(
-      "SELECT id,username,avatar_data,profile_description,country_code,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned FROM users WHERE username=? COLLATE NOCASE"
+      "SELECT id,username,avatar_data,profile_description,country_code,chess_title,custom_title,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned FROM users WHERE username=? COLLATE NOCASE"
     )
       .bind(username)
       .first();
