@@ -339,3 +339,7 @@ body.puzzle-mode #resign {
 .analysis-row .manual-move-grade img{display:block;width:100%;height:100%;object-fit:contain}
 .analysis-row{min-width:0;overflow:visible}
 .analysis-table{overflow:visible}
+
+.analysis-row .analysis-grade{display:flex;align-items:center;justify-content:flex-end;gap:6px;min-width:0;white-space:nowrap}
+.analysis-grade-icon{display:block;width:30px;height:30px;min-width:30px;object-fit:contain}
+.analysis-grade-evaluation{font-size:11px;color:var(--muted)}
