@@ -255,5 +255,5 @@ html[data-board-style="rgb"] .square.dark,html[data-board-style="rgb"] .fen-buil
 .square .move-rating-tag.review-special.great{background:#579bff}
 .square .move-rating-tag.review-special .rating-symbol{font-size:14px;font-weight:900}
 .square.in-check,.sq.in-check{background-image:none!important;box-shadow:none!important;position:relative;isolation:isolate;z-index:0}
-.square.in-check::before,.sq.in-check::before{content:"";position:absolute;inset:0;z-index:0;pointer-events:none;background:radial-gradient(circle at center,rgba(255,20,20,.38) 0%,rgba(220,0,0,.2) 34%,rgba(180,0,0,.06) 52%,transparent 68%)}
+.square.in-check::before,.sq.in-check::before{content:"";position:absolute;inset:-24%;z-index:0;pointer-events:none;background:radial-gradient(circle at center,rgba(255,0,0,.68) 0%,rgba(245,0,0,.48) 38%,rgba(210,0,0,.24) 66%,rgba(170,0,0,.08) 82%,transparent 100%)}
 .square.in-check .piece,.sq.in-check .piece{position:relative;z-index:1;filter:none!important}
