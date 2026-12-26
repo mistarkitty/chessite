@@ -1136,7 +1136,7 @@ async function api(request, env, url) {
   if (path === "/api/puzzles/rating" && (method === "GET" || method === "PUT")) {
     const user = await currentUser(request, env);
     if (!user) return json({ error: "Sign in to sync your Puzzle Elo." }, 401);
-    if (method === "GET") return json({ rating: Number(user.puzzle_rating) || 1000 });
+    if (method === "GET") return json({ rating: Number(user.puzzle_rating) || 1000, username: user.username });
     const body = await request.json().catch(() => null);
     if (!body || !Number.isInteger(body.rating) || body.rating < 100 || body.rating > 4000)
       return json({ error: "Invalid Puzzle Elo." }, 400);
