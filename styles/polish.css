@@ -376,3 +376,5 @@ input:focus,select:focus,textarea:focus{border-color:#e45b62!important}
   transform-origin:top left;
   will-change:transform;
 }
+
+.square.in-check::before,.sq.in-check::before{content:none!important;display:none!important}
