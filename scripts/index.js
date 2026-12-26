@@ -6043,7 +6043,8 @@ window.openOnlineRanked = async function () {
         Mistake: "/mistake.svg",
         Blunder: "/blunder.svg",
       };
-      const actualGrade = result && result.grade ? result.grade : branchEval && branchEval.moveGrade;
+      const actualGrade =
+        result && result.grade ? result.grade : branchEval && branchEval.moveGrade;
       if (actualGrade && gradeAssets[actualGrade]) {
         const originalText = grade.textContent;
         const separator = originalText.indexOf(" · ");
