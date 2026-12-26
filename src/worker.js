@@ -58,12 +58,16 @@ const timeControls = new Set([
   "30+0",
   "15+2",
   "15+0",
+  "30s+1s",
+  "30s+0s",
+  "15s+2s",
+  "15s+0s",
   "30m+1",
   "30m+0",
   "1h+0",
   "inf",
 ]);
-const ultraControls = new Set(["10s+1", "10s+0", "30+1", "30+0", "15+2", "15+0"]);
+const ultraControls = new Set(["10s+1", "10s+0", "30+1", "30+0", "15+2", "15+0", "30s+1s", "30s+0s", "15s+2s", "15s+0s"]);
 const classicalControls = new Set(["30m+1", "30m+0", "1h+0", "inf"]);
 const parseControl = (tc) => {
   if (tc === "inf") return { initial: Number.POSITIVE_INFINITY, increment: 0 };
@@ -72,8 +76,8 @@ const parseControl = (tc) => {
     return { initial: 1800000, increment: tc.endsWith("+1") ? 1000 : 0 };
   if (tc === "10s+1" || tc === "10s+0")
     return { initial: 10000, increment: tc.endsWith("+1") ? 1000 : 0 };
-  if (["30+1", "30+0", "15+2", "15+0"].includes(tc)) {
-    const [base, increment] = tc.split("+").map(Number);
+  if (ultraControls.has(tc)) {
+    const [base, increment] = tc.split("+").map((part) => Number.parseInt(part, 10));
     return { initial: base * 1000, increment: increment * 1000 };
   }
   const [base, increment] = tc.split("+").map(Number);
@@ -1312,7 +1316,7 @@ async function api(request, env, url) {
       sort = url.searchParams.get("sort") || "watching-desc",
       cutoff = Date.now() - 10000;
     const rows = await env.DB.prepare(
-      "SELECT m.id,m.status,m.time_control AS timeControl,m.created_at,m.rated,w.username AS white,b.username AS black,COALESCE((SELECT COUNT(*) FROM match_spectators s WHERE s.match_id=m.id AND s.last_seen>?),0) AS spectators,CASE WHEN m.time_control IN ('inf','1h+0','30m+1','30m+0') THEN w.classical_rating WHEN m.time_control IN ('10s+1','10s+0','30+1','30+0','15+2','15+0') THEN w.ultrabullet_rating WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=2 THEN w.bullet_rating WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=5 THEN w.blitz_rating ELSE w.rapid_rating END AS whiteElo,CASE WHEN m.time_control IN ('inf','1h+0','30m+1','30m+0') THEN b.classical_rating WHEN m.time_control IN ('10s+1','10s+0','30+1','30+0','15+2','15+0') THEN b.ultrabullet_rating WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=2 THEN b.bullet_rating WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=5 THEN b.blitz_rating ELSE b.rapid_rating END AS blackElo FROM matches m JOIN users w ON w.id=m.white_id JOIN users b ON b.id=m.black_id WHERE m.status IN ('matched','active') AND m.white_id!='chessite-randomfish' AND m.black_id!='chessite-randomfish' AND (?='all' OR (?='ranked' AND m.rated=1) OR (?='unranked' AND m.rated=0)) LIMIT 200"
+      "SELECT m.id,m.status,m.time_control AS timeControl,m.created_at,m.rated,w.username AS white,b.username AS black,COALESCE((SELECT COUNT(*) FROM match_spectators s WHERE s.match_id=m.id AND s.last_seen>?),0) AS spectators,CASE WHEN m.time_control IN ('inf','1h+0','30m+1','30m+0') THEN w.classical_rating WHEN m.time_control IN ('10s+1','10s+0','30+1','30+0','15+2','15+0','30s+1s','30s+0s','15s+2s','15s+0s') THEN w.ultrabullet_rating WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=2 THEN w.bullet_rating WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=5 THEN w.blitz_rating ELSE w.rapid_rating END AS whiteElo,CASE WHEN m.time_control IN ('inf','1h+0','30m+1','30m+0') THEN b.classical_rating WHEN m.time_control IN ('10s+1','10s+0','30+1','30+0','15+2','15+0') THEN b.ultrabullet_rating WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=2 THEN b.bullet_rating WHEN CAST(substr(m.time_control,1,instr(m.time_control,'+')-1) AS INTEGER)<=5 THEN b.blitz_rating ELSE b.rapid_rating END AS blackElo FROM matches m JOIN users w ON w.id=m.white_id JOIN users b ON b.id=m.black_id WHERE m.status IN ('matched','active') AND m.white_id!='chessite-randomfish' AND m.black_id!='chessite-randomfish' AND (?='all' OR (?='ranked' AND m.rated=1) OR (?='unranked' AND m.rated=0)) LIMIT 200"
     )
       .bind(cutoff, filter, filter, filter)
       .all();
