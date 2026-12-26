@@ -63,6 +63,20 @@
       const title = document.createElement("div");
       title.className = "username";
       title.textContent = u.username;
+      if (u.chess_title) {
+        const badge = document.createElement("span");
+        badge.className = "chess-title-badge";
+        badge.textContent = u.chess_title;
+        badge.title = "Chess title";
+        title.prepend(badge);
+      }
+      if (u.custom_title) {
+        const badge = document.createElement("span");
+        badge.className = "custom-title-badge";
+        badge.textContent = u.custom_title;
+        badge.title = "Custom title";
+        title.prepend(badge);
+      }
       if (u.is_banned) {
         const banned = document.createElement("span");
         banned.textContent = " [BANNED]";
@@ -269,6 +283,58 @@
         });
         moderation.append(moderationStatus, ban, remove);
         section.appendChild(moderation);
+        const titlePanel = document.createElement("div");
+        titlePanel.style.cssText = "margin:18px 0;padding:14px;border:1px solid #4a4d55;background:#222427";
+        const titleHeading = document.createElement("h3");
+        titleHeading.textContent = "Assign player titles";
+        const titleNote = document.createElement("p");
+        titleNote.className = "muted";
+        titleNote.textContent = "Official chess title and custom blue title are independent. Leave either blank to remove it.";
+        const titleUser = document.createElement("input");
+        titleUser.value = u.username;
+        titleUser.placeholder = "Username";
+        titleUser.maxLength = 20;
+        titleUser.style.cssText = "display:block;width:100%;margin:8px 0;padding:9px;background:#17191d;color:#fff;border:1px solid #555";
+        const official = document.createElement("select");
+        official.style.cssText = titleUser.style.cssText;
+        for (const value of ["", "GM", "WGM", "IM", "WIM", "FM", "WFM", "CM", "WCM"]) {
+          const option = document.createElement("option");
+          option.value = value;
+          option.textContent = value || "No official title";
+          official.appendChild(option);
+        }
+        official.value = u.chess_title || "";
+        const custom = document.createElement("input");
+        custom.value = u.custom_title || "";
+        custom.placeholder = "Custom blue title (anything you want)";
+        custom.maxLength = 24;
+        custom.style.cssText = titleUser.style.cssText;
+        const saveTitles = document.createElement("button");
+        saveTitles.type = "button";
+        saveTitles.textContent = "Save titles";
+        saveTitles.style.cssText = "padding:9px 14px;background:#8ab4f8;color:#17191d;border:0;font-weight:700;cursor:pointer";
+        const titleStatus = document.createElement("div");
+        titleStatus.className = "muted";
+        titleStatus.style.marginTop = "8px";
+        saveTitles.addEventListener("click", async () => {
+          saveTitles.disabled = true;
+          try {
+            const response = await fetch("/api/admin/user-titles", {
+              method: "PUT", credentials: "same-origin",
+              headers: { "content-type": "application/json" },
+              body: JSON.stringify({ username: titleUser.value.trim(), chessTitle: official.value, customTitle: custom.value.trim() })
+            });
+            const result = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(result.error || "Could not save titles.");
+            titleStatus.textContent = "Titles saved for " + result.username + ".";
+            location.reload();
+          } catch (error) {
+            titleStatus.textContent = error.message;
+            saveTitles.disabled = false;
+          }
+        });
+        titlePanel.append(titleHeading, titleNote, titleUser, official, custom, saveTitles, titleStatus);
+        section.appendChild(titlePanel);
         const list = document.createElement("div");
         list.className = "games";
         if (!payload.games?.length) {
