@@ -157,7 +157,9 @@
     $("notice").classList.toggle("error", error);
   }
   function renderPlayerIdentity(avatarId, nameId, ratingId, player, ratingText) {
-    const avatar = $(avatarId), name = $(nameId), rating = $(ratingId);
+    const avatar = $(avatarId),
+      name = $(nameId),
+      rating = $(ratingId);
     if (!avatar || !name || !rating) return;
     const username = String(player?.username || "Player");
     const avatarUrl = player?.avatar_data || player?.avatarData || player?.avatar || "";
@@ -321,10 +323,16 @@
     $("gameView").classList.remove("hidden");
     $("gameTitle").textContent = "Playing " + match.opponent;
     $("gameSubtitle").textContent = match.timeControl;
-    renderPlayerIdentity("opponentAvatar", "opponentName", "opponentRating", {
-      username: match.opponent,
-      avatar_data: match.opponentAvatar,
-    }, "Elo " + (match.opponentRating ?? "—"));
+    renderPlayerIdentity(
+      "opponentAvatar",
+      "opponentName",
+      "opponentRating",
+      {
+        username: match.opponent,
+        avatar_data: match.opponentAvatar,
+      },
+      "Elo " + (match.opponentRating ?? "—")
+    );
     const tc = String(match.timeControl || "");
     const myRating = /^(30m|1h|inf)/.test(tc)
       ? user?.classical_rating
@@ -335,7 +343,13 @@
           : Number(tc.split("+")[0]) <= 5
             ? user?.blitz_rating
             : user?.rapid_rating;
-    renderPlayerIdentity("myPlayerAvatar", "myPlayerName", "myPlayerRating", user, "Elo " + (myRating ?? user?.rating ?? "—"));
+    renderPlayerIdentity(
+      "myPlayerAvatar",
+      "myPlayerName",
+      "myPlayerRating",
+      user,
+      "Elo " + (myRating ?? user?.rating ?? "—")
+    );
     $("mySide").textContent = "You are " + match.color;
     $("gameResult").classList.add("hidden");
     selected = null;
