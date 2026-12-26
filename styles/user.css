@@ -31,3 +31,17 @@ body>main>h1{font-size:25px;margin:0 0 14px}
 
 /* Cburnett king artwork has a taller visual silhouette; scale it to match the other piece flairs. */
 .flair-preview img[src$="/wK.svg"],.flair-preview img[src$="/bK.svg"],.profile-flair img[src$="/wK.svg"],.profile-flair img[src$="/bK.svg"]{width:21px;height:21px}
+
+
+/* Decorative special profile flairs. These are not move-evaluation classes. */
+.special-move-flair{
+  width:28px;height:28px;min-width:28px;display:inline-grid;place-items:center;
+  border-radius:50%;font-size:10px;line-height:1;font-weight:900;letter-spacing:-.06em;
+  color:#fff!important;text-shadow:0 1px 2px #0008;vertical-align:middle;
+  box-shadow:0 1px 3px #0005;
+}
+.flair-preview .special-move-flair{width:30px;height:30px;min-width:30px;font-size:10px}
+.special-move-flair-extraordinary{background:#d000a8}
+.special-move-flair-horrible{background:#760016}
+.special-move-flair-amazing{background:#f06bb5}
+.special-move-flair-disastrous{background:#090909}
