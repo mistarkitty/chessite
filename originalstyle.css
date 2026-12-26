@@ -350,3 +350,48 @@ body>main{width:min(100%,1440px)}
 .square.in-check::before,.sq.in-check::before{content:none!important;display:none!important}
 
 .play-mode-choices,.offline-submenu{max-width:100%;width:100%;margin:0;gap:10px}.play-mode-choices .mode-option,.offline-submenu .mode-option{min-height:88px}.offline-submenu{margin-top:12px}.puzzle-mode #movesPanel,.puzzle-mode .side-tabs,.puzzle-mode #detailsPanel{display:none!important}.puzzle-mode #puzzlePanel{display:block!important;width:100%;background:var(--panel);border:1px solid var(--line);padding:16px}.puzzle-rating-row{display:flex;justify-content:space-between;align-items:center;font-size:14px;margin-bottom:12px;color:var(--muted)}.puzzle-rating-row strong{font-size:24px;color:var(--text);font-variant-numeric:tabular-nums}.puzzle-progress{font-size:13px;color:var(--muted);margin:12px 0 18px;min-height:22px}.puzzle-actions{display:flex;gap:8px;flex-wrap:wrap}.puzzle-actions button{flex:1;min-width:110px}.puzzle-mode #gameTitle{font-size:26px}.puzzle-mode #liveEvalColumn{display:none!important}
+
+
+/* CHESSITE color themes. Classic remains the default layout and palette. */
+html[data-site-theme="classic"]{
+  --bg:#18191b;--panel:#222427;--panel-raised:#292b2f;--line:#383a3f;
+  --text:#ededed;--muted:#a3a5aa;--accent:#8ab4f8;
+}
+html[data-site-theme="red"]{
+  --bg:#1d1719;--panel:#2b2023;--panel-raised:#38272b;--line:#59343d;
+  --text:#f3e9eb;--muted:#c0a6ab;--accent:#ef6678;
+}
+html[data-site-theme="green"]{
+  --bg:#151c19;--panel:#202b25;--panel-raised:#29382f;--line:#3b5948;
+  --text:#e8f1eb;--muted:#a6b9ac;--accent:#70c58c;
+}
+html[data-site-theme="pink"]{
+  --bg:#201820;--panel:#302331;--panel-raised:#3c2b3e;--line:#604361;
+  --text:#f5eaf4;--muted:#c7a9c5;--accent:#f08acb;
+}
+html[data-site-theme="purple"]{
+  --bg:#1b1722;--panel:#282131;--panel-raised:#342a40;--line:#514064;
+  --text:#eee9f7;--muted:#b5a8c8;--accent:#b79aff;
+}
+html[data-site-theme="ocean"]{
+  --bg:#121c22;--panel:#1c2a33;--panel-raised:#263944;--line:#365766;
+  --text:#e8f2f6;--muted:#a3bbc5;--accent:#59c6df;
+}
+html[data-site-theme="sunset"]{
+  --bg:#211a18;--panel:#30231f;--panel-raised:#3d2c25;--line:#654536;
+  --text:#f5ece6;--muted:#c7aa98;--accent:#ff9a62;
+}
+html[data-site-theme="midnight"]{
+  --bg:#10131d;--panel:#191f2d;--panel-raised:#232c3d;--line:#35445e;
+  --text:#e9eef9;--muted:#a4b0c8;--accent:#82aaff;
+}
+html[data-site-theme="dynamic"]{
+  --bg:#18191b;--panel:#222427;--panel-raised:#292b2f;--line:#383a3f;
+  --text:#ededed;--muted:#a3a5aa;--accent:#8ab4f8;
+}
+@media(prefers-color-scheme:light){
+  html[data-site-theme="dynamic"]{
+    color-scheme:light;--bg:#f3f5f8;--panel:#ffffff;--panel-raised:#e9edf3;
+    --line:#cbd2dc;--text:#202632;--muted:#626d7d;--accent:#2868c7;
+  }
+}
