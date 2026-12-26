@@ -1988,7 +1988,8 @@ export class MatchmakingQueue {
     for (const player of battle.players) {
       if (!player.waitingForPuzzle) continue;
       player.waitingForPuzzle = false;
-      if (player.puzzleIndex < battle.puzzles.length) player.fen = battle.puzzles[player.puzzleIndex].fen;
+      if (player.puzzleIndex < battle.puzzles.length)
+        player.fen = battle.puzzles[player.puzzleIndex].fen;
       else player.done = true;
     }
   }
