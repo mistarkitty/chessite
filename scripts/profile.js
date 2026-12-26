@@ -187,7 +187,9 @@
       " · Classical " +
       (u.classical_rating ?? 1000) +
       " · Puzzle " +
-      (u.puzzle_rating ?? 1000);
+      (u.puzzle_rating ?? 1000) +
+      " · Puzzle Battle " +
+      (u.puzzle_battle_rating ?? 1000);
     notice("Signed in.");
   }
   const flairSymbols = {
