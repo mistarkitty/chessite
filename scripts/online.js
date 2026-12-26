@@ -507,12 +507,18 @@
     }
     $("battleLeaveBtn").textContent = "Leave battle";
     if (!state.puzzle) {
-      $("battleStatus").textContent = own.mistakes >= 3 ? "Three mistakes. You are out. Waiting for the result…" : own.waitingForPuzzle ? "Preparing the next puzzle…" : "Your run is complete. Waiting for the result…";
+      $("battleStatus").textContent =
+        own.mistakes >= 3
+          ? "Three mistakes. You are out. Waiting for the result…"
+          : own.waitingForPuzzle
+            ? "Preparing the next puzzle…"
+            : "Your run is complete. Waiting for the result…";
       $("battleBoard").innerHTML = "";
       return;
     }
     $("battlePrompt").textContent = battleObjective(state.puzzle.themes);
-    $("battlePuzzleCount").textContent = "Puzzle " + state.puzzle.number + " · " + state.puzzle.rating + " puzzle rating";
+    $("battlePuzzleCount").textContent =
+      "Puzzle " + state.puzzle.number + " · " + state.puzzle.rating + " puzzle rating";
     $("battleStatus").textContent = "Solve the position before your opponent.";
     const chess = new Chess(own.fen);
     const board = parseFen(own.fen);
