@@ -1318,14 +1318,10 @@ window.openOnlineRanked = async function () {
       if (circles.includes(sq)) el.classList.add("circle-highlight");
       if (last && (last.from === sq || last.to === sq)) {
         el.classList.add("last");
-        if (
-          target.id === "reviewBoard" &&
-          ratingTag &&
-          (ratingTag.type === "brilliant" || ratingTag.type === "great")
-        )
-          el.classList.add(
-            ratingTag.type === "brilliant" ? "review-last-brilliant" : "review-last-great"
-          );
+        if (target.id === "reviewBoard" && ratingTag && [
+          "brilliant", "great", "mistake", "inaccuracy", "blunder"
+        ].includes(ratingTag.type))
+          el.classList.add("review-last-" + ratingTag.type);
       }
       const queued = target.id === "board" ? pendingPremoves : [],
         queuedFrom = queued.some((m) => m.from === sq),
