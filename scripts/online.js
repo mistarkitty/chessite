@@ -833,11 +833,33 @@
     ghost.addEventListener("transitionend", finish, { once: true });
     setTimeout(finish, duration + 80);
   }
+  function projectedPremoveBoard() {
+    const board = parseFen(game?.fen || "");
+    if (!board || !premoves.length) return board;
+    for (const move of premoves) {
+      const fromFile = move.from.charCodeAt(0) - 97,
+        fromRank = 8 - Number(move.from[1]),
+        toFile = move.to.charCodeAt(0) - 97,
+        toRank = 8 - Number(move.to[1]);
+      if (
+        fromRank < 0 || fromRank > 7 || fromFile < 0 || fromFile > 7 ||
+        toRank < 0 || toRank > 7 || toFile < 0 || toFile > 7
+      ) continue;
+      const piece = board[fromRank]?.[fromFile];
+      if (!piece) continue;
+      board[fromRank][fromFile] = null;
+      board[toRank][toFile] = move.promotion
+        ? (piece === piece.toUpperCase() ? move.promotion.toUpperCase() : move.promotion.toLowerCase())
+        : piece;
+    }
+    return board;
+  }
   function renderBoard(animateOpponentMove = false) {
     if (!game) return;
     const shownPly = viewPly === null ? game.moves.length : Math.min(viewPly, game.moves.length),
       shownFen = game.historyFens?.[shownPly] || game.fen,
       board = parseFen(shownFen),
+      projectedBoard = shownPly === game.moves.length && game.turn !== matchMeta.color ? projectedPremoveBoard() : board,
       white = matchMeta.color === "white",
       last = shownPly > 0 ? game.moves[shownPly - 1] : null,
       checkedKing =
@@ -894,11 +916,6 @@
         if (p) {
           const piece = document.createElement("img");
           piece.className = "piece";
-          if (
-            (dragState && dragState.from.r === r && dragState.from.c === c) ||
-            premoves.some((m) => m.from === algebraic)
-          )
-            piece.style.opacity = "0";
           piece.src = pieceAsset(p === p.toUpperCase() ? "w" : "b", p);
           piece.alt =
             (p === p.toUpperCase() ? "White " : "Black ") +
@@ -916,6 +933,22 @@
               e.stopPropagation();
               startPieceDrag(e, r, c, p);
             });
+        }
+        const projectedPiece = projectedBoard?.[r]?.[c];
+        const projectedIsMine = projectedPiece &&
+          (matchMeta.color === "white" ? projectedPiece === projectedPiece.toUpperCase() : projectedPiece === projectedPiece.toLowerCase());
+        if (premoves.length && projectedIsMine && projectedPiece !== p) {
+          const ghostPiece = document.createElement("img");
+          ghostPiece.className = "premove-piece";
+          ghostPiece.src = pieceAsset(projectedPiece === projectedPiece.toUpperCase() ? "w" : "b", projectedPiece);
+          ghostPiece.alt = "Projected premove piece";
+          sq.appendChild(ghostPiece);
+          sq.addEventListener("pointerdown", (e) => {
+            if (e.button !== 0 || submitting) return;
+            e.preventDefault();
+            e.stopPropagation();
+            startPieceDrag(e, r, c, projectedPiece);
+          });
         }
         if (vc === 0) {
           const rankLabel = document.createElement("span");
@@ -979,8 +1012,10 @@
   }
   async function clickSquare(r, c, p) {
     if (!game || game.status === "finished" || submitting) return;
+    const projectedBoard = game.turn !== matchMeta.color ? projectedPremoveBoard() : null;
+    const pieceAtSquare = projectedBoard?.[r]?.[c] ?? (projectedBoard ? null : p);
     const isMine =
-      p && (matchMeta.color === "white" ? p === p.toUpperCase() : p === p.toLowerCase());
+      pieceAtSquare && (matchMeta.color === "white" ? pieceAtSquare === pieceAtSquare.toUpperCase() : pieceAtSquare === pieceAtSquare.toLowerCase());
     if (isMine) {
       selected = selected && selected.r === r && selected.c === c ? null : { r, c };
       if (selected) playSound("select");
