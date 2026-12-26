@@ -4381,9 +4381,7 @@ window.openOnlineRanked = async function () {
           const data = await response.json();
           for (const g of data.games || []) {
             const duplicate = saved.some((x) =>
-              g.rankedMatchId
-                ? x.rankedMatchId === g.rankedMatchId
-                : x.id === g.id
+              g.rankedMatchId ? x.rankedMatchId === g.rankedMatchId : x.id === g.id
             );
             if (!duplicate) saved.unshift(g);
           }
@@ -4455,7 +4453,9 @@ window.openOnlineRanked = async function () {
         (g.moves?.length || 0) +
         " plies" +
         (g.analysis ? " · Analyzed" : "") +
-        (g.rankedMatchId || g.ranked === true || g.mode === "ranked" || g.gameType === "ranked" ? " · Ranked" : "");
+        (g.rankedMatchId || g.ranked === true || g.mode === "ranked" || g.gameType === "ranked"
+          ? " · Ranked"
+          : "");
       info.append(title, meta);
       b.append(r, info);
       if (!g.rankedMatchId) {
