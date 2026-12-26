@@ -4,3 +4,5 @@ body>main{max-width:980px;padding:24px 22px 40px}
 body>main>h1{font-size:25px;margin:0 0 14px}
 #profile{padding:18px}
 @media(max-width:600px){body>main{padding:18px 13px 30px}}
+
+.custom-title-badge{display:inline-block;margin-right:7px;padding:2px 5px;background:#2878d0;color:#fff;border-radius:2px;font-size:.62em;font-weight:850;line-height:1.35;vertical-align:middle;text-transform:uppercase;letter-spacing:.02em}.chess-title-badge{display:inline-block;margin-right:7px;padding:2px 5px;background:#c8323e;color:#fff;border-radius:2px;font-size:.62em;font-weight:850;line-height:1.35;vertical-align:middle}
