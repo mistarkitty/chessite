@@ -215,6 +215,12 @@
     miss: "×",
     blunder: "??",
   };
+  const specialFlairs = {
+    extraordinary: { symbol: "!!!", title: "Extraordinary" },
+    horrible: { symbol: "???", title: "Horrible" },
+    amazing: { symbol: "!!!!", title: "Amazing" },
+    disastrous: { symbol: "????", title: "Disastrous" },
+  };
   function renderFlairPreview() {
     const value = $("profileFlair").value,
       preview = $("profileFlairPreview");
@@ -230,6 +236,16 @@
       preview.appendChild(img);
     } else if (value.startsWith("emoji:")) {
       preview.textContent = value.slice(6);
+    } else if (value.startsWith("special:")) {
+      const key = value.slice(8);
+      const flair = specialFlairs[key];
+      if (!flair) return;
+      const icon = document.createElement("span");
+      icon.className = "special-move-flair special-move-flair-" + key;
+      icon.textContent = flair.symbol;
+      icon.title = flair.title;
+      icon.setAttribute("aria-label", flair.title);
+      preview.appendChild(icon);
     } else if (value.startsWith("move:")) {
       const key = value.slice(5);
       if (!flairSymbols[key]) return;
