@@ -6030,6 +6030,35 @@ window.openOnlineRanked = async function () {
           exploreBrilliantVariation(i, result);
         });
       }
+      const gradeAssets = {
+        Brilliant: "/brilliant.svg",
+        Great: "/great.svg",
+        Best: "/best.svg",
+        Forced: "/forced.svg",
+        Excellent: "/excellent.svg",
+        Good: "/good.svg",
+        Book: "/book.svg",
+        Inaccuracy: "/inaccuracy.svg",
+        Miss: "/miss.svg",
+        Mistake: "/mistake.svg",
+        Blunder: "/blunder.svg",
+      };
+      const actualGrade = result && result.grade ? result.grade : branchEval && branchEval.moveGrade;
+      if (actualGrade && gradeAssets[actualGrade]) {
+        const originalText = grade.textContent;
+        const separator = originalText.indexOf(" · ");
+        const evaluationText = separator >= 0 ? originalText.slice(separator + 3) : "";
+        const icon = document.createElement("img");
+        icon.className = "analysis-grade-icon";
+        icon.src = gradeAssets[actualGrade];
+        icon.alt = actualGrade;
+        icon.title = actualGrade;
+        const evaluation = document.createElement("span");
+        evaluation.className = "analysis-grade-evaluation";
+        evaluation.textContent = evaluationText;
+        grade.replaceChildren(icon, evaluation);
+        grade.className = "analysis-grade";
+      }
       const manualOptions = {
         Brilliant: ["Brilliant", "/brilliant.svg"],
         Great: ["Great", "/great.svg"],
