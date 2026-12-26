@@ -4392,6 +4392,29 @@ window.openOnlineRanked = async function () {
       box.innerHTML = '<div class="empty">No saved games</div>';
       return;
     }
+    const sort = $("savedSort")?.value || "newest";
+    const rankedOnly = $("savedFilterRanked")?.checked;
+    const analyzedOnly = $("savedFilterAnalyzed")?.checked;
+    const brilliantOnly = $("savedFilterBrilliants")?.checked;
+    const greatOnly = $("savedFilterGreats")?.checked;
+    a = a.filter((g) => {
+      const grades = (g.analysis?.moves || []).map((m) => m.grade);
+      if (rankedOnly && !g.rankedMatchId) return false;
+      if (analyzedOnly && !g.analysis) return false;
+      if (brilliantOnly && !grades.includes("Brilliant")) return false;
+      if (greatOnly && !grades.includes("Great")) return false;
+      return true;
+    });
+    a.sort((x, y) => {
+      if (sort === "oldest") return new Date(x.date || 0) - new Date(y.date || 0);
+      if (sort === "moves-desc") return (y.moves?.length || 0) - (x.moves?.length || 0);
+      if (sort === "moves-asc") return (x.moves?.length || 0) - (y.moves?.length || 0);
+      return new Date(y.date || 0) - new Date(x.date || 0);
+    });
+    if (!a.length) {
+      box.innerHTML = '<div class="empty">No games match these filters</div>';
+      return;
+    }
     a.forEach((g) => {
       const b = document.createElement("button");
       b.className = "saved-item";
@@ -4434,6 +4457,10 @@ window.openOnlineRanked = async function () {
       box.appendChild(b);
     });
   }
+  ["savedSort", "savedFilterRanked", "savedFilterAnalyzed", "savedFilterBrilliants", "savedFilterGreats"].forEach((id) => {
+    const control = $(id);
+    if (control) control.addEventListener("change", renderSaved);
+  });
   function setChessTitle(el, title, name) {
     if (!el) return;
     el.textContent = name || "Player";
