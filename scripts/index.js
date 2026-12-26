@@ -6026,10 +6026,6 @@ window.openOnlineRanked = async function () {
           exploreBrilliantVariation(i, result);
         });
       }
-      row.append(n, move, grade);
-      const manualWrap = document.createElement("div");
-      manualWrap.className = "manual-flair-control";
-      const manualBadge = document.createElement("span");
       const manualOptions = {
         Brilliant: ["!!", "Brilliant"],
         Great: ["!", "Great"],
@@ -6049,11 +6045,13 @@ window.openOnlineRanked = async function () {
       };
       const manualValue = branch ? "" : manualMoveFlairs[i] || "";
       if (manualValue && manualOptions[manualValue]) {
-        manualBadge.className = "manual-move-flair manual-" + manualValue.toLowerCase();
-        manualBadge.textContent = manualOptions[manualValue][0];
-        manualBadge.title = manualValue + " (your annotation)";
-        manualWrap.appendChild(manualBadge);
+        grade.textContent = manualOptions[manualValue][0];
+        grade.className = "manual-move-grade manual-" + manualValue.toLowerCase();
+        grade.title = manualValue + " (your annotation)";
       }
+      row.append(n, move, grade);
+      const manualWrap = document.createElement("div");
+      manualWrap.className = "manual-flair-control";
       const manualSelect = document.createElement("select");
       manualSelect.className = "manual-flair-select";
       manualSelect.setAttribute("aria-label", "Your classification for " + m.san);
