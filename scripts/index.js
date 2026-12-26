@@ -1191,16 +1191,23 @@ window.openOnlineRanked = async function () {
     void ghost.offsetWidth;
     ghost.style.transition = "transform " + duration + "ms cubic-bezier(.2,.75,.25,1)";
     ghost.style.transform =
-      "translate(" + (rect.left - old.rect.left) + "px," +
-      (rect.top - old.rect.top) + "px) scale(" +
-      rect.width / old.rect.width + "," + rect.height / old.rect.height + ")";
+      "translate(" +
+      (rect.left - old.rect.left) +
+      "px," +
+      (rect.top - old.rect.top) +
+      "px) scale(" +
+      rect.width / old.rect.width +
+      "," +
+      rect.height / old.rect.height +
+      ")";
     const finish = () => {
       ghost.remove();
       if (piece.isConnected) piece.style.opacity = "";
     };
     ghost.addEventListener("transitionend", finish, { once: true });
     setTimeout(finish, duration + 80);
-    const castle = typeof last.flags === "string" && (last.flags.includes("k") || last.flags.includes("q"));
+    const castle =
+      typeof last.flags === "string" && (last.flags.includes("k") || last.flags.includes("q"));
     if (castle) {
       const rank = last.to[1];
       const rookFrom = last.flags.includes("k") ? "h" + rank : "a" + rank;
@@ -1220,9 +1227,16 @@ window.openOnlineRanked = async function () {
         rook.style.opacity = "0";
         void rookGhost.offsetWidth;
         rookGhost.style.transition = "transform " + duration + "ms cubic-bezier(.2,.75,.25,1)";
-        rookGhost.style.transform = "translate(" + (rookRect.left - oldRook.rect.left) + "px," +
-          (rookRect.top - oldRook.rect.top) + "px) scale(" +
-          rookRect.width / oldRook.rect.width + "," + rookRect.height / oldRook.rect.height + ")";
+        rookGhost.style.transform =
+          "translate(" +
+          (rookRect.left - oldRook.rect.left) +
+          "px," +
+          (rookRect.top - oldRook.rect.top) +
+          "px) scale(" +
+          rookRect.width / oldRook.rect.width +
+          "," +
+          rookRect.height / oldRook.rect.height +
+          ")";
         const finishRook = () => {
           rookGhost.remove();
           if (rook.isConnected) rook.style.opacity = "";
