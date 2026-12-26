@@ -3155,7 +3155,7 @@ window.openOnlineRanked = async function () {
       $("puzzleStatus").textContent = "Your move.";
       $("puzzleProgress").textContent = "";
       puzzleBusy = false;
-      $("nextPuzzle").disabled = false;
+      $("nextPuzzle").disabled = true;
       renderMoves();
     } catch (error) {
       puzzleBusy = false;
