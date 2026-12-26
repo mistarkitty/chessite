@@ -257,3 +257,38 @@ html[data-board-style="rgb"] .square.dark,html[data-board-style="rgb"] .fen-buil
 .square.in-check,.sq.in-check{background-image:none!important;box-shadow:none!important;position:relative;isolation:isolate;z-index:0}
 .square.in-check::before,.sq.in-check::before{content:"";position:absolute;inset:-24%;z-index:0;pointer-events:none;background:radial-gradient(circle at center,rgba(255,0,0,.68) 0%,rgba(245,0,0,.48) 38%,rgba(210,0,0,.24) 66%,rgba(170,0,0,.08) 82%,transparent 100%)}
 .square.in-check .piece,.sq.in-check .piece{position:relative;z-index:1;filter:none!important}
+
+
+.square.in-check,.sq.in-check{
+  background-image:none!important;
+  box-shadow:none!important;
+  animation:king-check-tile-flash 720ms ease-out both!important;
+  position:relative;
+  z-index:2;
+}
+.square.in-check .piece,.sq.in-check .piece{
+  animation:king-check-rattle 520ms ease-in-out both!important;
+  filter:none!important;
+}
+@keyframes king-check-tile-flash{
+  0%,18%{background-color:#e01818!important}
+  58%{background-color:#c51212!important}
+  100%{background-color:transparent!important}
+}
+@keyframes king-check-rattle{
+  0%,100%{transform:translateX(0) rotate(0)}
+  15%{transform:translateX(-2px) rotate(-2deg)}
+  30%{transform:translateX(2px) rotate(2deg)}
+  45%{transform:translateX(-1.5px) rotate(-1.5deg)}
+  60%{transform:translateX(1.5px) rotate(1.5deg)}
+  75%{transform:translateX(-.5px) rotate(-.5deg)}
+}
+.piece-transition-ghost{
+  position:fixed!important;
+  z-index:10000!important;
+  margin:0!important;
+  pointer-events:none!important;
+  object-fit:contain;
+  transform-origin:top left;
+  will-change:transform;
+}
