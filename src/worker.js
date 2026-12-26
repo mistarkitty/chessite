@@ -358,7 +358,7 @@ async function issueSession(user, env) {
     .bind(await hash(token), user.id, now + 30 * 86400000, now)
     .run();
   return {
-    "set-cookie": `chessite_session=${token}; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=2592000`,
+    "set-cookie": `chessite_session=${token}; Domain=.chessite.org; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=2592000`,
   };
 }
 async function roomRequest(env, matchId, user, action, body = {}) {
@@ -927,7 +927,7 @@ async function api(request, env, url) {
         .bind(await hash(token))
         .run();
     return json({ ok: true }, 200, {
-      "set-cookie": "chessite_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0",
+      "set-cookie": "chessite_session=; Domain=.chessite.org; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0",
     });
   }
   if (path === "/api/auth/me" && method === "GET") {
