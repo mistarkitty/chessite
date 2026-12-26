@@ -5226,7 +5226,9 @@ window.openOnlineRanked = async function () {
       if (whiteMate < 0) return 0;
       return result === "1-0" ? 100 : result === "0-1" ? 0 : 50;
     }
-    return whiteScore === null || !Number.isFinite(whiteScore) ? 50 : Math.max(0, Math.min(100, 50 + whiteScore * 10));
+    return whiteScore === null || !Number.isFinite(whiteScore)
+      ? 50
+      : Math.max(0, Math.min(100, 50 + whiteScore * 10));
   }
   function setEvalBarHeight(value) {
     const fill = $("evalFill");
@@ -5708,11 +5710,16 @@ window.openOnlineRanked = async function () {
     if (!piece || piece.type === "p" || piece.type === "k") return false;
     const mover = piece.color,
       enemy = mover === "w" ? "b" : "w",
-      captures = after.moves({ verbose: true }).filter((capture) => capture.color === enemy && capture.to === move.to && capture.captured);
+      captures = after
+        .moves({ verbose: true })
+        .filter((capture) => capture.color === enemy && capture.to === move.to && capture.captured);
     if (!captures.length) return false;
     for (const capture of captures) {
       const accepted = new Chess(after.fen());
-      if (!accepted.move({ from: capture.from, to: capture.to, promotion: capture.promotion || "q" })) return false;
+      if (
+        !accepted.move({ from: capture.from, to: capture.to, promotion: capture.promotion || "q" })
+      )
+        return false;
       if (accepted.in_checkmate() || accepted.in_stalemate()) return false;
       const result = await analyzePosition(accepted.fen(), Math.max(16, depth), 1),
         mate = mateFromResult(result, accepted.turn());
@@ -6038,10 +6045,11 @@ window.openOnlineRanked = async function () {
           const tacticalAcceptance = await isForcedMateAfterAcceptance(after, move, depth);
           const soundDecisiveSacrifice =
             sacrificed &&
-            (tacticalAcceptance ||
-              (loss <= 0.25 && post * (move.color === "w" ? 1 : -1) >= 1.5));
+            (tacticalAcceptance || (loss <= 0.25 && post * (move.color === "w" ? 1 : -1) >= 1.5));
           const unansweredCapture =
-            !soundDecisiveSacrifice && !tacticalAcceptance && isUnansweredCaptureOffer(before, after, move);
+            !soundDecisiveSacrifice &&
+            !tacticalAcceptance &&
+            isUnansweredCaptureOffer(before, after, move);
           let greatMove = false;
           const legalCount = before.moves().length;
           const playerEval = pre * mover;
