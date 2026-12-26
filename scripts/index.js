@@ -1426,7 +1426,12 @@ window.openOnlineRanked = async function () {
       }
       target.appendChild(el);
     });
-    renderArrows(target, target.id === "reviewBoard" ? reviewArrows : [...gameArrows, ...(target.id === "reviewBoard" ? [] : puzzleHintArrows)]);
+    renderArrows(
+      target,
+      target.id === "reviewBoard"
+        ? reviewArrows
+        : [...gameArrows, ...(target.id === "reviewBoard" ? [] : puzzleHintArrows)]
+    );
     if (target.id === "reviewBoard") animateBoardPieces(target, previousPieces, last);
   }
   function arrowPoint(square) {
@@ -3170,7 +3175,9 @@ window.openOnlineRanked = async function () {
       ["promotion", "Look for a pawn that can advance to its final rank."],
     ];
     const hint = hints.find(([tag]) => tags.has(tag));
-    $("puzzleProgress").textContent = hint ? hint[1] : "Look for forcing moves: checks, captures, and threats.";
+    $("puzzleProgress").textContent = hint
+      ? hint[1]
+      : "Look for forcing moves: checks, captures, and threats.";
   }
   async function submitPuzzleMove(from, to, promotionPiece) {
     if (puzzleBusy || puzzleUserMoveIndex >= puzzleUserMoves.length) return;
@@ -3184,12 +3191,14 @@ window.openOnlineRanked = async function () {
     }
     if (!accepted) {
       puzzleAttemptsLeft--;
-      $("puzzleAttempts").textContent = puzzleAttemptsLeft + (puzzleAttemptsLeft === 1 ? " chance left" : " chances left");
+      $("puzzleAttempts").textContent =
+        puzzleAttemptsLeft + (puzzleAttemptsLeft === 1 ? " chance left" : " chances left");
       puzzleRating = Math.max(100, puzzleRating - 4);
       updatePuzzleRating();
       if (puzzleAttemptsLeft <= 0) {
         $("puzzleStatus").textContent = "No chances left. The puzzle is over.";
-        $("puzzleProgress").textContent = "The correct move was " + expected.slice(0, 2) + " to " + expected.slice(2, 4) + ".";
+        $("puzzleProgress").textContent =
+          "The correct move was " + expected.slice(0, 2) + " to " + expected.slice(2, 4) + ".";
         puzzleBusy = true;
         $("puzzleHint").disabled = true;
         $("nextPuzzle").disabled = false;
