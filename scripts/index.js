@@ -2338,7 +2338,7 @@ window.openOnlineRanked = async function () {
                   : "1-0"
             : score === null
               ? "—"
-              : (score > 0 ? "+" : "") + score.toFixed(1);
+              : score.toFixed(1);
         $("liveEvalScore").textContent = scoreText;
         $("liveAnalysisStatus").textContent = "Stockfish · depth 16";
         $("liveBestLine").textContent = "Best move: " + moveText;
