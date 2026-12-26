@@ -4457,7 +4457,13 @@ window.openOnlineRanked = async function () {
       box.appendChild(b);
     });
   }
-  ["savedSort", "savedFilterRanked", "savedFilterAnalyzed", "savedFilterBrilliants", "savedFilterGreats"].forEach((id) => {
+  [
+    "savedSort",
+    "savedFilterRanked",
+    "savedFilterAnalyzed",
+    "savedFilterBrilliants",
+    "savedFilterGreats",
+  ].forEach((id) => {
     const control = $(id);
     if (control) control.addEventListener("change", renderSaved);
   });
