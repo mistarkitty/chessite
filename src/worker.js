@@ -1996,69 +1996,113 @@ export class MatchmakingQueue {
   async loadBattlePuzzles(minRating = 500, maxRating = 1200) {
     const base =
       "https://datasets-server.huggingface.co/rows?dataset=Lichess%2Fchess-puzzles&config=default&split=train&";
-    let total = 0;
-    try {
-      const meta = await fetch(base + "offset=0&length=1");
-      if (!meta.ok) return [];
-      total = Number((await meta.json()).num_rows_total) || 0;
-      if (!total) return [];
-      const selected = [];
-      const used = new Set();
-      for (let batch = 0; batch < 8 && selected.length < 5; batch++) {
-        const offset = Math.floor(Math.random() * Math.max(1, total - 100));
-        const response = await fetch(base + "offset=" + offset + "&length=100");
-        if (!response.ok) continue;
-        const data = await response.json();
-        for (const entry of data.rows || []) {
-          const row = entry.row || {};
-          if (!row.FEN || !row.Moves || used.has(row.PuzzleId)) continue;
-          const moves = String(row.Moves).trim().split(/\s+/);
-          if (![2, 4, 6, 8].includes(moves.length)) continue;
-          if (Number(row.Rating) < minRating || Number(row.Rating) > maxRating) continue;
-          const chess = new Chess(row.FEN);
-          const first = moves[0];
-          const setup = chess.move({
-            from: first.slice(0, 2),
-            to: first.slice(2, 4),
-            promotion: first[4] || "q",
+    const now = Date.now();
+    const CACHE_KEY = "lichessPuzzleRowsCache";
+    const CACHE_TTL = 10 * 60 * 1000;
+    let cache = await this.state.storage.get(CACHE_KEY);
+    let rows = Array.isArray(cache?.rows) ? cache.rows : [];
+
+    // Reuse a shared puzzle sample for ten minutes instead of making
+    // eight Hugging Face requests every time a battle starts or expands.
+    if (!cache || now - Number(cache.fetchedAt || 0) >= CACHE_TTL || rows.length < 100) {
+      try {
+        let total = Number(cache?.total) || 0;
+        if (!total || now - Number(cache?.metaFetchedAt || 0) >= 6 * 60 * 60 * 1000) {
+          const meta = await fetch(base + "offset=0&length=1", {
+            signal: AbortSignal.timeout(10000),
           });
-          if (!setup || chess.isGameOver()) continue;
-          let valid = true;
-          for (const uci of moves.slice(1)) {
-            const played = chess.move({
-              from: uci.slice(0, 2),
-              to: uci.slice(2, 4),
-              promotion: uci[4] || "q",
-            });
-            if (!played) {
-              valid = false;
-              break;
-            }
-          }
-          if (!valid || (chess.isGameOver() && !chess.isCheckmate())) continue;
-          const verify = new Chess(row.FEN);
-          verify.move({
-            from: first.slice(0, 2),
-            to: first.slice(2, 4),
-            promotion: first[4] || "q",
-          });
-          selected.push({
-            id: String(row.PuzzleId || crypto.randomUUID()),
-            fen: verify.fen(),
-            solution: moves.slice(1),
-            rating: Number(row.Rating) || 1500,
-            themes: Array.isArray(row.Themes) ? row.Themes : String(row.Themes || "").split(/\s+/),
-          });
-          used.add(row.PuzzleId);
-          if (selected.length >= 5) break;
+          if (!meta.ok) throw new Error("Puzzle dataset metadata request failed.");
+          total = Number((await meta.json()).num_rows_total) || 0;
+          if (!total) throw new Error("Puzzle dataset returned no rows.");
         }
+
+        const freshRows = [];
+        const offsets = new Set();
+        for (let batch = 0; batch < 8; batch++) {
+          const offset = Math.floor(Math.random() * Math.max(1, total - 100));
+          if (offsets.has(offset)) continue;
+          offsets.add(offset);
+          try {
+            const response = await fetch(base + "offset=" + offset + "&length=100", {
+              signal: AbortSignal.timeout(12000),
+            });
+            if (!response.ok) continue;
+            const data = await response.json();
+            freshRows.push(...(data.rows || []).map((entry) => entry.row || {}));
+          } catch (error) {
+            console.error("Puzzle dataset batch request failed:", error);
+          }
+        }
+        if (freshRows.length) {
+          rows = freshRows;
+          cache = {
+            rows,
+            total,
+            fetchedAt: now,
+            metaFetchedAt: now,
+          };
+          await this.state.storage.put(CACHE_KEY, cache);
+        } else if (!rows.length) {
+          return [];
+        }
+      } catch (error) {
+        // Stale cached puzzles are better than repeatedly hitting an
+        // unavailable dataset service. A later call will retry after TTL.
+        console.error("Puzzle dataset refresh failed; using cached rows:", error);
+        if (!rows.length) return [];
       }
-      selected.sort((a, b) => a.rating - b.rating);
-      return selected;
-    } catch (error) {
-      console.error("Puzzle battle puzzle selection failed:", error);
-      return [];
     }
+
+    const selected = [];
+    const used = new Set();
+    for (const row of rows) {
+      if (!row.FEN || !row.Moves || used.has(row.PuzzleId)) continue;
+      const rating = Number(row.Rating);
+      if (!Number.isFinite(rating) || rating < minRating || rating > maxRating) continue;
+      const moves = String(row.Moves).trim().split(/\\s+/);
+      if (![2, 4, 6, 8].includes(moves.length)) continue;
+      try {
+        const chess = new Chess(row.FEN);
+        const first = moves[0];
+        const setup = chess.move({
+          from: first.slice(0, 2),
+          to: first.slice(2, 4),
+          promotion: first[4] || "q",
+        });
+        if (!setup || chess.isGameOver()) continue;
+        let valid = true;
+        for (const uci of moves.slice(1)) {
+          const played = chess.move({
+            from: uci.slice(0, 2),
+            to: uci.slice(2, 4),
+            promotion: uci[4] || "q",
+          });
+          if (!played) {
+            valid = false;
+            break;
+          }
+        }
+        if (!valid || (chess.isGameOver() && !chess.isCheckmate())) continue;
+        const verify = new Chess(row.FEN);
+        verify.move({
+          from: first.slice(0, 2),
+          to: first.slice(2, 4),
+          promotion: first[4] || "q",
+        });
+        selected.push({
+          id: String(row.PuzzleId || crypto.randomUUID()),
+          fen: verify.fen(),
+          solution: moves.slice(1),
+          rating,
+          themes: Array.isArray(row.Themes) ? row.Themes : String(row.Themes || "").split(/\\s+/),
+        });
+        used.add(row.PuzzleId);
+      } catch {
+        continue;
+      }
+    }
+    selected.sort((a, b) => a.rating - b.rating);
+    return selected.slice(0, Math.max(5, Math.min(20, selected.length)));
   }
   advanceBattlePuzzle(player, battle) {
     player.score++;
