@@ -2182,19 +2182,8 @@ window.openOnlineRanked = async function () {
         $("liveEvalScore").textContent = scoreText;
         $("liveAnalysisStatus").textContent = "Stockfish · depth 16";
         $("liveBestLine").textContent = "Best move: " + moveText;
-        const whiteShare =
-          mate !== null
-            ? mate > 0
-              ? 100
-              : mate < 0
-                ? 0
-                : position.turn() === "w"
-                  ? 0
-                  : 100
-            : score === null
-              ? 50
-              : Math.max(0, Math.min(100, 50 + score * 10));
-        $("liveEvalFill").style.height = whiteShare + "%";
+        const terminalResult = mate === 0 ? (position.turn() === "w" ? "0-1" : "1-0") : null;
+        $("liveEvalFill").style.height = evaluationBarPercent(score, mate, terminalResult) + "%";
         syncLiveEvalBarHeight();
         const board = $("board");
         const old = board.querySelector(".live-analysis-arrow");
@@ -5231,11 +5220,19 @@ window.openOnlineRanked = async function () {
         $("variationStatus").textContent = "Branch evaluation failed: " + e.message;
     }
   }
+  function evaluationBarPercent(whiteScore, whiteMate = null, result = null) {
+    if (whiteMate !== null && whiteMate !== undefined) {
+      if (whiteMate > 0) return 100;
+      if (whiteMate < 0) return 0;
+      return result === "1-0" ? 100 : result === "0-1" ? 0 : 50;
+    }
+    return whiteScore === null || !Number.isFinite(whiteScore) ? 50 : Math.max(0, Math.min(100, 50 + whiteScore * 10));
+  }
   function setEvalBarHeight(value) {
     const fill = $("evalFill");
     if (!fill) return;
     requestAnimationFrame(() => {
-      fill.style.height = value;
+      fill.style.height = (typeof value === "number" ? value : parseFloat(value)) + "%";
     });
   }
   function syncEvalBarHeight() {
@@ -5318,17 +5315,7 @@ window.openOnlineRanked = async function () {
       if (ev) {
         const whiteScore = ev.score ?? 0,
           branchMateResult = ev.mate === 0 ? (g.turn() === "w" ? "0-1" : "1-0") : null;
-        setEvalBarHeight(
-          ev.mate !== null && ev.mate !== undefined
-            ? ev.mate === 0
-              ? branchMateResult === "1-0"
-                ? "100%"
-                : "0%"
-              : ev.mate > 0
-                ? "100%"
-                : "0%"
-            : Math.max(0, Math.min(100, 50 + whiteScore * 10)) + "%"
-        );
+        setEvalBarHeight(evaluationBarPercent(whiteScore, ev.mate, branchMateResult));
         $("evalScore").textContent =
           ev.mate !== null && ev.mate !== undefined
             ? branchMateResult || "M" + Math.abs(ev.mate)
@@ -5350,9 +5337,7 @@ window.openOnlineRanked = async function () {
         mate = current.postMate;
       currentEval = whiteEval;
       if (mate !== null && mate !== undefined) {
-        setEvalBarHeight(
-          mate === 0 ? (current.postResult === "1-0" ? "100%" : "0%") : mate > 0 ? "100%" : "0%"
-        );
+        setEvalBarHeight(evaluationBarPercent(whiteEval, mate, current.postResult));
         $("evalScore").textContent =
           mate === 0 ? current.postResult || "1-0" : "M" + Math.abs(mate);
         $("engineLine").textContent =
@@ -5363,7 +5348,7 @@ window.openOnlineRanked = async function () {
           " · Best: " +
           (current.best || "—");
       } else {
-        setEvalBarHeight(Math.max(0, Math.min(100, 50 + whiteEval * 10)) + "%");
+        setEvalBarHeight(evaluationBarPercent(whiteEval));
         $("evalScore").textContent = (whiteEval > 0 ? "+" : "") + whiteEval.toFixed(1);
         $("engineLine").textContent =
           "Position: " +
@@ -5718,6 +5703,23 @@ window.openOnlineRanked = async function () {
     }
     return false;
   }
+  async function isForcedMateAfterAcceptance(after, move, depth) {
+    const piece = after.get(move.to);
+    if (!piece || piece.type === "p" || piece.type === "k") return false;
+    const mover = piece.color,
+      enemy = mover === "w" ? "b" : "w",
+      captures = after.moves({ verbose: true }).filter((capture) => capture.color === enemy && capture.to === move.to && capture.captured);
+    if (!captures.length) return false;
+    for (const capture of captures) {
+      const accepted = new Chess(after.fen());
+      if (!accepted.move({ from: capture.from, to: capture.to, promotion: capture.promotion || "q" })) return false;
+      if (accepted.in_checkmate() || accepted.in_stalemate()) return false;
+      const result = await analyzePosition(accepted.fen(), Math.max(16, depth), 1),
+        mate = mateFromResult(result, accepted.turn());
+      if (mate === null || mate * (mover === "w" ? 1 : -1) <= 0) return false;
+    }
+    return true;
+  }
   function isUnansweredCaptureOffer(before, after, move) {
     const piece = before.get(move.from);
     if (!piece || piece.type === "p" || piece.type === "k") return false;
@@ -5820,13 +5822,14 @@ window.openOnlineRanked = async function () {
     legalCount,
     mateCombination,
     greatMove,
-    stalemateSacrifice = false
+    stalemateSacrifice = false,
+    tacticalAcceptance = false
   ) {
     const mover = move.color === "w" ? 1 : -1;
     const after = postScore === null ? null : postScore * mover;
     const tacticalMate = !!mateCombination && loss <= 0.5;
     const soundDecisiveSacrifice = sacrifice && loss <= 0.25 && after !== null && after >= 1.5;
-    if (stalemateSacrifice) return "Brilliant";
+    if (stalemateSacrifice || tacticalAcceptance) return "Brilliant";
     if (soundDecisiveSacrifice || (sacrifice && tacticalMate)) return "Brilliant";
     if (legalCount === 1) return "Forced";
     if (greatMove && !sacrifice) return "Great";
@@ -6032,10 +6035,14 @@ window.openOnlineRanked = async function () {
             isPieceSacrifice(before, after, move, replyMove, replyPosition) ||
             matingDeflection ||
             stalemateSacrifice;
+          const tacticalAcceptance =
+            sacrificed && (await isForcedMateAfterAcceptance(after, move, depth));
           const soundDecisiveSacrifice =
-            sacrificed && loss <= 0.25 && post * (move.color === "w" ? 1 : -1) >= 1.5;
+            sacrificed &&
+            (tacticalAcceptance ||
+              (loss <= 0.25 && post * (move.color === "w" ? 1 : -1) >= 1.5));
           const unansweredCapture =
-            !soundDecisiveSacrifice && isUnansweredCaptureOffer(before, after, move);
+            !soundDecisiveSacrifice && !tacticalAcceptance && isUnansweredCaptureOffer(before, after, move);
           let greatMove = false;
           const legalCount = before.moves().length;
           const playerEval = pre * mover;
