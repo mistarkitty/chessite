@@ -2950,9 +2950,6 @@ window.openOnlineRanked = async function () {
     localStorage.setItem("chessite-puzzle-elo", String(puzzleRating));
     $("puzzleRating").textContent = String(puzzleRating);
   }
-  function puzzleUci(move) {
-    return move ? move.from + move.to + (move.promotion || "") : "";
-  }
   async function startPuzzleMode() {
     clearTimeout(botTimer);
     clearInterval(clockTimer);
@@ -2972,63 +2969,76 @@ window.openOnlineRanked = async function () {
     $("gameTitle").textContent = "Puzzles";
     $("puzzlePanel").classList.remove("hidden");
     $("puzzleRating").textContent = String(puzzleRating);
-    $("puzzleStatus").textContent = "Generating a puzzle…";
-    $("puzzleProgress").textContent = "Stockfish is finding a tactical continuation.";
-    $("puzzlePanel").classList.remove("hidden");
+    $("puzzleStatus").textContent = "Finding a puzzle…";
+    $("puzzleProgress").textContent = "Loading a curated tactical position.";
+    $("nextPuzzle").disabled = true;
     $("liveAnalysisPanel").classList.add("hidden");
     show("play");
     try {
-      await ensureEngine();
-      let chosen = null;
-      for (let attempt = 0; attempt < 5 && !chosen; attempt++) {
-        const position = new Chess();
-        const plies = 12 + Math.floor(Math.random() * 15);
-        for (let i = 0; i < plies && !position.game_over(); i++) {
-          const legal = position.moves({ verbose: true });
-          if (!legal.length) break;
-          const move = legal[Math.floor(Math.random() * legal.length)];
-          position.move({ from: move.from, to: move.to, promotion: move.promotion || "q" });
-        }
-        if (position.game_over()) continue;
-        const result = await engineSearch(position.fen(), 11, 20, 1);
-        const info =
-          [result.info, ...(result.infos || [])].find((line) => /\bpv\s/.test(line || "")) || "";
-        const match = info.match(/\bpv\s+((?:[a-h][1-8][a-h][1-8][qrbn]?\s*)+)/);
-        if (!match) continue;
-        const pv = match[1].trim().split(/\s+/).slice(0, 8);
-        if (!pv.length) continue;
-        const first = new Chess(position.fen());
-        const firstMove = first.move({
-          from: pv[0].slice(0, 2),
-          to: pv[0].slice(2, 4),
-          promotion: pv[0][4] || "q",
-        });
-        if (!firstMove) continue;
-        const tactical =
-          firstMove.captured ||
-          firstMove.san.includes("+") ||
-          firstMove.san.includes("#") ||
-          firstMove.promotion ||
-          (pv[1] && pv[1].length >= 4);
-        if (attempt < 4 && !tactical) continue;
-        chosen = { fen: position.fen(), pv };
+      const difficulty =
+        puzzleRating < 1200 ? "easiest" :
+        puzzleRating < 1500 ? "easier" :
+        puzzleRating < 1850 ? "normal" :
+        puzzleRating < 2200 ? "harder" : "hardest";
+      const response = await fetch(
+        "https://lichess.org/api/puzzle/next?difficulty=" + difficulty,
+        { headers: { Accept: "application/json" }, cache: "no-store" }
+      );
+      if (!response.ok) {
+        if (response.status === 429) throw new Error("Puzzle service is busy. Wait a minute and try again.");
+        throw new Error("Puzzle service returned HTTP " + response.status + ".");
       }
-      if (!chosen) throw new Error("Stockfish could not find a suitable puzzle. Try again.");
-      game = new Chess(chosen.fen);
-      flipped = game.turn() === "b";
-      puzzlePv = chosen.pv;
+      const data = await response.json();
+      if (!data.puzzle || !data.puzzle.fen || !Array.isArray(data.puzzle.solution) || !data.puzzle.solution.length) {
+        throw new Error("The puzzle service returned an incomplete puzzle.");
+      }
+      const position = new Chess(data.puzzle.fen);
+      const solution = data.puzzle.solution.slice(0, 8);
+      const checkedLine = new Chess(data.puzzle.fen);
+      for (const uci of solution) {
+        if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) break;
+        const move = checkedLine.move({
+          from: uci.slice(0, 2),
+          to: uci.slice(2, 4),
+          promotion: uci[4] || "q",
+        });
+        if (!move) break;
+      }
+      let validLength = 0;
+      const verified = new Chess(data.puzzle.fen);
+      for (const uci of solution) {
+        const move = verified.move({
+          from: uci.slice(0, 2),
+          to: uci.slice(2, 4),
+          promotion: uci[4] || "q",
+        });
+        if (!move) break;
+        validLength++;
+      }
+      const validSolution = solution.slice(0, validLength);
+      if (!validSolution.length || !position.moves().length) {
+        throw new Error("The puzzle service returned an invalid position. Try another.");
+      }
+      game = position;
+      puzzlePv = validSolution;
       puzzleUserMoves = puzzlePv.filter((move, index) => index % 2 === 0).slice(0, 4);
-      if (!puzzleUserMoves.length) throw new Error("No solution was found.");
+      if (!puzzleUserMoves.length) throw new Error("This puzzle has no playable solution.");
       puzzleUserMoveIndex = 0;
+      flipped = game.turn() === "b";
       $("puzzleStatus").textContent =
         "Find the best move for " + (game.turn() === "w" ? "White" : "Black") + ".";
-      $("puzzleProgress").textContent = "Move 1 of " + puzzleUserMoves.length;
+      $("puzzleProgress").dataset.rating = String(Number(data.puzzle.rating || 1500));
+      $("puzzleProgress").textContent =
+        (data.puzzle.themes || []).slice(0, 3).join(" · ") +
+        "  |  Puzzle rated " + Number(data.puzzle.rating || 1500);
       puzzleBusy = false;
+      $("nextPuzzle").disabled = false;
       renderMoves();
     } catch (error) {
       puzzleBusy = false;
-      $("puzzleStatus").textContent = error.message || "Puzzle generation failed.";
-      $("puzzleProgress").textContent = "Try generating another puzzle.";
+      $("nextPuzzle").disabled = false;
+      $("puzzleStatus").textContent = error.message || "Could not load a puzzle.";
+      $("puzzleProgress").textContent = "Check your connection, then try another puzzle.";
       renderMoves();
     }
   }
@@ -3037,8 +3047,13 @@ window.openOnlineRanked = async function () {
     const attempted = from + to + (promotionPiece || "");
     const expected = puzzleUserMoves[puzzleUserMoveIndex];
     if (attempted !== expected) {
-      $("puzzleStatus").textContent = "Not the engine's solution. Try another move.";
-      playSound("illegal");
+      $("puzzleStatus").textContent = "Incorrect. The solution is different. Try another puzzle.";
+      $("puzzleProgress").textContent = "Puzzle not solved.";
+      puzzleBusy = true;
+      puzzleRating = Math.max(100, puzzleRating - 8);
+      updatePuzzleRating();
+      $("nextPuzzle").disabled = false;
+      playSound("move");
       return;
     }
     const move = game.move({ from, to, promotion: promotionPiece || "q" });
@@ -3047,8 +3062,11 @@ window.openOnlineRanked = async function () {
     playMoveSound(move);
     puzzleUserMoveIndex++;
     if (puzzleUserMoveIndex >= puzzleUserMoves.length) {
-      puzzleRating += 8;
+      const targetRating = Number($("puzzleProgress").dataset.rating || 1500);
+      const expectedScore = 1 / (1 + Math.pow(10, (targetRating - puzzleRating) / 400));
+      puzzleRating += Math.max(2, Math.round(24 * (1 - expectedScore)));
       updatePuzzleRating();
+      $("nextPuzzle").disabled = false;
       $("puzzleStatus").textContent = "Solved! +8 Puzzle Elo";
       $("puzzleProgress").textContent =
         "You found the full " + puzzleUserMoves.length + "-move solution.";
