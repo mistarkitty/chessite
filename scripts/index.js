@@ -2640,7 +2640,10 @@ window.openOnlineRanked = async function () {
     ["q", "r", "b", "n"].forEach((t) => {
       const b = document.createElement("button");
       b.type = "button";
-      b.setAttribute("aria-label", "Promote to " + ({q:"queen",r:"rook",b:"bishop",n:"knight"}[t]));
+      b.setAttribute(
+        "aria-label",
+        "Promote to " + { q: "queen", r: "rook", b: "bishop", n: "knight" }[t]
+      );
       const piece = document.createElement("img");
       piece.className = "promotion-piece";
       piece.alt = "";
