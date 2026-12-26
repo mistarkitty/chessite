@@ -14,6 +14,7 @@ window.openOnlineRanked = async function () {
     puzzleUserMoves = [],
     puzzleUserMoveIndex = 0,
     puzzleRating = Number(localStorage.getItem("chessite-puzzle-elo") || 1000),
+    puzzleDatasetTotal = 0,
     puzzleBusy = false;
   let publishedFavoritesOnly = false,
     spectateTimer = null,
@@ -2969,80 +2970,88 @@ window.openOnlineRanked = async function () {
     $("gameTitle").textContent = "Puzzles";
     $("puzzlePanel").classList.remove("hidden");
     $("puzzleRating").textContent = String(puzzleRating);
-    $("puzzleStatus").textContent = "Finding a puzzle…";
-    $("puzzleProgress").textContent = "Loading a curated tactical position.";
+    $("puzzleStatus").textContent = "Finding a real-game puzzle…";
+    $("puzzleProgress").textContent = "Selecting a vetted position from the Lichess puzzle database.";
     $("nextPuzzle").disabled = true;
     $("liveAnalysisPanel").classList.add("hidden");
     show("play");
     try {
-      const difficulty =
-        puzzleRating < 1200
-          ? "easiest"
-          : puzzleRating < 1500
-            ? "easier"
-            : puzzleRating < 1850
-              ? "normal"
-              : puzzleRating < 2200
-                ? "harder"
-                : "hardest";
-      const response = await fetch("https://lichess.org/api/puzzle/next?difficulty=" + difficulty, {
-        headers: { Accept: "application/json" },
-        cache: "no-store",
-      });
-      if (!response.ok) {
-        if (response.status === 429)
-          throw new Error("Puzzle service is busy. Wait a minute and try again.");
-        throw new Error("Puzzle service returned HTTP " + response.status + ".");
+      const base = "https://datasets-server.huggingface.co/rows?dataset=Lichess%2Fchess-puzzles&config=default&split=train&";
+      if (!puzzleDatasetTotal) {
+        const metadataResponse = await fetch(base + "offset=0&length=1");
+        if (!metadataResponse.ok) throw new Error("Puzzle database is temporarily unavailable.");
+        const metadata = await metadataResponse.json();
+        puzzleDatasetTotal = Number(metadata.num_rows_total) || 0;
+        if (!puzzleDatasetTotal) throw new Error("Could not read the puzzle database.");
       }
-      const data = await response.json();
-      if (
-        !data.puzzle ||
-        !data.puzzle.fen ||
-        !Array.isArray(data.puzzle.solution) ||
-        !data.puzzle.solution.length
-      ) {
-        throw new Error("The puzzle service returned an incomplete puzzle.");
+      let selectedPuzzle = null;
+      for (let attempt = 0; attempt < 8 && !selectedPuzzle; attempt++) {
+        const offset = Math.floor(Math.random() * puzzleDatasetTotal);
+        const response = await fetch(base + "offset=" + offset + "&length=20", { cache: "no-store" });
+        if (!response.ok) throw new Error("Puzzle database returned HTTP " + response.status + ".");
+        const data = await response.json();
+        const candidates = (data.rows || [])
+          .map((entry) => entry.row)
+          .filter((row) =>
+            row &&
+            row.FEN &&
+            row.Moves &&
+            Number(row.Popularity) >= 75 &&
+            Number(row.NbPlays) >= 50 &&
+            Number(row.Rating) > 0
+          );
+        for (const row of candidates.sort(() => Math.random() - 0.5)) {
+          const position = new Chess(row.FEN);
+          const moves = String(row.Moves).trim().split(/\s+/);
+          if (moves.length < 2 || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(moves[0])) continue;
+          const opponentMove = position.move({
+            from: moves[0].slice(0, 2),
+            to: moves[0].slice(2, 4),
+            promotion: moves[0][4] || "q",
+          });
+          if (!opponentMove || position.game_over()) continue;
+          const solution = moves.slice(1, 9);
+          const verifier = new Chess(position.fen());
+          let valid = true;
+          for (const uci of solution) {
+            if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) {
+              valid = false;
+              break;
+            }
+            const played = verifier.move({
+              from: uci.slice(0, 2),
+              to: uci.slice(2, 4),
+              promotion: uci[4] || "q",
+            });
+            if (!played) {
+              valid = false;
+              break;
+            }
+          }
+          if (!valid || !solution.length) continue;
+          selectedPuzzle = {
+            position: position.fen(),
+            solution,
+            rating: Number(row.Rating) || 1500,
+            themes: String(row.Themes || "").split(/\s+/).filter(Boolean),
+            id: String(row.PuzzleId || ""),
+          };
+          break;
+        }
       }
-      const position = new Chess(data.puzzle.fen);
-      const solution = data.puzzle.solution.slice(0, 8);
-      const checkedLine = new Chess(data.puzzle.fen);
-      for (const uci of solution) {
-        if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(uci)) break;
-        const move = checkedLine.move({
-          from: uci.slice(0, 2),
-          to: uci.slice(2, 4),
-          promotion: uci[4] || "q",
-        });
-        if (!move) break;
-      }
-      let validLength = 0;
-      const verified = new Chess(data.puzzle.fen);
-      for (const uci of solution) {
-        const move = verified.move({
-          from: uci.slice(0, 2),
-          to: uci.slice(2, 4),
-          promotion: uci[4] || "q",
-        });
-        if (!move) break;
-        validLength++;
-      }
-      const validSolution = solution.slice(0, validLength);
-      if (!validSolution.length || !position.moves().length) {
-        throw new Error("The puzzle service returned an invalid position. Try another.");
-      }
-      game = position;
-      puzzlePv = validSolution;
+      if (!selectedPuzzle) throw new Error("Couldn't find a suitable puzzle. Try again.");
+      game = new Chess(selectedPuzzle.position);
+      puzzlePv = selectedPuzzle.solution;
       puzzleUserMoves = puzzlePv.filter((move, index) => index % 2 === 0).slice(0, 4);
-      if (!puzzleUserMoves.length) throw new Error("This puzzle has no playable solution.");
+      if (!puzzleUserMoves.length) throw new Error("The selected puzzle has no solution.");
       puzzleUserMoveIndex = 0;
       flipped = game.turn() === "b";
+      $("puzzleProgress").dataset.rating = String(selectedPuzzle.rating);
+      $("puzzleProgress").textContent =
+        selectedPuzzle.themes.slice(0, 4).join(" · ") +
+        "  |  Puzzle rated " + selectedPuzzle.rating;
       $("puzzleStatus").textContent =
         "Find the best move for " + (game.turn() === "w" ? "White" : "Black") + ".";
-      $("puzzleProgress").dataset.rating = String(Number(data.puzzle.rating || 1500));
-      $("puzzleProgress").textContent =
-        (data.puzzle.themes || []).slice(0, 3).join(" · ") +
-        "  |  Puzzle rated " +
-        Number(data.puzzle.rating || 1500);
       puzzleBusy = false;
       $("nextPuzzle").disabled = false;
       renderMoves();
@@ -3050,7 +3059,7 @@ window.openOnlineRanked = async function () {
       puzzleBusy = false;
       $("nextPuzzle").disabled = false;
       $("puzzleStatus").textContent = error.message || "Could not load a puzzle.";
-      $("puzzleProgress").textContent = "Check your connection, then try another puzzle.";
+      $("puzzleProgress").textContent = "Check your connection, then try again.";
       renderMoves();
     }
   }
