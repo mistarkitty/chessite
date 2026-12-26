@@ -21,6 +21,8 @@ window.openOnlineRanked = async function () {
     puzzleDatasetTotal = 0,
     puzzleBusy = false;
   let puzzleRatingStorageKey = "chessite-puzzle-elo";
+  let puzzleStreakStorageKey = "chessite-puzzle-streak";
+  let puzzleStreak = Number(localStorage.getItem(puzzleStreakStorageKey) || 0);
   let publishedFavoritesOnly = false,
     spectateTimer = null,
     spectateMatchId = null;
@@ -2947,6 +2949,12 @@ window.openOnlineRanked = async function () {
     if (id === "gukesh") return "/assets/avatars/images%20(22).jpe";
     return null;
   }
+  function updatePuzzleStreak() {
+    puzzleStreak = Math.max(0, Math.floor(Number(puzzleStreak) || 0));
+    localStorage.setItem(puzzleStreakStorageKey, String(puzzleStreak));
+    const streakEl = $("puzzleStreak");
+    if (streakEl) streakEl.textContent = String(puzzleStreak);
+  }
   function updatePuzzleRating() {
     puzzleRating = Math.max(100, Math.min(4000, puzzleRating));
     localStorage.setItem(puzzleRatingStorageKey, String(puzzleRating));
@@ -2967,7 +2975,12 @@ window.openOnlineRanked = async function () {
       const username = String(data.username || "")
         .trim()
         .toLowerCase();
-      if (username) puzzleRatingStorageKey = "chessite-puzzle-elo:" + username;
+      if (username) {
+        puzzleRatingStorageKey = "chessite-puzzle-elo:" + username;
+        puzzleStreakStorageKey = "chessite-puzzle-streak:" + username;
+        puzzleStreak = Number(localStorage.getItem(puzzleStreakStorageKey) || 0);
+        updatePuzzleStreak();
+      }
       const accountLocal = Number(localStorage.getItem(puzzleRatingStorageKey) || 0);
       const legacyLocal = Number(localStorage.getItem("chessite-puzzle-elo") || 0);
       const local = Math.max(accountLocal, legacyLocal);
@@ -3114,6 +3127,7 @@ window.openOnlineRanked = async function () {
     $("gameTitle").textContent = "Puzzles";
     $("puzzlePanel").classList.remove("hidden");
     $("puzzleRating").textContent = String(puzzleRating);
+    updatePuzzleStreak();
     $("puzzleStatus").textContent = "Finding a real-game puzzle…";
     $("puzzleProgress").textContent =
       "Selecting a vetted position from the Lichess puzzle database.";
@@ -3301,6 +3315,8 @@ window.openOnlineRanked = async function () {
         puzzleAttemptsLeft + (puzzleAttemptsLeft === 1 ? " chance left" : " chances left");
       if (puzzleAttemptsLeft <= 0) {
         puzzleRating = Math.max(100, puzzleRating - 4);
+        puzzleStreak = 0;
+        updatePuzzleStreak();
         updatePuzzleRating();
         $("puzzleStatus").textContent = "No chances left. The puzzle is over.";
         $("puzzleProgress").textContent =
@@ -3325,15 +3341,21 @@ window.openOnlineRanked = async function () {
     if (puzzleUserMoveIndex >= puzzleUserMoves.length) {
       const targetRating = Number($("puzzleProgress").dataset.rating || 1500);
       const expectedScore = 1 / (1 + Math.pow(10, (targetRating - puzzleRating) / 400));
-      const ratingGain = Math.max(2, Math.round(24 * (1 - expectedScore)));
+      const baseRatingGain = Math.max(2, Math.round(24 * (1 - expectedScore)));
+      puzzleStreak++;
+      const streakBonus = Math.min(10, puzzleStreak - 1);
+      const ratingGain = baseRatingGain + streakBonus;
+      updatePuzzleStreak();
       puzzleRating += ratingGain;
       updatePuzzleRating();
       $("nextPuzzle").disabled = false;
       $("puzzleHint").disabled = true;
       localStorage.removeItem(PUZZLE_SESSION_KEY);
-      $("puzzleStatus").textContent = "Solved! +" + ratingGain + " Puzzle Elo";
+      $("puzzleStatus").textContent =
+        "Solved! +" + ratingGain + " Puzzle Elo" +
+        (streakBonus ? " (+" + streakBonus + " streak bonus)" : "");
       $("puzzleProgress").textContent =
-        "You found the full " + puzzleUserMoves.length + "-move solution.";
+        "You found the full " + puzzleUserMoves.length + "-move solution. Streak: " + puzzleStreak + ".";
       renderMoves();
       return;
     }
