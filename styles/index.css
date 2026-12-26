@@ -360,3 +360,4 @@ body.puzzle-mode #resign {
 .square.last.review-last-mistake{box-shadow:inset 0 0 0 999px #ffa45940!important}
 .square.last.review-last-inaccuracy{box-shadow:inset 0 0 0 999px #f7c63140!important}
 .square.last.review-last-blunder{box-shadow:inset 0 0 0 999px #fa412d40!important}
+.square.last.review-last-miss{box-shadow:inset 0 0 0 999px #ff776940!important}
