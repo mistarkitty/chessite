@@ -902,7 +902,7 @@ async function api(request, env, url) {
     const officialTitles = new Set(["", "GM", "WGM", "IM", "WIM", "FM", "WFM", "CM", "WCM"]);
     if (!validUsername(username)) return json({ error: "Enter a valid username." }, 400);
     if (!officialTitles.has(chessTitle)) return json({ error: "Choose a valid chess title." }, 400);
-    if (customTitle.length > 24 || /[<>\\n\\r]/.test(customTitle))
+    if (customTitle.length > 24 || /[<>\n\r]/.test(customTitle))
       return json({ error: "Custom titles must be 24 characters or fewer and cannot contain markup." }, 400);
     const target = await env.DB.prepare("SELECT id,username FROM users WHERE username=? COLLATE NOCASE").bind(username).first();
     if (!target) return json({ error: "Player not found." }, 404);
@@ -910,7 +910,7 @@ async function api(request, env, url) {
       .bind(chessTitle || null, customTitle || null, target.id).run();
     return json({ ok: true, username: target.username, chess_title: chessTitle, custom_title: customTitle });
   }
-  const publicUserRoute = path.match(/^\\/api\\/users\\/([^/]+)$/i);
+  const publicUserRoute = path.match(/^\/api\/users\/([^/]+)$/i);
   if (publicUserRoute && method === "GET") {
     let username;
     try {
