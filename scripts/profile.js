@@ -105,13 +105,26 @@
     localStorage.setItem("chessite-site-theme", theme);
     applySiteTheme(theme);
   });
+  async function saveAppearance() {
+    if (!user) return;
+    try {
+      await request("/api/profile/appearance", {
+        method: "PUT",
+        body: JSON.stringify({ pieceStyle: pieceStyle(), boardStyle: boardStyle() }),
+      });
+    } catch (error) {
+      notice("Could not sync appearance settings: " + error.message, true);
+    }
+  }
   $("pieceStyle").addEventListener("change", () => {
     localStorage.setItem("chessite-piece-style", $("pieceStyle").value);
     renderAppearance();
+    saveAppearance();
   });
   $("boardStyle").addEventListener("change", () => {
     localStorage.setItem("chessite-board-style", $("boardStyle").value);
     renderAppearance();
+    saveAppearance();
   });
   $("pieceMovement").addEventListener("change", () => {
     localStorage.setItem("chessite-piece-movement", $("pieceMovement").value);
@@ -154,6 +167,11 @@
   }
   function renderUser(u) {
     user = u;
+    if (u) {
+      localStorage.setItem("chessite-piece-style", u.piece_style || "default");
+      localStorage.setItem("chessite-board-style", u.board_style || "default");
+      renderAppearance();
+    }
     $("authView").classList.toggle("hidden", !!u);
     $("signedIn").classList.toggle("hidden", !u);
     if (!u) {
