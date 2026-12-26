@@ -10,7 +10,11 @@ window.openOnlineRanked = async function () {
   "use strict";
   const $ = (id) => document.getElementById(id),
     screens = ["home", "modes", "games", "published", "ongoing", "spectate", "play", "review"];
-  let puzzlePv = [], puzzleUserMoves = [], puzzleUserMoveIndex = 0, puzzleRating = Number(localStorage.getItem("chessite-puzzle-elo") || 1000), puzzleBusy = false;
+  let puzzlePv = [],
+    puzzleUserMoves = [],
+    puzzleUserMoveIndex = 0,
+    puzzleRating = Number(localStorage.getItem("chessite-puzzle-elo") || 1000),
+    puzzleBusy = false;
   let publishedFavoritesOnly = false,
     spectateTimer = null,
     spectateMatchId = null;
@@ -2987,15 +2991,25 @@ window.openOnlineRanked = async function () {
         }
         if (position.game_over()) continue;
         const result = await engineSearch(position.fen(), 11, 20, 1);
-        const info = [result.info, ...(result.infos || [])].find((line) => /\bpv\s/.test(line || "")) || "";
+        const info =
+          [result.info, ...(result.infos || [])].find((line) => /\bpv\s/.test(line || "")) || "";
         const match = info.match(/\bpv\s+((?:[a-h][1-8][a-h][1-8][qrbn]?\s*)+)/);
         if (!match) continue;
         const pv = match[1].trim().split(/\s+/).slice(0, 8);
         if (!pv.length) continue;
         const first = new Chess(position.fen());
-        const firstMove = first.move({ from: pv[0].slice(0, 2), to: pv[0].slice(2, 4), promotion: pv[0][4] || "q" });
+        const firstMove = first.move({
+          from: pv[0].slice(0, 2),
+          to: pv[0].slice(2, 4),
+          promotion: pv[0][4] || "q",
+        });
         if (!firstMove) continue;
-        const tactical = firstMove.captured || firstMove.san.includes("+") || firstMove.san.includes("#") || firstMove.promotion || (pv[1] && pv[1].length >= 4);
+        const tactical =
+          firstMove.captured ||
+          firstMove.san.includes("+") ||
+          firstMove.san.includes("#") ||
+          firstMove.promotion ||
+          (pv[1] && pv[1].length >= 4);
         if (attempt < 4 && !tactical) continue;
         chosen = { fen: position.fen(), pv };
       }
@@ -3005,7 +3019,8 @@ window.openOnlineRanked = async function () {
       puzzleUserMoves = puzzlePv.filter((move, index) => index % 2 === 0).slice(0, 4);
       if (!puzzleUserMoves.length) throw new Error("No solution was found.");
       puzzleUserMoveIndex = 0;
-      $("puzzleStatus").textContent = "Find the best move for " + (game.turn() === "w" ? "White" : "Black") + ".";
+      $("puzzleStatus").textContent =
+        "Find the best move for " + (game.turn() === "w" ? "White" : "Black") + ".";
       $("puzzleProgress").textContent = "Move 1 of " + puzzleUserMoves.length;
       puzzleBusy = false;
       renderMoves();
@@ -3034,17 +3049,23 @@ window.openOnlineRanked = async function () {
       puzzleRating += 8;
       updatePuzzleRating();
       $("puzzleStatus").textContent = "Solved! +8 Puzzle Elo";
-      $("puzzleProgress").textContent = "You found the full " + puzzleUserMoves.length + "-move solution.";
+      $("puzzleProgress").textContent =
+        "You found the full " + puzzleUserMoves.length + "-move solution.";
       renderMoves();
       return;
     }
     const replyUci = puzzlePv[(puzzleUserMoveIndex - 1) * 2 + 1];
     if (replyUci) {
-      const reply = game.move({ from: replyUci.slice(0, 2), to: replyUci.slice(2, 4), promotion: replyUci[4] || "q" });
+      const reply = game.move({
+        from: replyUci.slice(0, 2),
+        to: replyUci.slice(2, 4),
+        promotion: replyUci[4] || "q",
+      });
       if (reply) playMoveSound(reply);
     }
     $("puzzleStatus").textContent = "Correct. Find the next move.";
-    $("puzzleProgress").textContent = "Move " + (puzzleUserMoveIndex + 1) + " of " + puzzleUserMoves.length;
+    $("puzzleProgress").textContent =
+      "Move " + (puzzleUserMoveIndex + 1) + " of " + puzzleUserMoves.length;
     renderMoves();
   }
   function startGame(m) {
