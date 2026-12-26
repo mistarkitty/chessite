@@ -280,7 +280,7 @@ async function currentUser(request, env) {
   const token = cookie(request);
   if (!token) return null;
   const row = await env.DB.prepare(
-    "SELECT u.id,u.username,u.playfab_id,u.rating,u.puzzle_rating,u.puzzle_battle_rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.ultrabullet_rating,u.classical_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data,u.profile_description,u.country_code,u.chess_title,u.custom_title FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?"
+    "SELECT u.id,u.username,u.playfab_id,u.rating,u.puzzle_rating,u.puzzle_battle_rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.ultrabullet_rating,u.classical_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data,u.profile_description,u.country_code,u.chess_title,u.custom_title,u.profile_flair FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?"
   )
     .bind(await hash(token), Date.now())
     .first();
@@ -755,16 +755,25 @@ async function api(request, env, url) {
           : null;
     if (country !== null && !/^[A-Z]{2}$/.test(country))
       return json({ error: "Country must be a two-letter country code." }, 400);
-    await env.DB.prepare("UPDATE users SET profile_description=?,country_code=? WHERE id=?")
-      .bind(body.description.trim(), country, user.id)
+    const allowedFlairs = new Set([
+      ...["wP","wN","wB","wR","wQ","wK","bP","bN","bB","bR","bQ","bK"].map((piece) => "piece:" + piece),
+      ...["👽","🐄","👑","🐸","🐱","🦖","🚀","💀","🤖","🐼","🦆","⭐"].map((emoji) => "emoji:" + emoji),
+      ...["brilliant","great","best","forced","excellent","good","book","inaccuracy","mistake","miss","blunder","tricky"].map((move) => "move:" + move),
+    ]);
+    const flair = body.flair === "" || body.flair == null ? null : body.flair;
+    if (flair !== null && (typeof flair !== "string" || !allowedFlairs.has(flair)))
+      return json({ error: "Choose one of the available profile flairs." }, 400);
+    await env.DB.prepare("UPDATE users SET profile_description=?,country_code=?,profile_flair=? WHERE id=?")
+      .bind(body.description.trim(), country, flair, user.id)
       .run();
     const updated = {
       ...user,
       profile_description: body.description.trim(),
       country_code: country,
+      profile_flair: flair,
     };
     await syncPlayFabProfile(env, updated);
-    return json({ ok: true, profile_description: body.description.trim(), country_code: country });
+    return json({ ok: true, profile_description: body.description.trim(), country_code: country, profile_flair: flair });
   }
   if (path === "/api/profile/avatar" && method === "PUT") {
     const user = await currentUser(request, env);
@@ -936,7 +945,7 @@ async function api(request, env, url) {
     const viewer = await currentUser(request, env);
     const isAdmin = !!viewer && viewer.username.toLowerCase() === "mistarkitty";
     const row = await env.DB.prepare(
-      "SELECT id,username,avatar_data,profile_description,country_code,chess_title,custom_title,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned FROM users WHERE username=? COLLATE NOCASE"
+      "SELECT id,username,avatar_data,profile_description,country_code,chess_title,custom_title,profile_flair,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned FROM users WHERE username=? COLLATE NOCASE"
     )
       .bind(username)
       .first();
