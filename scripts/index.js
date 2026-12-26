@@ -3213,6 +3213,20 @@ window.openOnlineRanked = async function () {
       const alternativeMove = alternative.move({ from, to, promotion: promotionPiece || "q" });
       accepted = !!alternativeMove && alternative.in_checkmate();
     }
+    // A Lichess "hangingPiece" theme can have several equally valid
+    // captures. Accept any legal capture of an enemy piece that is attacked
+    // by the side to move and has no defenders, not just the dataset's PV.
+    if (!accepted && (puzzleCurrentThemes || []).includes("hangingPiece")) {
+      const target = game.get(to);
+      const movingSide = game.turn();
+      const enemySide = movingSide === "w" ? "b" : "w";
+      const isCapture = !!target && target.color === enemySide && target.type !== "k";
+      if (isCapture) {
+        const attackers = game.attackers(to, movingSide);
+        const defenders = game.attackers(to, enemySide);
+        accepted = attackers.length > 0 && defenders.length === 0;
+      }
+    }
     if (!accepted) {
       puzzleAttemptsLeft--;
       $("puzzleAttempts").textContent =
