@@ -1187,7 +1187,7 @@ async function api(request, env, url) {
   if (path === "/api/puzzles/leaderboard" && method === "GET") {
     const limit = Math.max(1, Math.min(100, Number(url.searchParams.get("limit")) || 50));
     const rows = await env.DB.prepare(
-      "SELECT username,puzzle_rating FROM users WHERE is_banned=0 ORDER BY puzzle_rating DESC,created_at ASC LIMIT ?"
+      "SELECT username,chess_title,puzzle_rating FROM users WHERE is_banned=0 ORDER BY puzzle_rating DESC,created_at ASC LIMIT ?"
     )
       .bind(limit)
       .all();
@@ -1551,7 +1551,7 @@ async function api(request, env, url) {
     const column = columns[category] || "blitz_rating",
       [wins, losses, draws] = stats[category] || stats.blitz;
     const rows = await env.DB.prepare(
-      "SELECT username,avatar_data,country_code," +
+      "SELECT username,avatar_data,country_code,chess_title," +
         column +
         " AS rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating," +
         wins +
