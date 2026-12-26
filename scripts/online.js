@@ -156,35 +156,32 @@
     $("notice").textContent = message;
     $("notice").classList.toggle("error", error);
   }
-  function renderPlayerIdentity(container, player, ratingText) {
-    if (!container) return;
-    container.replaceChildren();
+  function renderPlayerIdentity(avatarId, nameId, ratingId, player, ratingText) {
+    const avatar = $(avatarId), name = $(nameId), rating = $(ratingId);
+    if (!avatar || !name || !rating) return;
     const username = String(player?.username || "Player");
     const avatarUrl = player?.avatar_data || player?.avatarData || player?.avatar || "";
-    const avatar = document.createElement(avatarUrl ? "img" : "span");
-    avatar.className = "avatar";
+    avatar.replaceChildren();
     if (avatarUrl) {
-      avatar.src = avatarUrl;
-      avatar.alt = username + " profile picture";
-      avatar.onerror = () => {
-        avatar.removeAttribute("src");
+      const image = document.createElement("img");
+      image.src = avatarUrl;
+      image.alt = username + " profile picture";
+      image.onerror = () => {
         avatar.textContent = username.trim().charAt(0).toUpperCase() || "?";
       };
+      avatar.appendChild(image);
     } else {
       avatar.textContent = username.trim().charAt(0).toUpperCase() || "?";
-      avatar.setAttribute("aria-label", username + " default profile picture");
+      avatar.setAttribute("aria-label", username + " default avatar");
     }
+    name.replaceChildren();
     const link = document.createElement("a");
     link.className = "profile-player-link";
     link.href = "/user.html?username=" + encodeURIComponent(username);
     link.textContent = username;
-    container.append(avatar, link);
-    if (ratingText) {
-      const rating = document.createElement("span");
-      rating.className = "player-identity-rating";
-      rating.textContent = ratingText;
-      container.appendChild(rating);
-    }
+    name.appendChild(link);
+    rating.textContent = ratingText || "";
+    rating.classList.toggle("hidden", !ratingText);
   }
   function renderUser(u) {
     user = u;
@@ -303,11 +300,10 @@
     $("gameView").classList.remove("hidden");
     $("gameTitle").textContent = "Playing " + match.opponent;
     $("gameSubtitle").textContent = match.timeControl;
-    renderPlayerIdentity($("opponentName"), {
+    renderPlayerIdentity("opponentAvatar", "opponentName", "opponentRating", {
       username: match.opponent,
       avatar_data: match.opponentAvatar,
-    });
-    $("opponentRating").textContent = "Elo " + (match.opponentRating ?? "—");
+    }, "Elo " + (match.opponentRating ?? "—"));
     const tc = String(match.timeControl || "");
     const myRating = /^(30m|1h|inf)/.test(tc)
       ? user?.classical_rating
@@ -318,8 +314,7 @@
           : Number(tc.split("+")[0]) <= 5
             ? user?.blitz_rating
             : user?.rapid_rating;
-    renderPlayerIdentity($("myPlayerName"), user, "Elo " + (myRating ?? user?.rating ?? "—"));
-    $("myPlayerRating").textContent = "";
+    renderPlayerIdentity("myPlayerAvatar", "myPlayerName", "myPlayerRating", user, "Elo " + (myRating ?? user?.rating ?? "—"));
     $("mySide").textContent = "You are " + match.color;
     $("gameResult").classList.add("hidden");
     selected = null;
@@ -1053,6 +1048,9 @@
       $("opponentClock").textContent = fmt(game.clocks[opp]);
       $("myClock").classList.toggle("active", game.status === "active" && game.turn === mine);
       $("opponentClock").classList.toggle("active", game.status === "active" && game.turn === opp);
+    }
+    $("myTurn").textContent = game.status === "active" && game.turn === mine ? "TO MOVE" : "";
+    $("opponentTurn").textContent = game.status === "active" && game.turn === opp ? "TO MOVE" : "";
     }
     $("moveList").textContent =
       game.moves
