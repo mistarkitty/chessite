@@ -2959,6 +2959,29 @@ window.openOnlineRanked = async function () {
     puzzleRating = Math.max(100, Math.min(4000, puzzleRating));
     localStorage.setItem("chessite-puzzle-elo", String(puzzleRating));
     $("puzzleRating").textContent = String(puzzleRating);
+    fetch("/api/puzzles/rating", {
+      method: "PUT",
+      credentials: "same-origin",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ rating: puzzleRating }),
+    }).catch(() => {});
+  }
+  async function syncPuzzleRating() {
+    try {
+      const response = await fetch("/api/puzzles/rating", { credentials: "same-origin" });
+      if (!response.ok) return;
+      const data = await response.json();
+      const saved = Number(data.rating) || 1000;
+      const local = Number(localStorage.getItem("chessite-puzzle-elo") || 1000);
+      if (saved === 1000 && local > 1000) {
+        puzzleRating = local;
+        updatePuzzleRating();
+      } else {
+        puzzleRating = saved;
+        localStorage.setItem("chessite-puzzle-elo", String(saved));
+        $("puzzleRating").textContent = String(saved);
+      }
+    } catch {}
   }
   function puzzleObjective(themes) {
     const tags = new Set(themes || []);
@@ -7433,4 +7456,5 @@ window.openOnlineRanked = async function () {
     if (engine) engine.terminate();
   });
   renderHomeRecent();
+  syncPuzzleRating();
 })();
