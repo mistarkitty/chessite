@@ -66,7 +66,8 @@
     dragState = null,
     suppressNextClick = false,
     lastRattledCheck = null,
-    lastRenderedPly = null;
+    lastRenderedPly = null,
+    localMovePending = null;
   const soundFiles = {
       move: "Move.mp3",
       capture: "Capture.mp3",
@@ -503,7 +504,12 @@
       shownPly === game.moves.length &&
       shownPly === lastRenderedPly + 1;
     const lastMover = shownPly % 2 === 1 ? "white" : "black";
-    const animateOpponentMove = moveAdvanced && last && lastMover !== matchMeta.color;
+    const isLocalMove = !!(
+      localMovePending && last &&
+      last.from === localMovePending.from && last.to === localMovePending.to
+    );
+    const animateOpponentMove = moveAdvanced && last && lastMover !== matchMeta.color && !isLocalMove;
+    if (isLocalMove) localMovePending = null;
     lastRenderedPly = shownPly;
     if (!checkedKing) lastRattledCheck = null;
     renderMaterial(shownFen);
@@ -615,6 +621,7 @@
     if (!fromPremove) premoves = [];
     viewPly = null;
     submitting = true;
+    localMovePending = { from, to };
     try {
       const data = await request("/api/matches/" + activeMatch + "/move", {
         method: "POST",
@@ -627,6 +634,7 @@
       await refreshGame();
       if (e.message !== "Illegal move.") notice(e.message, true);
     } finally {
+      localMovePending = null;
       submitting = false;
     }
   }
