@@ -3065,9 +3065,11 @@ window.openOnlineRanked = async function () {
               Number(row.Rating) <= 2200
           );
         for (const row of candidates.sort(() => Math.random() - 0.5)) {
-          const themes = String(row.Themes || "")
-            .split(/\s+/)
-            .filter(Boolean);
+          const themes = Array.isArray(row.Themes)
+            ? row.Themes.map((theme) => String(theme).trim()).filter(Boolean)
+            : String(row.Themes || "")
+                .split(/[\s,]+/)
+                .filter(Boolean);
           if (!themes.some((theme) => acceptedThemes.has(theme))) continue;
           if (themes.some((theme) => /Mate$/.test(theme) && !acceptedThemes.has(theme))) continue;
           const position = new Chess(row.FEN);
