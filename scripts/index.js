@@ -20,6 +20,7 @@ window.openOnlineRanked = async function () {
     puzzleRating = Number(localStorage.getItem("chessite-puzzle-elo") || 1000),
     puzzleDatasetTotal = 0,
     puzzleBusy = false;
+  let puzzleRatingStorageKey = "chessite-puzzle-elo";
   let publishedFavoritesOnly = false,
     spectateTimer = null,
     spectateMatchId = null;
@@ -2957,7 +2958,7 @@ window.openOnlineRanked = async function () {
   }
   function updatePuzzleRating() {
     puzzleRating = Math.max(100, Math.min(4000, puzzleRating));
-    localStorage.setItem("chessite-puzzle-elo", String(puzzleRating));
+    localStorage.setItem(puzzleRatingStorageKey, String(puzzleRating));
     $("puzzleRating").textContent = String(puzzleRating);
     fetch("/api/puzzles/rating", {
       method: "PUT",
@@ -2972,15 +2973,16 @@ window.openOnlineRanked = async function () {
       if (!response.ok) return;
       const data = await response.json();
       const saved = Number(data.rating) || 1000;
-      const local = Number(localStorage.getItem("chessite-puzzle-elo") || 1000);
-      if (saved === 1000 && local > 1000) {
-        puzzleRating = local;
-        updatePuzzleRating();
-      } else {
-        puzzleRating = saved;
-        localStorage.setItem("chessite-puzzle-elo", String(saved));
-        $("puzzleRating").textContent = String(saved);
-      }
+      const username = String(data.username || "").trim().toLowerCase();
+      if (username) puzzleRatingStorageKey = "chessite-puzzle-elo:" + username;
+      const accountLocal = Number(localStorage.getItem(puzzleRatingStorageKey) || 0);
+      const legacyLocal = Number(localStorage.getItem("chessite-puzzle-elo") || 0);
+      const local = Math.max(accountLocal, legacyLocal);
+      puzzleRating = Math.max(saved, local || 1000);
+      localStorage.setItem(puzzleRatingStorageKey, String(puzzleRating));
+      localStorage.removeItem("chessite-puzzle-elo");
+      $("puzzleRating").textContent = String(puzzleRating);
+      if (puzzleRating !== saved) updatePuzzleRating();
     } catch {}
   }
   function puzzleObjective(themes) {
