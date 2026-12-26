@@ -1202,7 +1202,16 @@ window.openOnlineRanked = async function () {
       piece.style.opacity = "0";
       void ghost.offsetWidth;
       ghost.style.transition = "transform " + duration + "ms cubic-bezier(.2,.75,.25,1)";
-      ghost.style.transform = "translate(" + (rect.left - old.rect.left) + "px," + (rect.top - old.rect.top) + "px) scale(" + rect.width / old.rect.width + "," + rect.height / old.rect.height + ")";
+      ghost.style.transform =
+        "translate(" +
+        (rect.left - old.rect.left) +
+        "px," +
+        (rect.top - old.rect.top) +
+        "px) scale(" +
+        rect.width / old.rect.width +
+        "," +
+        rect.height / old.rect.height +
+        ")";
       const finish = () => {
         ghost.remove();
         if (piece.isConnected) piece.style.opacity = "";
@@ -1262,7 +1271,8 @@ window.openOnlineRanked = async function () {
       el.type = "button";
       el.dataset.square = sq;
       el.className = "square " + ((f + r) % 2 === 0 ? "light" : "dark");
-      if (sq === checkedKing && localStorage.getItem("chessite-king-rattling") === "true") el.classList.add("in-check");
+      if (sq === checkedKing && localStorage.getItem("chessite-king-rattling") === "true")
+        el.classList.add("in-check");
       if (document.documentElement.dataset.boardStyle === "rgb")
         el.style.animationDelay = "-" + (Date.now() % 12000) / 1000 + "s";
       if (selected === sq) el.classList.add("selected");
