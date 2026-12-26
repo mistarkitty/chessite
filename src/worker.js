@@ -1730,11 +1730,17 @@ export class MatchmakingQueue {
       const player = await request.json();
       if (this.battleUsers[player.id]) {
         const existing = this.battles[this.battleUsers[player.id]];
-        if (existing && existing.status !== "finished") return json({ status: existing.status, battle: this.battleSnapshot(existing, player.id) });
+        if (existing && existing.status !== "finished")
+          return json({
+            status: existing.status,
+            battle: this.battleSnapshot(existing, player.id),
+          });
       }
       this.battleQueue = this.battleQueue.filter((p) => p.id !== player.id);
       const opponent = this.battleQueue
-        .filter((p) => Math.abs((Number(p.rating) || 1000) - (Number(player.rating) || 1000)) <= 350)
+        .filter(
+          (p) => Math.abs((Number(p.rating) || 1000) - (Number(player.rating) || 1000)) <= 350
+        )
         .sort((a, b) => Math.abs(a.rating - player.rating) - Math.abs(b.rating - player.rating))[0];
       if (!opponent) {
         this.battleQueue.push({ ...player, joinedAt: Date.now() });
@@ -1782,7 +1788,10 @@ export class MatchmakingQueue {
       const battleId = this.battleUsers[userId];
       if (!battleId) {
         const item = this.battleQueue.find((p) => p.id === userId);
-        return json({ status: item ? "queued" : "idle", position: item ? this.battleQueue.indexOf(item) + 1 : 0 });
+        return json({
+          status: item ? "queued" : "idle",
+          position: item ? this.battleQueue.indexOf(item) + 1 : 0,
+        });
       }
       const battle = this.battles[battleId];
       if (!battle) {
@@ -1796,9 +1805,11 @@ export class MatchmakingQueue {
       const body = await request.json().catch(() => ({}));
       const battleId = this.battleUsers[body.id];
       const battle = battleId && this.battles[battleId];
-      if (!battle || battle.status !== "active") return json({ error: "Battle is no longer active." }, 409);
+      if (!battle || battle.status !== "active")
+        return json({ error: "Battle is no longer active." }, 409);
       await this.updatePuzzleBattle(battle);
-      if (battle.status !== "active") return json({ status: battle.status, battle: this.battleSnapshot(battle, body.id) });
+      if (battle.status !== "active")
+        return json({ status: battle.status, battle: this.battleSnapshot(battle, body.id) });
       const player = battle.players.find((p) => p.id === body.id);
       if (!player || player.done) return json({ error: "No active puzzle." }, 409);
       const puzzle = battle.puzzles[player.puzzleIndex];
@@ -1808,7 +1819,11 @@ export class MatchmakingQueue {
         player.currentMistakes++;
         if (player.currentMistakes >= 3) this.advanceBattlePuzzle(player, battle, false);
         await this.savePuzzleBattles();
-        return json({ correct: false, status: battle.status, battle: this.battleSnapshot(battle, body.id) });
+        return json({
+          correct: false,
+          status: battle.status,
+          battle: this.battleSnapshot(battle, body.id),
+        });
       }
       const chess = new Chess(player.fen);
       const move = chess.move({
@@ -1833,7 +1848,11 @@ export class MatchmakingQueue {
       if (player.moveIndex >= puzzle.solution.length) this.advanceBattlePuzzle(player, battle);
       await this.updatePuzzleBattle(battle);
       await this.savePuzzleBattles();
-      return json({ correct: true, status: battle.status, battle: this.battleSnapshot(battle, body.id) });
+      return json({
+        correct: true,
+        status: battle.status,
+        battle: this.battleSnapshot(battle, body.id),
+      });
     }
     if (path === "/battle-leave" || path === "/battle/leave") {
       const { id } = await request.json().catch(() => ({}));
@@ -1850,7 +1869,8 @@ export class MatchmakingQueue {
     return json({ error: "Not found." }, 404);
   }
   async loadBattlePuzzles() {
-    const base = "https://datasets-server.huggingface.co/rows?dataset=Lichess%2Fchess-puzzles&config=default&split=train&";
+    const base =
+      "https://datasets-server.huggingface.co/rows?dataset=Lichess%2Fchess-puzzles&config=default&split=train&";
     let total = 0;
     try {
       const meta = await fetch(base + "offset=0&length=1");
@@ -1872,16 +1892,31 @@ export class MatchmakingQueue {
           if (Number(row.Rating) < 500 || Number(row.Rating) > 2600) continue;
           const chess = new Chess(row.FEN);
           const first = moves[0];
-          const setup = chess.move({ from: first.slice(0, 2), to: first.slice(2, 4), promotion: first[4] || "q" });
+          const setup = chess.move({
+            from: first.slice(0, 2),
+            to: first.slice(2, 4),
+            promotion: first[4] || "q",
+          });
           if (!setup || chess.isGameOver()) continue;
           let valid = true;
           for (const uci of moves.slice(1)) {
-            const played = chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || "q" });
-            if (!played) { valid = false; break; }
+            const played = chess.move({
+              from: uci.slice(0, 2),
+              to: uci.slice(2, 4),
+              promotion: uci[4] || "q",
+            });
+            if (!played) {
+              valid = false;
+              break;
+            }
           }
-          if (!valid || chess.isGameOver() && !chess.isCheckmate()) continue;
+          if (!valid || (chess.isGameOver() && !chess.isCheckmate())) continue;
           const verify = new Chess(row.FEN);
-          verify.move({ from: first.slice(0, 2), to: first.slice(2, 4), promotion: first[4] || "q" });
+          verify.move({
+            from: first.slice(0, 2),
+            to: first.slice(2, 4),
+            promotion: first[4] || "q",
+          });
           selected.push({
             id: String(row.PuzzleId || crypto.randomUUID()),
             fen: verify.fen(),
@@ -1914,18 +1949,35 @@ export class MatchmakingQueue {
       let winner = null;
       if (a.score !== b.score) winner = a.score > b.score ? a.id : b.id;
       else if (a.mistakes !== b.mistakes) winner = a.mistakes < b.mistakes ? a.id : b.id;
-      await this.finishPuzzleBattle(battle, winner, Date.now() >= battle.deadline ? "time" : "complete");
+      await this.finishPuzzleBattle(
+        battle,
+        winner,
+        Date.now() >= battle.deadline ? "time" : "complete"
+      );
     }
   }
   async finishPuzzleBattle(battle, winnerId, reason) {
     if (battle.status === "finished") return;
     battle.status = "finished";
     battle.result = { winnerId, reason };
-    const [a, b] = await Promise.all(battle.players.map((p) =>
-      this.env.DB.prepare("SELECT id,username,playfab_id,puzzle_battle_rating,puzzle_battle_wins,puzzle_battle_losses,puzzle_battle_draws,puzzle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?").bind(p.id).first()
-    ));
+    const [a, b] = await Promise.all(
+      battle.players.map((p) =>
+        this.env.DB.prepare(
+          "SELECT id,username,playfab_id,puzzle_battle_rating,puzzle_battle_wins,puzzle_battle_losses,puzzle_battle_draws,puzzle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?"
+        )
+          .bind(p.id)
+          .first()
+      )
+    );
     if (a && b) {
-      const expectedA = 1 / (1 + Math.pow(10, ((Number(b.puzzle_battle_rating) || 1000) - (Number(a.puzzle_battle_rating) || 1000)) / 400));
+      const expectedA =
+        1 /
+        (1 +
+          Math.pow(
+            10,
+            ((Number(b.puzzle_battle_rating) || 1000) - (Number(a.puzzle_battle_rating) || 1000)) /
+              400
+          ));
       const scoreA = winnerId === null ? 0.5 : winnerId === a.id ? 1 : 0;
       const deltaA = Math.round(24 * (scoreA - expectedA));
       const deltaB = -deltaA;
@@ -1935,14 +1987,29 @@ export class MatchmakingQueue {
       const bWin = winnerId === b.id ? 1 : 0;
       const draw = winnerId === null ? 1 : 0;
       await this.env.DB.batch([
-        this.env.DB.prepare("UPDATE users SET puzzle_battle_rating=puzzle_battle_rating+?,puzzle_battle_wins=puzzle_battle_wins+?,puzzle_battle_losses=puzzle_battle_losses+?,puzzle_battle_draws=puzzle_battle_draws+? WHERE id=?").bind(deltaA,aWin, bWin, draw,a.id),
-        this.env.DB.prepare("UPDATE users SET puzzle_battle_rating=puzzle_battle_rating+?,puzzle_battle_wins=puzzle_battle_wins+?,puzzle_battle_losses=puzzle_battle_losses+?,puzzle_battle_draws=puzzle_battle_draws+? WHERE id=?").bind(deltaB,bWin,aWin,draw,b.id),
+        this.env.DB.prepare(
+          "UPDATE users SET puzzle_battle_rating=puzzle_battle_rating+?,puzzle_battle_wins=puzzle_battle_wins+?,puzzle_battle_losses=puzzle_battle_losses+?,puzzle_battle_draws=puzzle_battle_draws+? WHERE id=?"
+        ).bind(deltaA, aWin, bWin, draw, a.id),
+        this.env.DB.prepare(
+          "UPDATE users SET puzzle_battle_rating=puzzle_battle_rating+?,puzzle_battle_wins=puzzle_battle_wins+?,puzzle_battle_losses=puzzle_battle_losses+?,puzzle_battle_draws=puzzle_battle_draws+? WHERE id=?"
+        ).bind(deltaB, bWin, aWin, draw, b.id),
       ]);
-      const [aSync,bSync] = await Promise.all([
-        this.env.DB.prepare("SELECT playfab_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?").bind(a.id).first(),
-        this.env.DB.prepare("SELECT playfab_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?").bind(b.id).first(),
+      const [aSync, bSync] = await Promise.all([
+        this.env.DB.prepare(
+          "SELECT playfab_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?"
+        )
+          .bind(a.id)
+          .first(),
+        this.env.DB.prepare(
+          "SELECT playfab_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?"
+        )
+          .bind(b.id)
+          .first(),
       ]);
-      await Promise.all([syncPlayFabStatistics(this.env,aSync),syncPlayFabStatistics(this.env,bSync)]);
+      await Promise.all([
+        syncPlayFabStatistics(this.env, aSync),
+        syncPlayFabStatistics(this.env, bSync),
+      ]);
     }
     await this.savePuzzleBattles();
   }
@@ -1950,7 +2017,8 @@ export class MatchmakingQueue {
     const player = battle.players.find((p) => p.id === userId);
     const opponent = battle.players.find((p) => p.id !== userId);
     if (!player) return null;
-    const puzzle = battle.status === "active" && !player.done ? battle.puzzles[player.puzzleIndex] : null;
+    const puzzle =
+      battle.status === "active" && !player.done ? battle.puzzles[player.puzzleIndex] : null;
     return {
       id: battle.id,
       status: battle.status,
@@ -1958,9 +2026,35 @@ export class MatchmakingQueue {
       deadline: battle.deadline,
       result: battle.result,
       ratingChange: battle.ratingChanges[userId] ?? null,
-      you: { username: player.username, rating: player.rating, score: player.score, mistakes: player.mistakes, puzzleIndex: player.puzzleIndex, done: player.done, fen: player.fen, currentMistakes: player.currentMistakes },
-      opponent: opponent ? { username: opponent.username, rating: opponent.rating, score: opponent.score, mistakes: opponent.mistakes, puzzleIndex: opponent.puzzleIndex, done: opponent.done } : null,
-      puzzle: puzzle ? { fen: player.fen, rating: puzzle.rating, themes: puzzle.themes, number: player.puzzleIndex + 1, total: battle.puzzles.length } : null,
+      you: {
+        username: player.username,
+        rating: player.rating,
+        score: player.score,
+        mistakes: player.mistakes,
+        puzzleIndex: player.puzzleIndex,
+        done: player.done,
+        fen: player.fen,
+        currentMistakes: player.currentMistakes,
+      },
+      opponent: opponent
+        ? {
+            username: opponent.username,
+            rating: opponent.rating,
+            score: opponent.score,
+            mistakes: opponent.mistakes,
+            puzzleIndex: opponent.puzzleIndex,
+            done: opponent.done,
+          }
+        : null,
+      puzzle: puzzle
+        ? {
+            fen: player.fen,
+            rating: puzzle.rating,
+            themes: puzzle.themes,
+            number: player.puzzleIndex + 1,
+            total: battle.puzzles.length,
+          }
+        : null,
     };
   }
   async savePuzzleBattles() {
