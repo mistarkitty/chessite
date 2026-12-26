@@ -938,7 +938,7 @@
             matchMeta.color === "white" ? p === p.toUpperCase() : p === p.toLowerCase();
           piece.draggable = false;
           sq.appendChild(piece);
-          if (ownPiece && game.status !== "finished")
+          if (ownPiece && game.status !== "finished" && (!premoves.length || projectedBoard?.[r]?.[c] === p))
             sq.addEventListener("pointerdown", (e) => {
               if (e.button !== 0 || submitting) return;
               e.preventDefault();
@@ -999,6 +999,7 @@
     const choices = (game.legalMoves || []).filter(
       (m) => m.from === from && m.to === to && m.promotion
     );
+    if (choices.length && !promotion && fromPremove) promotion = "q";
     if (choices.length && !promotion) {
       const answer = prompt("Promote pawn to: Q (queen), R (rook), B (bishop), or N (knight)", "q");
       if (answer === null) return;
