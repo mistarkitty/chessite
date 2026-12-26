@@ -1071,12 +1071,16 @@ async function api(request, env, url) {
     const limit = Math.max(1, Math.min(100, Number(url.searchParams.get("limit")) || 50));
     const rows = await env.DB.prepare(
       "SELECT username,puzzle_rating FROM users WHERE is_banned=0 ORDER BY puzzle_rating DESC,created_at ASC LIMIT ?"
-    ).bind(limit).all();
-    return json({ players: (rows.results || []).map((row, index) => ({
-      rank: index + 1,
-      username: row.username,
-      rating: Number(row.puzzle_rating) || 1000
-    })) });
+    )
+      .bind(limit)
+      .all();
+    return json({
+      players: (rows.results || []).map((row, index) => ({
+        rank: index + 1,
+        username: row.username,
+        rating: Number(row.puzzle_rating) || 1000,
+      })),
+    });
   }
   if (path === "/api/puzzles/rating" && (method === "GET" || method === "PUT")) {
     const user = await currentUser(request, env);
@@ -1086,7 +1090,8 @@ async function api(request, env, url) {
     if (!body || !Number.isInteger(body.rating) || body.rating < 100 || body.rating > 4000)
       return json({ error: "Invalid Puzzle Elo." }, 400);
     await env.DB.prepare("UPDATE users SET puzzle_rating=? WHERE id=?")
-      .bind(body.rating, user.id).run();
+      .bind(body.rating, user.id)
+      .run();
     return json({ ok: true, rating: body.rating });
   }
   if (path.startsWith("/api/queue/")) {
