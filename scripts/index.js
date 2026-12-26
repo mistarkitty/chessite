@@ -3027,35 +3027,44 @@ window.openOnlineRanked = async function () {
         if (!puzzleDatasetTotal) throw new Error("Could not read the puzzle database.");
       }
       let selectedPuzzle = null;
-      for (let attempt = 0; attempt < 8 && !selectedPuzzle; attempt++) {
-        const offset = Math.floor(Math.random() * puzzleDatasetTotal);
-        const response = await fetch(base + "offset=" + offset + "&length=20", {
+      const acceptedThemes = new Set([
+        "mateIn1", "mateIn2", "fork", "skewer", "pin", "hangingPiece",
+        "trappedPiece", "discoveredAttack", "doubleCheck", "backRankMate",
+        "smotheredMate", "deflection", "attraction", "sacrifice",
+        "promotion", "underPromotion"
+      ]);
+      for (let attempt = 0; attempt < 16 && !selectedPuzzle; attempt++) {
+        const offset = Math.floor(Math.random() * Math.max(1, puzzleDatasetTotal - 100));
+        const response = await fetch(base + "offset=" + offset + "&length=100", {
           cache: "no-store",
         });
         if (!response.ok) throw new Error("Puzzle database returned HTTP " + response.status + ".");
         const data = await response.json();
         const candidates = (data.rows || [])
           .map((entry) => entry.row)
-          .filter(
-            (row) =>
-              row &&
-              row.FEN &&
-              row.Moves &&
-              Number(row.Popularity) >= 75 &&
-              Number(row.NbPlays) >= 50 &&
-              Number(row.Rating) > 0
+          .filter((row) =>
+            row && row.FEN && row.Moves &&
+            Number(row.Popularity) >= 90 &&
+            Number(row.NbPlays) >= 100 &&
+            Number(row.Rating) >= 400 &&
+            Number(row.Rating) <= 2200
           );
         for (const row of candidates.sort(() => Math.random() - 0.5)) {
+          const themes = String(row.Themes || "").split(/\s+/).filter(Boolean);
+          if (!themes.some((theme) => acceptedThemes.has(theme))) continue;
+          if (themes.some((theme) => /Mate$/.test(theme) && !acceptedThemes.has(theme))) continue;
           const position = new Chess(row.FEN);
           const moves = String(row.Moves).trim().split(/\s+/);
-          if (moves.length < 2 || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(moves[0])) continue;
+          if (moves.length < 2 || moves.length > 6) continue;
+          if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(moves[0])) continue;
           const opponentMove = position.move({
             from: moves[0].slice(0, 2),
             to: moves[0].slice(2, 4),
             promotion: moves[0][4] || "q",
           });
           if (!opponentMove || position.game_over()) continue;
-          const solution = moves.slice(1, 9);
+          const solution = moves.slice(1);
+          if (Math.ceil(solution.length / 2) > 3) continue;
           const verifier = new Chess(position.fen());
           let valid = true;
           for (const uci of solution) {
@@ -3073,14 +3082,12 @@ window.openOnlineRanked = async function () {
               break;
             }
           }
-          if (!valid || !solution.length) continue;
+          if (!valid || ![1, 3, 5].includes(solution.length)) continue;
           selectedPuzzle = {
             position: position.fen(),
             solution,
             rating: Number(row.Rating) || 1500,
-            themes: String(row.Themes || "")
-              .split(/\s+/)
-              .filter(Boolean),
+            themes,
             id: String(row.PuzzleId || ""),
           };
           break;
@@ -3089,7 +3096,7 @@ window.openOnlineRanked = async function () {
       if (!selectedPuzzle) throw new Error("Couldn't find a suitable puzzle. Try again.");
       game = new Chess(selectedPuzzle.position);
       puzzlePv = selectedPuzzle.solution;
-      puzzleUserMoves = puzzlePv.filter((move, index) => index % 2 === 0).slice(0, 4);
+      puzzleUserMoves = puzzlePv.filter((move, index) => index % 2 === 0);
       if (!puzzleUserMoves.length) throw new Error("The selected puzzle has no solution.");
       puzzleUserMoveIndex = 0;
       flipped = game.turn() === "b";
