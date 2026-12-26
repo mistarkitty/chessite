@@ -3030,7 +3030,7 @@ window.openOnlineRanked = async function () {
         puzzleStreak = Number(localStorage.getItem(puzzleStreakStorageKey) || 0);
         updatePuzzleStreak();
       }
-puzzleRating = saved;
+      puzzleRating = saved;
       localStorage.setItem(puzzleRatingStorageKey, String(puzzleRating));
       localStorage.removeItem("chessite-puzzle-elo");
       $("puzzleRating").textContent = String(puzzleRating);
