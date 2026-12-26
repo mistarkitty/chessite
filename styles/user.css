@@ -45,3 +45,7 @@ body>main>h1{font-size:25px;margin:0 0 14px}
 .special-move-flair-horrible{background:#760016}
 .special-move-flair-amazing{background:#f06bb5}
 .special-move-flair-disastrous{background:#090909}
+
+/* Classification and special-flair artwork uses the repository SVG assets. */
+.classification-flair-svg{display:inline-block;width:30px;height:30px;min-width:30px;object-fit:contain;vertical-align:middle}
+.profile-flair .classification-flair-svg{width:28px;height:28px;min-width:28px}
