@@ -1273,8 +1273,10 @@ window.openOnlineRanked = async function () {
       el.type = "button";
       el.dataset.square = sq;
       el.className = "square " + ((f + r) % 2 === 0 ? "light" : "dark");
-      if (sq === checkedKing && localStorage.getItem("chessite-king-rattling") === "true")
+      if (sq === checkedKing && localStorage.getItem("chessite-king-rattling") === "true" && lastRattledCheck !== checkedKing) {
         el.classList.add("in-check");
+        lastRattledCheck = checkedKing;
+      }
       if (document.documentElement.dataset.boardStyle === "rgb")
         el.style.animationDelay = "-" + (Date.now() % 12000) / 1000 + "s";
       if (selected === sq) el.classList.add("selected");
