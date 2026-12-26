@@ -2004,7 +2004,7 @@ export class MatchmakingQueue {
 
     // Reuse a shared puzzle sample for ten minutes instead of making
     // eight Hugging Face requests every time a battle starts or expands.
-    if (!cache || now - Number(cache.fetchedAt || 0) >= CACHE_TTL || rows.length < 100) {
+    if ((!cache || now - Number(cache.fetchedAt || 0) >= CACHE_TTL || rows.length < 100) &&\n        now - Number(cache?.failedAt || 0) >= 60 * 1000) {
       try {
         let total = Number(cache?.total) || 0;
         if (!total || now - Number(cache?.metaFetchedAt || 0) >= 6 * 60 * 60 * 1000) {
