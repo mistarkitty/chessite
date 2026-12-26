@@ -251,6 +251,9 @@ html[data-board-style="rgb"] .square.dark,html[data-board-style="rgb"] .fen-buil
 
 .square.last.review-last-brilliant{background-image:linear-gradient(#1baca655,#1baca655)!important}
 .square.last.review-last-great{background-image:linear-gradient(#579bff55,#579bff55)!important}
+.square.last.review-last-mistake{background-image:linear-gradient(#ffa45977,#ffa45977)!important}
+.square.last.review-last-inaccuracy{background-image:linear-gradient(#f7c63177,#f7c63177)!important}
+.square.last.review-last-blunder{background-image:linear-gradient(#fa412d77,#fa412d77)!important}
 .square .move-rating-tag.review-special{width:26px;min-width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#1baca6;color:#fff;box-shadow:0 2px 8px #0007}
 .square .move-rating-tag.review-special.great{background:#579bff}
 .square .move-rating-tag.review-special .rating-symbol{font-size:14px;font-weight:900}
