@@ -4477,16 +4477,22 @@ window.openOnlineRanked = async function () {
       box.appendChild(b);
     });
   }
-  [
-    "savedSort",
-    "savedFilterRanked",
-    "savedFilterAnalyzed",
-    "savedFilterBrilliants",
-    "savedFilterGreats",
-  ].forEach((id) => {
-    const control = $(id);
-    if (control) control.addEventListener("change", () => renderSaved(false));
-  });
+  function bindSavedGameControls() {
+    const ids = [
+      "savedSort",
+      "savedFilterRanked",
+      "savedFilterAnalyzed",
+      "savedFilterBrilliants",
+      "savedFilterGreats",
+    ];
+    ids.forEach((id) => {
+      const control = $(id);
+      if (!control) return;
+      control.onchange = () => renderSaved(false);
+      control.oninput = () => renderSaved(false);
+    });
+  }
+  bindSavedGameControls();
   function setChessTitle(el, title, name) {
     if (!el) return;
     el.textContent = name || "Player";
