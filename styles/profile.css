@@ -118,3 +118,17 @@ body>main>.panel{padding:18px}
 
 /* Profile flairs reuse the exact move-classification badge artwork. */
 .flair-preview .move-rating-tag,.profile-flair .move-rating-tag{position:static;transform:none;width:26px;height:26px;min-width:26px;margin:0;display:inline-grid;place-items:center;border-radius:50%;font-size:13px;line-height:1;font-weight:900;color:#fff!important;pointer-events:none;text-shadow:0 1px 2px #0008;box-shadow:0 1px 3px #0005;vertical-align:middle}
+
+/* Classification flair colors must be present on profile pages too; index.css is not loaded here. */
+.flair-preview .move-rating-tag.brilliant,.profile-flair .move-rating-tag.brilliant{background:#1baca6}
+.flair-preview .move-rating-tag.great,.profile-flair .move-rating-tag.great{background:#749bbf}
+.flair-preview .move-rating-tag.best,.profile-flair .move-rating-tag.best{background:#81b64c}
+.flair-preview .move-rating-tag.excellent,.profile-flair .move-rating-tag.excellent{background:#96bc4b;font-size:15px}
+.flair-preview .move-rating-tag.good,.profile-flair .move-rating-tag.good{background:#95b776}
+.flair-preview .move-rating-tag.forced,.profile-flair .move-rating-tag.forced{background:#96af8b}
+.flair-preview .move-rating-tag.book,.profile-flair .move-rating-tag.book{background:#d5a47d;color:#382315!important;text-shadow:0 1px 2px #0003}
+.flair-preview .move-rating-tag.inaccuracy,.profile-flair .move-rating-tag.inaccuracy{background:#f7c631;color:#332600!important;text-shadow:0 1px 2px #0003}
+.flair-preview .move-rating-tag.tricky,.profile-flair .move-rating-tag.tricky{background:#9147c8}
+.flair-preview .move-rating-tag.mistake,.profile-flair .move-rating-tag.mistake{background:#ffa459;color:#442000!important;text-shadow:0 1px 2px #0003}
+.flair-preview .move-rating-tag.blunder,.profile-flair .move-rating-tag.blunder{background:#fa412d}
+.flair-preview .move-rating-tag.miss,.profile-flair .move-rating-tag.miss{background:#ff7769}
