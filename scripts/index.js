@@ -3031,29 +3031,38 @@ window.openOnlineRanked = async function () {
   function savePuzzleSession() {
     if (mode !== "puzzle" || !game || !puzzlePv.length || puzzleBusy) return;
     try {
-      localStorage.setItem(PUZZLE_SESSION_KEY, JSON.stringify({
-        fen: game.fen(),
-        solution: puzzlePv,
-        userMoves: puzzleUserMoves,
-        moveIndex: puzzleUserMoveIndex,
-        attemptsLeft: puzzleAttemptsLeft,
-        hintUsed: puzzleHintUsed,
-        hintArrows: puzzleHintArrows,
-        themes: puzzleCurrentThemes,
-        targetRating: Number($("puzzleProgress").dataset.rating || 1500),
-        prompt: $("puzzlePrompt").textContent,
-        status: $("puzzleStatus").textContent,
-        progress: $("puzzleProgress").textContent
-      }));
+      localStorage.setItem(
+        PUZZLE_SESSION_KEY,
+        JSON.stringify({
+          fen: game.fen(),
+          solution: puzzlePv,
+          userMoves: puzzleUserMoves,
+          moveIndex: puzzleUserMoveIndex,
+          attemptsLeft: puzzleAttemptsLeft,
+          hintUsed: puzzleHintUsed,
+          hintArrows: puzzleHintArrows,
+          themes: puzzleCurrentThemes,
+          targetRating: Number($("puzzleProgress").dataset.rating || 1500),
+          prompt: $("puzzlePrompt").textContent,
+          status: $("puzzleStatus").textContent,
+          progress: $("puzzleProgress").textContent,
+        })
+      );
     } catch (error) {}
   }
   function restorePuzzleSession() {
     let saved;
     try {
       saved = JSON.parse(localStorage.getItem(PUZZLE_SESSION_KEY) || "null");
-      if (!saved || !saved.fen || !Array.isArray(saved.solution) ||
-          !Array.isArray(saved.userMoves) || saved.moveIndex >= saved.userMoves.length ||
-          saved.attemptsLeft <= 0) return false;
+      if (
+        !saved ||
+        !saved.fen ||
+        !Array.isArray(saved.solution) ||
+        !Array.isArray(saved.userMoves) ||
+        saved.moveIndex >= saved.userMoves.length ||
+        saved.attemptsLeft <= 0
+      )
+        return false;
       game = new Chess(saved.fen);
       puzzlePv = saved.solution;
       puzzleUserMoves = saved.userMoves;
@@ -3075,8 +3084,8 @@ window.openOnlineRanked = async function () {
       $("puzzleRating").textContent = String(puzzleRating);
       $("puzzleProgress").dataset.rating = String(saved.targetRating || 1500);
       $("puzzlePrompt").textContent = saved.prompt || puzzleObjective(puzzleCurrentThemes);
-      $("puzzleAttempts").textContent = puzzleAttemptsLeft +
-        (puzzleAttemptsLeft === 1 ? " chance left" : " chances left");
+      $("puzzleAttempts").textContent =
+        puzzleAttemptsLeft + (puzzleAttemptsLeft === 1 ? " chance left" : " chances left");
       $("puzzleStatus").textContent = saved.status || "Your move.";
       $("puzzleProgress").textContent = saved.progress || "";
       $("puzzleHint").disabled = puzzleHintUsed;
