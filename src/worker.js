@@ -897,18 +897,32 @@ async function api(request, env, url) {
       return json({ error: "Owner access required." }, 403);
     const body = await request.json().catch(() => ({}));
     const username = typeof body.username === "string" ? body.username.trim() : "";
-    const chessTitle = typeof body.chessTitle === "string" ? body.chessTitle.trim().toUpperCase() : "";
+    const chessTitle =
+      typeof body.chessTitle === "string" ? body.chessTitle.trim().toUpperCase() : "";
     const customTitle = typeof body.customTitle === "string" ? body.customTitle.trim() : "";
     const officialTitles = new Set(["", "GM", "WGM", "IM", "WIM", "FM", "WFM", "CM", "WCM"]);
     if (!validUsername(username)) return json({ error: "Enter a valid username." }, 400);
     if (!officialTitles.has(chessTitle)) return json({ error: "Choose a valid chess title." }, 400);
     if (customTitle.length > 24 || /[<>\n\r]/.test(customTitle))
-      return json({ error: "Custom titles must be 24 characters or fewer and cannot contain markup." }, 400);
-    const target = await env.DB.prepare("SELECT id,username FROM users WHERE username=? COLLATE NOCASE").bind(username).first();
+      return json(
+        { error: "Custom titles must be 24 characters or fewer and cannot contain markup." },
+        400
+      );
+    const target = await env.DB.prepare(
+      "SELECT id,username FROM users WHERE username=? COLLATE NOCASE"
+    )
+      .bind(username)
+      .first();
     if (!target) return json({ error: "Player not found." }, 404);
     await env.DB.prepare("UPDATE users SET chess_title=?,custom_title=? WHERE id=?")
-      .bind(chessTitle || null, customTitle || null, target.id).run();
-    return json({ ok: true, username: target.username, chess_title: chessTitle, custom_title: customTitle });
+      .bind(chessTitle || null, customTitle || null, target.id)
+      .run();
+    return json({
+      ok: true,
+      username: target.username,
+      chess_title: chessTitle,
+      custom_title: customTitle,
+    });
   }
   const publicUserRoute = path.match(/^\/api\/users\/([^/]+)$/i);
   if (publicUserRoute && method === "GET") {

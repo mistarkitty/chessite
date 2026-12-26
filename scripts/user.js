@@ -284,17 +284,20 @@
         moderation.append(moderationStatus, ban, remove);
         section.appendChild(moderation);
         const titlePanel = document.createElement("div");
-        titlePanel.style.cssText = "margin:18px 0;padding:14px;border:1px solid #4a4d55;background:#222427";
+        titlePanel.style.cssText =
+          "margin:18px 0;padding:14px;border:1px solid #4a4d55;background:#222427";
         const titleHeading = document.createElement("h3");
         titleHeading.textContent = "Assign player titles";
         const titleNote = document.createElement("p");
         titleNote.className = "muted";
-        titleNote.textContent = "Official chess title and custom blue title are independent. Leave either blank to remove it.";
+        titleNote.textContent =
+          "Official chess title and custom blue title are independent. Leave either blank to remove it.";
         const titleUser = document.createElement("input");
         titleUser.value = u.username;
         titleUser.placeholder = "Username";
         titleUser.maxLength = 20;
-        titleUser.style.cssText = "display:block;width:100%;margin:8px 0;padding:9px;background:#17191d;color:#fff;border:1px solid #555";
+        titleUser.style.cssText =
+          "display:block;width:100%;margin:8px 0;padding:9px;background:#17191d;color:#fff;border:1px solid #555";
         const official = document.createElement("select");
         official.style.cssText = titleUser.style.cssText;
         for (const value of ["", "GM", "WGM", "IM", "WIM", "FM", "WFM", "CM", "WCM"]) {
@@ -312,7 +315,8 @@
         const saveTitles = document.createElement("button");
         saveTitles.type = "button";
         saveTitles.textContent = "Save titles";
-        saveTitles.style.cssText = "padding:9px 14px;background:#8ab4f8;color:#17191d;border:0;font-weight:700;cursor:pointer";
+        saveTitles.style.cssText =
+          "padding:9px 14px;background:#8ab4f8;color:#17191d;border:0;font-weight:700;cursor:pointer";
         const titleStatus = document.createElement("div");
         titleStatus.className = "muted";
         titleStatus.style.marginTop = "8px";
@@ -320,9 +324,14 @@
           saveTitles.disabled = true;
           try {
             const response = await fetch("/api/admin/user-titles", {
-              method: "PUT", credentials: "same-origin",
+              method: "PUT",
+              credentials: "same-origin",
               headers: { "content-type": "application/json" },
-              body: JSON.stringify({ username: titleUser.value.trim(), chessTitle: official.value, customTitle: custom.value.trim() })
+              body: JSON.stringify({
+                username: titleUser.value.trim(),
+                chessTitle: official.value,
+                customTitle: custom.value.trim(),
+              }),
             });
             const result = await response.json().catch(() => ({}));
             if (!response.ok) throw new Error(result.error || "Could not save titles.");
@@ -333,7 +342,15 @@
             saveTitles.disabled = false;
           }
         });
-        titlePanel.append(titleHeading, titleNote, titleUser, official, custom, saveTitles, titleStatus);
+        titlePanel.append(
+          titleHeading,
+          titleNote,
+          titleUser,
+          official,
+          custom,
+          saveTitles,
+          titleStatus
+        );
         section.appendChild(titlePanel);
         const list = document.createElement("div");
         list.className = "games";
