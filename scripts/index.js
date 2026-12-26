@@ -2973,7 +2973,9 @@ window.openOnlineRanked = async function () {
       if (!response.ok) return;
       const data = await response.json();
       const saved = Number(data.rating) || 1000;
-      const username = String(data.username || "").trim().toLowerCase();
+      const username = String(data.username || "")
+        .trim()
+        .toLowerCase();
       if (username) puzzleRatingStorageKey = "chessite-puzzle-elo:" + username;
       const accountLocal = Number(localStorage.getItem(puzzleRatingStorageKey) || 0);
       const legacyLocal = Number(localStorage.getItem("chessite-puzzle-elo") || 0);
