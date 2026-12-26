@@ -1161,6 +1161,7 @@ async function api(request, env, url) {
           id: user.id,
           username: user.username,
           rating: Number(user.puzzle_battle_rating) || 1000,
+          avatarData: user.avatar_data || null,
           playFabId: user.playfab_id || null,
         }),
       });
@@ -1884,6 +1885,7 @@ export class MatchmakingQueue {
           id: p.id,
           username: p.username,
           rating: Number(p.rating) || 1000,
+          avatar_data: p.avatarData || null,
           score: 0,
           mistakes: 0,
           puzzleIndex: 0,
@@ -2174,6 +2176,7 @@ export class MatchmakingQueue {
       you: {
         username: player.username,
         rating: player.rating,
+        avatar_data: player.avatar_data || null,
         score: player.score,
         mistakes: player.mistakes,
         puzzleIndex: player.puzzleIndex,
@@ -2185,6 +2188,7 @@ export class MatchmakingQueue {
         ? {
             username: opponent.username,
             rating: opponent.rating,
+            avatar_data: opponent.avatar_data || null,
             score: opponent.score,
             mistakes: opponent.mistakes,
             puzzleIndex: opponent.puzzleIndex,
