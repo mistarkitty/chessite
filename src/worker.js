@@ -1804,7 +1804,7 @@ export class MatchmakingQueue {
           puzzleIndex: 0,
           moveIndex: 0,
           fen: puzzles[0].fen,
-          currentMistakes: 0,
+          waitingForPuzzle: false,
           done: false,
         })),
         result: null,
@@ -1852,8 +1852,8 @@ export class MatchmakingQueue {
       const expected = puzzle.solution[player.moveIndex];
       if (body.move !== expected) {
         player.mistakes++;
-        player.currentMistakes++;
-        if (player.currentMistakes >= 3) this.advanceBattlePuzzle(player, battle, false);
+        if (player.mistakes >= 3) player.done = true;
+        await this.updatePuzzleBattle(battle);
         await this.savePuzzleBattles();
         return json({
           correct: false,
@@ -1882,6 +1882,7 @@ export class MatchmakingQueue {
         player.moveIndex++;
       }
       if (player.moveIndex >= puzzle.solution.length) this.advanceBattlePuzzle(player, battle);
+      await this.extendPuzzleBattle(battle);
       await this.updatePuzzleBattle(battle);
       await this.savePuzzleBattles();
       return json({
@@ -1970,13 +1971,26 @@ export class MatchmakingQueue {
       return [];
     }
   }
-  advanceBattlePuzzle(player, battle, solved = true) {
-    if (solved) player.score++;
+  advanceBattlePuzzle(player, battle) {
+    player.score++;
     player.puzzleIndex++;
     player.moveIndex = 0;
-    player.currentMistakes = 0;
-    player.done = player.puzzleIndex >= battle.puzzles.length;
-    if (!player.done) player.fen = battle.puzzles[player.puzzleIndex].fen;
+    player.waitingForPuzzle = player.puzzleIndex >= battle.puzzles.length;
+    player.done = false;
+    if (!player.waitingForPuzzle) player.fen = battle.puzzles[player.puzzleIndex].fen;
+  }
+  async extendPuzzleBattle(battle) {
+    if (!battle.players.some((player) => player.waitingForPuzzle)) return;
+    const additions = await this.loadBattlePuzzles();
+    const used = new Set(battle.puzzles.map((puzzle) => puzzle.id));
+    const fresh = additions.filter((puzzle) => !used.has(puzzle.id));
+    battle.puzzles.push(...fresh);
+    for (const player of battle.players) {
+      if (!player.waitingForPuzzle) continue;
+      player.waitingForPuzzle = false;
+      if (player.puzzleIndex < battle.puzzles.length) player.fen = battle.puzzles[player.puzzleIndex].fen;
+      else player.done = true;
+    }
   }
   async updatePuzzleBattle(battle) {
     if (battle.status !== "active") return;
@@ -2055,7 +2069,9 @@ export class MatchmakingQueue {
     const opponent = battle.players.find((p) => p.id !== userId);
     if (!player) return null;
     const puzzle =
-      battle.status === "active" && !player.done ? battle.puzzles[player.puzzleIndex] : null;
+      battle.status === "active" && !player.done && !player.waitingForPuzzle
+        ? battle.puzzles[player.puzzleIndex]
+        : null;
     return {
       id: battle.id,
       status: battle.status,
@@ -2071,7 +2087,7 @@ export class MatchmakingQueue {
         puzzleIndex: player.puzzleIndex,
         done: player.done,
         fen: player.fen,
-        currentMistakes: player.currentMistakes,
+        waitingForPuzzle: !!player.waitingForPuzzle,
       },
       opponent: opponent
         ? {
@@ -2089,7 +2105,6 @@ export class MatchmakingQueue {
             rating: puzzle.rating,
             themes: puzzle.themes,
             number: player.puzzleIndex + 1,
-            total: battle.puzzles.length,
           }
         : null,
     };
