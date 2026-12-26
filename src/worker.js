@@ -969,7 +969,7 @@ async function api(request, env, url) {
     const viewer = await currentUser(request, env);
     const isAdmin = !!viewer && viewer.username.toLowerCase() === "mistarkitty";
     const row = await env.DB.prepare(
-      "SELECT id,username,avatar_data,profile_description,country_code,chess_title,custom_title,profile_flair,puzzle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned FROM users WHERE username=? COLLATE NOCASE"
+      "SELECT id,username,avatar_data,profile_description,country_code,chess_title,custom_title,profile_flair,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned FROM users WHERE username=? COLLATE NOCASE"
     )
       .bind(username)
       .first();
