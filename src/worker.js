@@ -1076,7 +1076,7 @@ async function api(request, env, url) {
     const action = path.split("/").pop();
     const queue = env.MATCHMAKING.get(env.MATCHMAKING.idFromName("puzzle-battles"));
     if (action === "join" && method === "POST")
-      return queue.fetch("https://puzzle-battles/join", {
+      return queue.fetch("https://puzzle-battles/battle/join", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
@@ -1087,19 +1087,19 @@ async function api(request, env, url) {
         }),
       });
     if (action === "status" && method === "GET")
-      return queue.fetch("https://puzzle-battles/status?id=" + encodeURIComponent(user.id));
+      return queue.fetch("https://puzzle-battles/battle/status?id=" + encodeURIComponent(user.id));
     if (action === "answer" && method === "POST") {
       const body = await request.json().catch(() => ({}));
       if (typeof body.move !== "string" || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(body.move))
         return json({ error: "Invalid move." }, 400);
-      return queue.fetch("https://puzzle-battles/answer", {
+      return queue.fetch("https://puzzle-battles/battle/answer", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ id: user.id, move: body.move }),
       });
     }
     if (action === "leave" && method === "POST")
-      return queue.fetch("https://puzzle-battles/leave", {
+      return queue.fetch("https://puzzle-battles/battle/leave", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ id: user.id }),
@@ -1806,7 +1806,7 @@ export class MatchmakingQueue {
       if (body.move !== expected) {
         player.mistakes++;
         player.currentMistakes++;
-        if (player.currentMistakes >= 3) this.advanceBattlePuzzle(player, battle);
+        if (player.currentMistakes >= 3) this.advanceBattlePuzzle(player, battle, false);
         await this.savePuzzleBattles();
         return json({ correct: false, status: battle.status, battle: this.battleSnapshot(battle, body.id) });
       }
@@ -1899,8 +1899,8 @@ export class MatchmakingQueue {
       return [];
     }
   }
-  advanceBattlePuzzle(player, battle) {
-    player.score++;
+  advanceBattlePuzzle(player, battle, solved = true) {
+    if (solved) player.score++;
     player.puzzleIndex++;
     player.moveIndex = 0;
     player.currentMistakes = 0;
