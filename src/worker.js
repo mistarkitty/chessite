@@ -1755,7 +1755,9 @@ export class MatchmakingQueue {
         delete this.battleUsers[player.id];
       }
       const now = Date.now();
-      this.battleQueue = this.battleQueue.filter((p) => p.id !== player.id && now - p.joinedAt < 120000);
+      this.battleQueue = this.battleQueue.filter(
+        (p) => p.id !== player.id && now - p.joinedAt < 120000
+      );
       for (const [battleId, oldBattle] of Object.entries(this.battles)) {
         if (oldBattle.status === "finished" && now - (oldBattle.finishedAt || now) > 86400000) {
           delete this.battles[battleId];
@@ -1765,7 +1767,11 @@ export class MatchmakingQueue {
         }
       }
       const opponent = this.battleQueue
-        .filter((p) => Math.abs((Number(p.rating) || 1000) - (Number(player.rating) || 1000)) <= Math.min(1200, 250 + Math.floor((now - p.joinedAt) / 15000) * 100))
+        .filter(
+          (p) =>
+            Math.abs((Number(p.rating) || 1000) - (Number(player.rating) || 1000)) <=
+            Math.min(1200, 250 + Math.floor((now - p.joinedAt) / 15000) * 100)
+        )
         .sort((a, b) => Math.abs(a.rating - player.rating) - Math.abs(b.rating - player.rating))[0];
       if (!opponent) {
         this.battleQueue.push({ ...player, joinedAt: Date.now() });
