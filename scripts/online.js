@@ -313,6 +313,7 @@
     $("queueBtn").classList.toggle("hidden", queued);
     $("leaveBtn").classList.toggle("hidden", !queued);
     $("rankedMode").disabled = queued;
+    $("blunderfishFallbackBtn")?.classList.toggle("hidden", !queued);
   }
   async function acceptMatch(match) {
     stopQueue();
@@ -383,6 +384,28 @@
   $("puzzleBattleCancelBtn").onclick = leavePuzzleBattle;
   $("battleLeaveBtn").onclick = leavePuzzleBattle;
   $("leaderboardCategory").onchange = loadLeaderboard;
+  $("blunderfishFallbackBtn").onclick = async () => {
+    if (!user || !queued) return;
+    const timeControl = $("timeControl").value;
+    try {
+      await request("/api/queue/leave", {
+        method: "POST",
+        body: JSON.stringify({
+          timeControl,
+          rated: $("rankedMode").checked,
+        }),
+      });
+    } catch (e) {
+      notice("Could not leave matchmaking: " + e.message, true);
+      return;
+    }
+    stopQueue();
+    const params = new URLSearchParams({
+      blunderfish: "1",
+      timeControl,
+    });
+    location.href = "/?" + params.toString();
+  };
   $("queueBtn").onclick = async () => {
     if (!user) return;
     try {
