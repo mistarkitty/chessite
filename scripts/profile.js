@@ -188,11 +188,28 @@
       (u.classical_rating ?? 1000);
     notice("Signed in.");
   }
-  const flairLabels = { brilliant: "Brilliant", great: "Great", best: "Best", forced: "Forced", excellent: "Excellent", good: "Good", book: "Book", inaccuracy: "Inaccuracy", mistake: "Mistake", miss: "Miss", blunder: "Blunder", tricky: "Tricky" };
+  const flairLabels = {
+    brilliant: "Brilliant",
+    great: "Great",
+    best: "Best",
+    forced: "Forced",
+    excellent: "Excellent",
+    good: "Good",
+    book: "Book",
+    inaccuracy: "Inaccuracy",
+    mistake: "Mistake",
+    miss: "Miss",
+    blunder: "Blunder",
+    tricky: "Tricky",
+  };
   function renderFlairPreview() {
-    const value = $("profileFlair").value, preview = $("profileFlairPreview");
+    const value = $("profileFlair").value,
+      preview = $("profileFlairPreview");
     preview.innerHTML = "";
-    if (!value) { preview.textContent = "No flair selected"; return; }
+    if (!value) {
+      preview.textContent = "No flair selected";
+      return;
+    }
     if (value.startsWith("piece:")) {
       const img = document.createElement("img");
       img.src = "/assets/pieces/cburnett/" + value.slice(6) + ".svg";
@@ -200,7 +217,8 @@
       preview.appendChild(img);
     } else if (value.startsWith("emoji:")) preview.textContent = value.slice(6);
     else if (value.startsWith("move:")) {
-      const key = value.slice(5), span = document.createElement("span");
+      const key = value.slice(5),
+        span = document.createElement("span");
       span.className = "move-flair move-flair-" + key;
       span.textContent = flairLabels[key] || key;
       preview.appendChild(span);

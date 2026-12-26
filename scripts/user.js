@@ -100,7 +100,20 @@
           flair.textContent = u.profile_flair.slice(6);
         } else if (u.profile_flair.startsWith("move:")) {
           const key = u.profile_flair.slice(5);
-          const labels = { brilliant: "Brilliant", great: "Great", best: "Best", forced: "Forced", excellent: "Excellent", good: "Good", book: "Book", inaccuracy: "Inaccuracy", mistake: "Mistake", miss: "Miss", blunder: "Blunder", tricky: "Tricky" };
+          const labels = {
+            brilliant: "Brilliant",
+            great: "Great",
+            best: "Best",
+            forced: "Forced",
+            excellent: "Excellent",
+            good: "Good",
+            book: "Book",
+            inaccuracy: "Inaccuracy",
+            mistake: "Mistake",
+            miss: "Miss",
+            blunder: "Blunder",
+            tricky: "Tricky",
+          };
           if (labels[key]) {
             flair.classList.add("move-flair", "move-flair-" + key);
             flair.textContent = labels[key];
