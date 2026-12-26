@@ -3030,13 +3030,10 @@ window.openOnlineRanked = async function () {
         puzzleStreak = Number(localStorage.getItem(puzzleStreakStorageKey) || 0);
         updatePuzzleStreak();
       }
-      const accountLocal = Number(localStorage.getItem(puzzleRatingStorageKey) || 0);
-      const legacyLocal = Number(localStorage.getItem("chessite-puzzle-elo") || 0);
-      puzzleRating = saved;
+puzzleRating = saved;
       localStorage.setItem(puzzleRatingStorageKey, String(puzzleRating));
       localStorage.removeItem("chessite-puzzle-elo");
       $("puzzleRating").textContent = String(puzzleRating);
-      localStorage.setItem(puzzleRatingStorageKey, String(puzzleRating));
     } catch {}
   }
   function puzzleObjective(themes) {
