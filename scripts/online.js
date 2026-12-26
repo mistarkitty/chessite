@@ -210,6 +210,7 @@
     user = u;
     $("queueBtn").disabled = !u;
     $("puzzleBattleJoinBtn").disabled = !u;
+    $("blunderfishFallbackBtn")?.classList.toggle("hidden", !u);
     if (!u) {
       notice("Sign in through Profile Settings to play ranked.");
       return;
