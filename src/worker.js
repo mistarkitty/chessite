@@ -1629,6 +1629,25 @@ async function api(request, env, url) {
       return json({ error: "Saved game data is invalid." }, 500);
     }
   }
+  if (path === "/api/account/delete" && method === "POST") {
+    const admin = await currentUser(request, env);
+    if (!admin || admin.username.toLowerCase() !== "mistarkitty")
+      return json({ error: "Only the admin account can use this endpoint." }, 403);
+    const body = await request.json().catch(() => ({}));
+    if (body.confirmUsername !== admin.username)
+      return json({ error: "Enter your exact username to confirm account deletion." }, 400);
+    await env.DB.batch([
+      env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(admin.id),
+      env.DB.prepare("DELETE FROM matches WHERE white_id=? OR black_id=?").bind(admin.id, admin.id),
+      env.DB.prepare("DELETE FROM ranked_games WHERE user_id=?").bind(admin.id),
+      env.DB.prepare("DELETE FROM user_saved_games WHERE user_id=?").bind(admin.id),
+      env.DB.prepare("DELETE FROM public_games WHERE user_id=?").bind(admin.id),
+      env.DB.prepare("DELETE FROM users WHERE id=?").bind(admin.id),
+    ]);
+    return json({ ok: true, deleted: true }, 200, {
+      "set-cookie": "chessite_session=; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0",
+    });
+  }
   if (path === "/api/admin/delete-user" && method === "POST") {
     const admin = await currentUser(request, env);
     if (!admin || admin.username.toLowerCase() !== "mistarkitty")
