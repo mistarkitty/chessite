@@ -65,7 +65,8 @@
     viewPly = null,
     dragState = null,
     suppressNextClick = false,
-    lastRattledCheck = null;
+    lastRattledCheck = null,
+    lastRenderedPly = null;
   const soundFiles = {
       move: "Move.mp3",
       capture: "Capture.mp3",
@@ -437,58 +438,47 @@
       clone: piece.cloneNode(true),
     }));
   }
-  function animateOnlinePieces(previous) {
+  function animateOnlinePieces(previous, last, enabled) {
     const movement = localStorage.getItem("chessite-piece-movement") || "medium";
-    if (movement === "none" || !previous.length) return;
-    const duration = movement === "slow" ? 450 : movement === "fast" ? 90 : 230;
-    const current = Array.from($("board").querySelectorAll(".sq .piece"));
-    const used = new Set();
-    current.forEach((piece) => {
+    if (!enabled || movement === "none" || !previous.length || !last?.from || !last?.to) return;
+    const old = previous.find((item) => item.square === last.from);
+    const piece = Array.from($("board").querySelectorAll(".sq .piece")).find((item) => {
       const square =
-        String.fromCharCode(97 + Number(piece.parentElement.dataset.col)) +
-        (8 - Number(piece.parentElement.dataset.row));
-      const rect = piece.getBoundingClientRect();
-      let best = -1;
-      let distance = Infinity;
-      previous.forEach((old, index) => {
-        if (used.has(index) || old.src !== piece.src || old.square === square) return;
-        const d = Math.hypot(old.rect.left - rect.left, old.rect.top - rect.top);
-        if (d < distance) {
-          distance = d;
-          best = index;
-        }
-      });
-      if (best < 0) return;
-      used.add(best);
-      const old = previous[best];
-      const ghost = old.clone;
-      ghost.className = "piece-transition-ghost";
-      ghost.style.left = old.rect.left + "px";
-      ghost.style.top = old.rect.top + "px";
-      ghost.style.width = old.rect.width + "px";
-      ghost.style.height = old.rect.height + "px";
-      ghost.style.transition = "none";
-      document.body.appendChild(ghost);
-      piece.style.opacity = "0";
-      void ghost.offsetWidth;
-      ghost.style.transition = "transform " + duration + "ms cubic-bezier(.2,.75,.25,1)";
-      ghost.style.transform =
-        "translate(" +
-        (rect.left - old.rect.left) +
-        "px," +
-        (rect.top - old.rect.top) +
-        "px) scale(" +
-        rect.width / old.rect.width +
-        "," +
-        rect.height / old.rect.height +
-        ")";
-      const finish = () => {
-        ghost.remove();
-        if (piece.isConnected) piece.style.opacity = "";
-      };
-      ghost.addEventListener("transitionend", finish, { once: true });
-      setTimeout(finish, duration + 80);
+        String.fromCharCode(97 + Number(item.parentElement.dataset.col)) +
+        (8 - Number(item.parentElement.dataset.row));
+      return square === last.to;
     });
+    if (!old || !piece) return;
+    const rect = piece.getBoundingClientRect();
+    if (!old.rect.width || !old.rect.height || !rect.width || !rect.height) return;
+    const duration = movement === "slow" ? 450 : movement === "fast" ? 90 : 230;
+    const ghost = old.clone;
+    ghost.className = "piece-transition-ghost";
+    ghost.style.left = old.rect.left + "px";
+    ghost.style.top = old.rect.top + "px";
+    ghost.style.width = old.rect.width + "px";
+    ghost.style.height = old.rect.height + "px";
+    ghost.style.transition = "none";
+    document.body.appendChild(ghost);
+    piece.style.opacity = "0";
+    void ghost.offsetWidth;
+    ghost.style.transition = "transform " + duration + "ms cubic-bezier(.2,.75,.25,1)";
+    ghost.style.transform =
+      "translate(" +
+      (rect.left - old.rect.left) +
+      "px," +
+      (rect.top - old.rect.top) +
+      "px) scale(" +
+      rect.width / old.rect.width +
+      "," +
+      rect.height / old.rect.height +
+      ")";
+    const finish = () => {
+      ghost.remove();
+      if (piece.isConnected) piece.style.opacity = "";
+    };
+    ghost.addEventListener("transitionend", finish, { once: true });
+    setTimeout(finish, duration + 80);
   }
   function renderBoard() {
     if (!game) return;
@@ -508,6 +498,11 @@
             })()
           : null;
     const previousPieces = captureOnlinePieces();
+    const moveAdvanced =
+      lastRenderedPly !== null && shownPly === game.moves.length && shownPly === lastRenderedPly + 1;
+    const lastMover = shownPly % 2 === 1 ? "white" : "black";
+    const animateOpponentMove = moveAdvanced && last && lastMover !== matchMeta.color;
+    lastRenderedPly = shownPly;
     if (!checkedKing) lastRattledCheck = null;
     renderMaterial(shownFen);
     $("board").innerHTML = "";
@@ -595,7 +590,7 @@
         };
         $("board").appendChild(sq);
       }
-    animateOnlinePieces(previousPieces);
+    animateOnlinePieces(previousPieces, last, animateOpponentMove);
   }
   async function sendMove(fr, fc, tr, tc, promotion = null, fromPremove = false) {
     if (!game || game.status === "finished" || submitting || game.turn !== matchMeta.color) return;
