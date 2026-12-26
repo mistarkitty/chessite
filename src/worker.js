@@ -1465,7 +1465,7 @@ async function api(request, env, url) {
       bullet: ["bullet_wins", "bullet_losses", "bullet_draws"],
       ultrabullet: ["ultrabullet_wins", "ultrabullet_losses", "ultrabullet_draws"],
       classical: ["classical_wins", "classical_losses", "classical_draws"],
-      puzzle: ["puzzle_wins", "puzzle_losses", "puzzle_draws"],
+      puzzle: ["wins", "losses", "draws"],
       puzzlebattle: ["puzzle_battle_wins", "puzzle_battle_losses", "puzzle_battle_draws"],
     };
     const column = columns[category] || "blitz_rating",
@@ -2476,12 +2476,12 @@ export class MatchRoom {
       ]);
       const [whiteSync, blackSync] = await Promise.all([
         this.env.DB.prepare(
-          "SELECT playfab_id,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?"
+          "SELECT playfab_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?"
         )
           .bind(white.id)
           .first(),
         this.env.DB.prepare(
-          "SELECT playfab_id,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?"
+          "SELECT playfab_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?"
         )
           .bind(black.id)
           .first(),
