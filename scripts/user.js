@@ -112,7 +112,6 @@
             mistake: "?",
             miss: "×",
             blunder: "??",
-            tricky: "!?",
           };
           if (symbols[key]) {
             const icon = document.createElement("span");
