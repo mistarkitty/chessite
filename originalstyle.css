@@ -395,3 +395,119 @@ html[data-site-theme="dynamic"]{
     --line:#cbd2dc;--text:#202632;--muted:#626d7d;--accent:#2868c7;
   }
 }
+
+
+/* Apply the selected palette to real interface surfaces, including legacy hard-coded rules. */
+html[data-site-theme]{
+  --panel2:var(--panel-raised);
+}
+html[data-site-theme] body,
+html[data-site-theme] .screen,
+html[data-site-theme] body>main{
+  background:var(--bg)!important;
+  color:var(--text)!important;
+}
+html[data-site-theme] .topbar,
+html[data-site-theme] .panel,
+html[data-site-theme] .review-summary,
+html[data-site-theme] .review-panel,
+html[data-site-theme] .game-side,
+html[data-site-theme] .player-card,
+html[data-site-theme] .settings-row,
+html[data-site-theme] .bot-picker,
+html[data-site-theme] .review-stat,
+html[data-site-theme] .grade,
+html[data-site-theme] .review-opening,
+html[data-site-theme] .saved-item,
+html[data-site-theme] .published-item,
+html[data-site-theme] .menu-card,
+html[data-site-theme] .mode-option,
+html[data-site-theme] .home-recent,
+html[data-site-theme] .match,
+html[data-site-theme] .table-wrap{
+  background:var(--panel)!important;
+  color:var(--text)!important;
+  border-color:var(--line)!important;
+  box-shadow:none!important;
+}
+html[data-site-theme] .status,
+html[data-site-theme] .opening-card,
+html[data-site-theme] .result,
+html[data-site-theme] .bot-preview,
+html[data-site-theme] .moves,
+html[data-site-theme] .move-list,
+html[data-site-theme] .clock,
+html[data-site-theme] .home-recent-head,
+html[data-site-theme] .home-recent-game{
+  background-color:var(--panel-raised)!important;
+  color:var(--text)!important;
+  border-color:var(--line)!important;
+}
+html[data-site-theme] input,
+html[data-site-theme] select,
+html[data-site-theme] textarea{
+  background:var(--panel-raised)!important;
+  color:var(--text)!important;
+  border-color:var(--line)!important;
+}
+html[data-site-theme] input::placeholder,
+html[data-site-theme] textarea::placeholder{
+  color:var(--muted)!important;
+}
+html[data-site-theme] .btn:not(.secondary):not(.alt),
+html[data-site-theme] .btn.primary{
+  background:var(--accent)!important;
+  border-color:var(--accent)!important;
+  color:#11151b!important;
+}
+html[data-site-theme] .btn.secondary,
+html[data-site-theme] .btn.alt,
+html[data-site-theme] .back,
+html[data-site-theme] .back-link,
+html[data-site-theme] .subtle{
+  background:var(--panel-raised)!important;
+  color:var(--text)!important;
+  border-color:var(--line)!important;
+}
+html[data-site-theme] .btn:hover,
+html[data-site-theme] .menu-card:hover,
+html[data-site-theme] .mode-option:hover,
+html[data-site-theme] .saved-item:hover,
+html[data-site-theme] #home .menu-card:hover{
+  border-color:var(--accent)!important;
+}
+html[data-site-theme] .menu-card .symbol,
+html[data-site-theme] .mode-icon,
+html[data-site-theme] .eyebrow,
+html[data-site-theme] a:not(.btn),
+html[data-site-theme] .side-tabs button.active,
+html[data-site-theme] .player-card .clock.active{
+  color:var(--accent)!important;
+}
+html[data-site-theme] .side-tabs button.active,
+html[data-site-theme] .player-card .clock.active{
+  border-color:var(--accent)!important;
+}
+html[data-site-theme] .table th{
+  background:var(--panel-raised)!important;
+  color:var(--text)!important;
+}
+html[data-site-theme] .table td,
+html[data-site-theme] hr,
+html[data-site-theme] .divider,
+html[data-site-theme] .home-recent-game{
+  border-color:var(--line)!important;
+}
+html[data-site-theme] .muted,
+html[data-site-theme] small,
+html[data-site-theme] .player-rating,
+html[data-site-theme] .player-strip{
+  color:var(--muted);
+}
+html[data-site-theme="dynamic"]{color-scheme:dark}
+@media(prefers-color-scheme:light){
+  html[data-site-theme="dynamic"]{color-scheme:light}
+  html[data-site-theme="dynamic"] body,
+  html[data-site-theme="dynamic"] .screen,
+  html[data-site-theme="dynamic"] body>main{color:var(--text)!important}
+}
