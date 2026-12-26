@@ -31,6 +31,7 @@
         darkbrown: ["#9b704c", "#513522"],
         switch: ["#00a9e8", "#e6003d"],
         monochrome: ["#b8b8b8", "#333333"],
+        holidays: ["#d9f2c2", "#c8323e"],
         rgb: ["#b8b8b8", "#333333"],
       }[style] || ["#e3e7ef", "#7185a5"];
     document.documentElement.style.setProperty("--board-light", colors[0]);
