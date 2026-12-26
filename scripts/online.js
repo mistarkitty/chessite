@@ -1048,7 +1048,7 @@
     renderBoard();
   }
   async function sendMove(fr, fc, tr, tc, promotion = null, fromPremove = false) {
-    if (!game || game.status === "finished" || submitting || game.turn !== matchMeta.color) return;
+    if (!game || game.status === "finished" || submitting || game.turn !== matchMeta.color) return false;
     const from = String.fromCharCode(97 + fc) + (8 - fr),
       to = String.fromCharCode(97 + tc) + (8 - tr);
     const choices = (game.legalMoves || []).filter(
@@ -1063,12 +1063,14 @@
     if (!fromPremove) premoves = [];
     viewPly = null;
     submitting = true;
+    let succeeded = false;
     try {
       const data = await request("/api/matches/" + activeMatch + "/move", {
         method: "POST",
         body: JSON.stringify({ from, to, promotion: promotion || "q" }),
       });
       game = data.game;
+      succeeded = true;
       playLastMoveSound(previous, game);
       renderGame();
     } catch (e) {
@@ -1077,6 +1079,7 @@
     } finally {
       submitting = false;
     }
+    return succeeded;
   }
   async function clickSquare(r, c, p) {
     if (!game || game.status === "finished" || submitting) return;
@@ -1296,13 +1299,18 @@
           piece = parseFen(game.fen || "")[8 - Number(pending.from[1])]?.[
             pending.from.charCodeAt(0) - 97
           ],
+          ownPiece =
+            piece &&
+            (matchMeta.color === "white"
+              ? piece === piece.toUpperCase()
+              : piece === piece.toLowerCase()),
           legal = (game.legalMoves || []).some(
             (m) =>
               m.from === pending.from &&
               m.to === pending.to &&
               (!m.promotion || m.promotion === pending.promotion)
           );
-        if (!piece || !legal) {
+        if (!ownPiece || !legal) {
           premoves = [];
           notice(
             "Premove sequence cancelled: " + pending.from + " to " + pending.to + " is illegal."
@@ -1314,7 +1322,11 @@
           fc = pending.from.charCodeAt(0) - 97,
           tr = 8 - Number(pending.to[1]),
           tc = pending.to.charCodeAt(0) - 97;
-        await sendMove(fr, fc, tr, tc, pending.promotion || null, true);
+        const sent = await sendMove(fr, fc, tr, tc, pending.promotion || null, true);
+        if (!sent) {
+          premoves = [];
+          break;
+        }
         // A successful move hands the turn to the opponent. The next queued
         // move remains projected and waits for the next opponent reply.
       }
