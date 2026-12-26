@@ -1,3 +1,9 @@
 name = "chessite"
+main = "src/worker.js"
 pages_build_output_dir = "."
 compatibility_date = "2026-12-19"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "chessite-db"
+database_id = "e60995d8-350f-49d2-9e3d-219c461359d3"
