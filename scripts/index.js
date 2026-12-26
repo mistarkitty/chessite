@@ -3045,7 +3045,7 @@ window.openOnlineRanked = async function () {
         "promotion",
         "underPromotion",
       ]);
-      for (let attempt = 0; attempt < 32 && !selectedPuzzle; attempt++) {
+      for (let attempt = 0; attempt < 60 && !selectedPuzzle; attempt++) {
         const offset = Math.floor(Math.random() * Math.max(1, puzzleDatasetTotal - 100));
         const response = await fetch(base + "offset=" + offset + "&length=100", {
           cache: "no-store",
@@ -3059,10 +3059,8 @@ window.openOnlineRanked = async function () {
               row &&
               row.FEN &&
               row.Moves &&
-              Number(row.Popularity) >= 50 &&
-              Number(row.NbPlays) >= 10 &&
-              Number(row.Rating) >= 300 &&
-              Number(row.Rating) <= 2600
+              Number(row.Rating) >= 200 &&
+              Number(row.Rating) <= 3000
           );
         for (const row of candidates.sort(() => Math.random() - 0.5)) {
           const themes = Array.isArray(row.Themes)
@@ -3070,11 +3068,10 @@ window.openOnlineRanked = async function () {
             : String(row.Themes || "")
                 .split(/[\s,]+/)
                 .filter(Boolean);
-          if (!themes.some((theme) => acceptedThemes.has(theme))) continue;
-          if (themes.some((theme) => /Mate$/.test(theme) && !acceptedThemes.has(theme))) continue;
+          if (!themes.length) continue;
           const position = new Chess(row.FEN);
           const moves = String(row.Moves).trim().split(/\s+/);
-          if (moves.length < 2 || moves.length > 6) continue;
+          if (moves.length < 2 || moves.length > 8) continue;
           if (!/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(moves[0])) continue;
           const opponentMove = position.move({
             from: moves[0].slice(0, 2),
@@ -3083,7 +3080,7 @@ window.openOnlineRanked = async function () {
           });
           if (!opponentMove || position.game_over()) continue;
           const solution = moves.slice(1);
-          if (Math.ceil(solution.length / 2) > 3) continue;
+          if (Math.ceil(solution.length / 2) > 4) continue;
           const verifier = new Chess(position.fen());
           let valid = true;
           for (const uci of solution) {
@@ -3101,7 +3098,7 @@ window.openOnlineRanked = async function () {
               break;
             }
           }
-          if (!valid || ![1, 3, 5].includes(solution.length)) continue;
+          if (!valid || ![1, 3, 5, 7].includes(solution.length)) continue;
           selectedPuzzle = {
             position: position.fen(),
             solution,
