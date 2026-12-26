@@ -3045,7 +3045,7 @@ window.openOnlineRanked = async function () {
         "promotion",
         "underPromotion",
       ]);
-      for (let attempt = 0; attempt < 16 && !selectedPuzzle; attempt++) {
+      for (let attempt = 0; attempt < 32 && !selectedPuzzle; attempt++) {
         const offset = Math.floor(Math.random() * Math.max(1, puzzleDatasetTotal - 100));
         const response = await fetch(base + "offset=" + offset + "&length=100", {
           cache: "no-store",
@@ -3059,10 +3059,10 @@ window.openOnlineRanked = async function () {
               row &&
               row.FEN &&
               row.Moves &&
-              Number(row.Popularity) >= 90 &&
-              Number(row.NbPlays) >= 100 &&
-              Number(row.Rating) >= 400 &&
-              Number(row.Rating) <= 2200
+              Number(row.Popularity) >= 50 &&
+              Number(row.NbPlays) >= 10 &&
+              Number(row.Rating) >= 300 &&
+              Number(row.Rating) <= 2600
           );
         for (const row of candidates.sort(() => Math.random() - 0.5)) {
           const themes = Array.isArray(row.Themes)
