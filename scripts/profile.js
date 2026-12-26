@@ -150,7 +150,10 @@
       notice("Sign in or create an account.");
       return;
     }
-    $("deleteAccountSection").classList.toggle("hidden", u.username.toLowerCase() !== "mistarkitty");
+    $("deleteAccountSection").classList.toggle(
+      "hidden",
+      u.username.toLowerCase() !== "mistarkitty"
+    );
     $("profileName").textContent = u.username;
     $("profileDescription").value = u.profile_description || "";
     $("profileCountry").value =
