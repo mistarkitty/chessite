@@ -278,7 +278,7 @@ async function currentUser(request, env) {
   const token = cookie(request);
   if (!token) return null;
   const row = await env.DB.prepare(
-    "SELECT u.id,u.username,u.playfab_id,u.rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.ultrabullet_rating,u.classical_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data,u.profile_description,u.country_code FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?"
+    "SELECT u.id,u.username,u.playfab_id,u.rating,u.puzzle_rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.ultrabullet_rating,u.classical_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data,u.profile_description,u.country_code FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?"
   )
     .bind(await hash(token), Date.now())
     .first();
@@ -509,6 +509,7 @@ async function api(request, env, url) {
       username: body.username,
       playfab_id: playFabId,
       rating: 1000,
+      puzzle_rating: 1000,
       rapid_rating: 1000,
       blitz_rating: 1000,
       bullet_rating: 1000,
@@ -538,14 +539,14 @@ async function api(request, env, url) {
       playFabId = playFab.data.PlayFabId || null;
       const accountName = playFab.data.Username || body.username;
       row = await env.DB.prepare(
-        "SELECT id,username,password_salt,password_hash,rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code,playfab_id FROM users WHERE username=? COLLATE NOCASE"
+        "SELECT id,username,password_salt,password_hash,rating,puzzle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code,playfab_id FROM users WHERE username=? COLLATE NOCASE"
       )
         .bind(accountName)
         .first();
       if (!row) return json({ error: "This PlayFab account has no Chessite profile." }, 403);
     } else {
       row = await env.DB.prepare(
-        "SELECT id,username,password_salt,password_hash,rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code,playfab_id FROM users WHERE username=? COLLATE NOCASE"
+        "SELECT id,username,password_salt,password_hash,rating,puzzle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code,playfab_id FROM users WHERE username=? COLLATE NOCASE"
       )
         .bind(body.username)
         .first();
@@ -598,6 +599,7 @@ async function api(request, env, url) {
       username: row.username,
       playfab_id: playFabId,
       rating: row.rating,
+      puzzle_rating: Number(row.puzzle_rating) || 1000,
       rapid_rating: row.rapid_rating,
       blitz_rating: row.blitz_rating,
       bullet_rating: row.bullet_rating,
@@ -1064,6 +1066,28 @@ async function api(request, env, url) {
         rated,
       },
     });
+  }
+  if (path === "/api/puzzles/leaderboard" && method === "GET") {
+    const limit = Math.max(1, Math.min(100, Number(url.searchParams.get("limit")) || 50));
+    const rows = await env.DB.prepare(
+      "SELECT username,puzzle_rating FROM users WHERE is_banned=0 ORDER BY puzzle_rating DESC,created_at ASC LIMIT ?"
+    ).bind(limit).all();
+    return json({ players: (rows.results || []).map((row, index) => ({
+      rank: index + 1,
+      username: row.username,
+      rating: Number(row.puzzle_rating) || 1000
+    })) });
+  }
+  if (path === "/api/puzzles/rating" && (method === "GET" || method === "PUT")) {
+    const user = await currentUser(request, env);
+    if (!user) return json({ error: "Sign in to sync your Puzzle Elo." }, 401);
+    if (method === "GET") return json({ rating: Number(user.puzzle_rating) || 1000 });
+    const body = await request.json().catch(() => null);
+    if (!body || !Number.isInteger(body.rating) || body.rating < 100 || body.rating > 4000)
+      return json({ error: "Invalid Puzzle Elo." }, 400);
+    await env.DB.prepare("UPDATE users SET puzzle_rating=? WHERE id=?")
+      .bind(body.rating, user.id).run();
+    return json({ ok: true, rating: body.rating });
   }
   if (path.startsWith("/api/queue/")) {
     const user = await currentUser(request, env);
