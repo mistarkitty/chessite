@@ -7500,7 +7500,9 @@ window.openOnlineRanked = async function () {
     fillBotSelect($("whiteBotType"));
     $("whiteBotType").value = "blunderfish";
     $("side").value = "w";
-    if (![...$("localTimeControl").options].some((option) => option.value === requestedTimeControl)) {
+    if (
+      ![...$("localTimeControl").options].some((option) => option.value === requestedTimeControl)
+    ) {
       const option = document.createElement("option");
       option.value = requestedTimeControl;
       option.textContent = requestedTimeControl;
