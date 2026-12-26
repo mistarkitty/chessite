@@ -3027,7 +3027,72 @@ window.openOnlineRanked = async function () {
     if (tags.has("mate")) return "Find checkmate";
     return "Find the best move";
   }
+  const PUZZLE_SESSION_KEY = "chessite-active-puzzle";
+  function savePuzzleSession() {
+    if (mode !== "puzzle" || !game || !puzzlePv.length || puzzleBusy) return;
+    try {
+      localStorage.setItem(PUZZLE_SESSION_KEY, JSON.stringify({
+        fen: game.fen(),
+        solution: puzzlePv,
+        userMoves: puzzleUserMoves,
+        moveIndex: puzzleUserMoveIndex,
+        attemptsLeft: puzzleAttemptsLeft,
+        hintUsed: puzzleHintUsed,
+        hintArrows: puzzleHintArrows,
+        themes: puzzleCurrentThemes,
+        targetRating: Number($("puzzleProgress").dataset.rating || 1500),
+        prompt: $("puzzlePrompt").textContent,
+        status: $("puzzleStatus").textContent,
+        progress: $("puzzleProgress").textContent
+      }));
+    } catch (error) {}
+  }
+  function restorePuzzleSession() {
+    let saved;
+    try {
+      saved = JSON.parse(localStorage.getItem(PUZZLE_SESSION_KEY) || "null");
+      if (!saved || !saved.fen || !Array.isArray(saved.solution) ||
+          !Array.isArray(saved.userMoves) || saved.moveIndex >= saved.userMoves.length ||
+          saved.attemptsLeft <= 0) return false;
+      game = new Chess(saved.fen);
+      puzzlePv = saved.solution;
+      puzzleUserMoves = saved.userMoves;
+      puzzleUserMoveIndex = saved.moveIndex;
+      puzzleAttemptsLeft = saved.attemptsLeft;
+      puzzleHintUsed = !!saved.hintUsed;
+      puzzleHintArrows = Array.isArray(saved.hintArrows) ? saved.hintArrows : [];
+      puzzleCurrentThemes = Array.isArray(saved.themes) ? saved.themes : [];
+      flipped = game.turn() === "b";
+      mode = "puzzle";
+      puzzleBusy = false;
+      manualResult = null;
+      manualResultReason = null;
+      selected = null;
+      document.body.classList.add("puzzle-mode");
+      $("offlineResultOverlay").classList.add("hidden");
+      $("gameTitle").textContent = "Puzzles";
+      $("puzzlePanel").classList.remove("hidden");
+      $("puzzleRating").textContent = String(puzzleRating);
+      $("puzzleProgress").dataset.rating = String(saved.targetRating || 1500);
+      $("puzzlePrompt").textContent = saved.prompt || puzzleObjective(puzzleCurrentThemes);
+      $("puzzleAttempts").textContent = puzzleAttemptsLeft +
+        (puzzleAttemptsLeft === 1 ? " chance left" : " chances left");
+      $("puzzleStatus").textContent = saved.status || "Your move.";
+      $("puzzleProgress").textContent = saved.progress || "";
+      $("puzzleHint").disabled = puzzleHintUsed;
+      $("puzzleHint").textContent = puzzleHintUsed ? "Hint used" : "Use hint";
+      $("nextPuzzle").disabled = true;
+      $("liveAnalysisPanel").classList.add("hidden");
+      show("play");
+      renderMoves();
+      return true;
+    } catch (error) {
+      localStorage.removeItem(PUZZLE_SESSION_KEY);
+      return false;
+    }
+  }
   async function startPuzzleMode() {
+    if (restorePuzzleSession()) return;
     clearTimeout(botTimer);
     clearInterval(clockTimer);
     clockTimer = null;
@@ -3161,6 +3226,7 @@ window.openOnlineRanked = async function () {
       puzzleBusy = false;
       $("nextPuzzle").disabled = true;
       renderMoves();
+      savePuzzleSession();
     } catch (error) {
       puzzleBusy = false;
       $("nextPuzzle").disabled = false;
@@ -3179,6 +3245,7 @@ window.openOnlineRanked = async function () {
       puzzleHintArrows = [{ from: firstMove.slice(0, 2), to: firstMove.slice(2, 4) }];
       $("puzzleProgress").textContent = "Follow the arrow to find the move.";
       renderBoard();
+      savePuzzleSession();
       return;
     }
     const tags = new Set(puzzleCurrentThemes || []);
@@ -3202,6 +3269,7 @@ window.openOnlineRanked = async function () {
     $("puzzleProgress").textContent = hint
       ? hint[1]
       : "Look for forcing moves: checks, captures, and threats.";
+    savePuzzleSession();
   }
   async function submitPuzzleMove(from, to, promotionPiece) {
     if (puzzleBusy || puzzleUserMoveIndex >= puzzleUserMoves.length) return;
@@ -3244,6 +3312,8 @@ window.openOnlineRanked = async function () {
         $("puzzleStatus").textContent = "Not quite. Try again.";
         $("puzzleProgress").textContent = "You have " + puzzleAttemptsLeft + " chances remaining.";
       }
+      if (puzzleAttemptsLeft > 0) savePuzzleSession();
+      else localStorage.removeItem(PUZZLE_SESSION_KEY);
       playSound("move");
       return;
     }
@@ -3260,6 +3330,7 @@ window.openOnlineRanked = async function () {
       updatePuzzleRating();
       $("nextPuzzle").disabled = false;
       $("puzzleHint").disabled = true;
+      localStorage.removeItem(PUZZLE_SESSION_KEY);
       $("puzzleStatus").textContent = "Solved! +" + ratingGain + " Puzzle Elo";
       $("puzzleProgress").textContent =
         "You found the full " + puzzleUserMoves.length + "-move solution.";
@@ -3279,6 +3350,7 @@ window.openOnlineRanked = async function () {
     $("puzzleProgress").textContent =
       "Move " + (puzzleUserMoveIndex + 1) + " of " + puzzleUserMoves.length;
     renderMoves();
+    savePuzzleSession();
   }
   function startGame(m) {
     document.body.classList.remove("puzzle-mode");
@@ -6754,6 +6826,7 @@ window.openOnlineRanked = async function () {
   };
   $("nextPuzzle").onclick = startPuzzleMode;
   $("exitPuzzles").onclick = () => {
+    savePuzzleSession();
     document.body.classList.remove("puzzle-mode");
     $("puzzlePanel").classList.add("hidden");
     show("home");
