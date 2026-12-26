@@ -148,3 +148,5 @@ body>main{max-width:1240px;padding:24px 24px 42px}
   transform-origin:top left;
   will-change:transform;
 }
+
+.square.in-check::before,.sq.in-check::before{content:none!important;display:none!important}
