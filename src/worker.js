@@ -280,7 +280,7 @@ async function currentUser(request, env) {
   const token = cookie(request);
   if (!token) return null;
   const row = await env.DB.prepare(
-    "SELECT u.id,u.username,u.playfab_id,u.rating,u.puzzle_rating,u.puzzle_battle_rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.ultrabullet_rating,u.classical_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data,u.profile_description,u.country_code,u.chess_title,u.custom_title,u.profile_flair FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?"
+    "SELECT u.id,u.username,u.playfab_id,u.rating,u.puzzle_rating,u.puzzle_battle_rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.ultrabullet_rating,u.classical_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data,u.profile_description,u.country_code,u.chess_title,u.custom_title,u.profile_flair,u.piece_style,u.board_style FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?"
   )
     .bind(await hash(token), Date.now())
     .first();
@@ -742,6 +742,18 @@ async function api(request, env, url) {
       },
     });
   }
+  if (path === "/api/profile/appearance" && method === "PUT") {
+    const user = await currentUser(request, env);
+    if (!user) return json({ error: "Sign in first." }, 401);
+    const body = await request.json().catch(() => null);
+    const pieceStyles = new Set(["default", "chessnut", "fantasy", "pixel", "governor", "celtic", "kosal"]);
+    const boardStyles = new Set(["default", "brown", "green", "blackwhite", "red", "dark", "light", "darkbrown", "monochrome", "holidays"]);
+    if (!body || !pieceStyles.has(body.pieceStyle) || !boardStyles.has(body.boardStyle))
+      return json({ error: "Choose valid board and piece styles." }, 400);
+    await env.DB.prepare("UPDATE users SET piece_style=?,board_style=? WHERE id=?")
+      .bind(body.pieceStyle, body.boardStyle, user.id).run();
+    return json({ ok: true, piece_style: body.pieceStyle, board_style: body.boardStyle });
+  }
   if (path === "/api/profile/details" && method === "PUT") {
     const user = await currentUser(request, env);
     if (!user) return json({ error: "Sign in first." }, 401);
@@ -970,7 +982,7 @@ async function api(request, env, url) {
     const viewer = await currentUser(request, env);
     const isAdmin = !!viewer && viewer.username.toLowerCase() === "mistarkitty";
     const row = await env.DB.prepare(
-      "SELECT id,username,avatar_data,profile_description,country_code,chess_title,custom_title,profile_flair,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned FROM users WHERE username=? COLLATE NOCASE"
+      "SELECT id,username,avatar_data,profile_description,country_code,chess_title,custom_title,profile_flair,piece_style,board_style,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned FROM users WHERE username=? COLLATE NOCASE"
     )
       .bind(username)
       .first();
