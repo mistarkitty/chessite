@@ -927,7 +927,8 @@ async function api(request, env, url) {
         .bind(await hash(token))
         .run();
     return json({ ok: true }, 200, {
-      "set-cookie": "chessite_session=; Domain=.chessite.org; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0",
+      "set-cookie":
+        "chessite_session=; Domain=.chessite.org; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0",
     });
   }
   if (path === "/api/auth/me" && method === "GET") {
