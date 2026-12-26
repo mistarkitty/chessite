@@ -5824,9 +5824,10 @@ window.openOnlineRanked = async function () {
   ) {
     const mover = move.color === "w" ? 1 : -1;
     const after = postScore === null ? null : postScore * mover;
-    const tacticalMate = !!mateCombination && loss <= 0.5; // Special classifications outrank Best; Best outranks every ordinary grade.
+    const tacticalMate = !!mateCombination && loss <= 0.5;
+    const soundDecisiveSacrifice = sacrifice && loss <= 0.25 && after !== null && after >= 1.5;
     if (stalemateSacrifice) return "Brilliant";
-    if (sacrifice && tacticalMate) return "Brilliant";
+    if (soundDecisiveSacrifice || (sacrifice && tacticalMate)) return "Brilliant";
     if (legalCount === 1) return "Forced";
     if (greatMove && !sacrifice) return "Great";
     if (same) return "Best";
@@ -6027,11 +6028,12 @@ window.openOnlineRanked = async function () {
           const replyPosition = replyMove ? replayAt(i + 2) : null;
           const matingDeflection = isMatingDeflection(before, move, replyMove, postMate);
           const stalemateSacrifice = isStalemateSacrifice(after, move);
-          const unansweredCapture = isUnansweredCaptureOffer(before, after, move);
           const sacrificed =
             isPieceSacrifice(before, after, move, replyMove, replyPosition) ||
             matingDeflection ||
             stalemateSacrifice;
+          const soundDecisiveSacrifice = sacrificed && loss <= 0.25 && post * (move.color === "w" ? 1 : -1) >= 1.5;
+          const unansweredCapture = !soundDecisiveSacrifice && isUnansweredCaptureOffer(before, after, move);
           let greatMove = false;
           const legalCount = before.moves().length;
           const playerEval = pre * mover;
