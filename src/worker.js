@@ -1130,7 +1130,11 @@ async function api(request, env, url) {
     await env.DB.prepare("UPDATE users SET puzzle_rating=? WHERE id=?")
       .bind(body.rating, user.id)
       .run();
-    const synced = await env.DB.prepare("SELECT playfab_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?").bind(user.id).first();
+    const synced = await env.DB.prepare(
+      "SELECT playfab_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?"
+    )
+      .bind(user.id)
+      .first();
     await syncPlayFabStatistics(env, synced);
     return json({ ok: true, rating: body.rating });
   }
