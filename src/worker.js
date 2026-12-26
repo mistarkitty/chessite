@@ -1754,11 +1754,18 @@ export class MatchmakingQueue {
           });
         delete this.battleUsers[player.id];
       }
-      this.battleQueue = this.battleQueue.filter((p) => p.id !== player.id);
+      const now = Date.now();
+      this.battleQueue = this.battleQueue.filter((p) => p.id !== player.id && now - p.joinedAt < 120000);
+      for (const [battleId, oldBattle] of Object.entries(this.battles)) {
+        if (oldBattle.status === "finished" && now - (oldBattle.finishedAt || now) > 86400000) {
+          delete this.battles[battleId];
+          for (const oldPlayer of oldBattle.players) {
+            if (this.battleUsers[oldPlayer.id] === battleId) delete this.battleUsers[oldPlayer.id];
+          }
+        }
+      }
       const opponent = this.battleQueue
-        .filter(
-          (p) => Math.abs((Number(p.rating) || 1000) - (Number(player.rating) || 1000)) <= 350
-        )
+        .filter((p) => Math.abs((Number(p.rating) || 1000) - (Number(player.rating) || 1000)) <= Math.min(1200, 250 + Math.floor((now - p.joinedAt) / 15000) * 100))
         .sort((a, b) => Math.abs(a.rating - player.rating) - Math.abs(b.rating - player.rating))[0];
       if (!opponent) {
         this.battleQueue.push({ ...player, joinedAt: Date.now() });
@@ -1803,6 +1810,9 @@ export class MatchmakingQueue {
     }
     if (path === "/battle/status" || path === "/battle/status/") {
       const userId = url.searchParams.get("id") || "";
+      const now = Date.now();
+      this.battleQueue = this.battleQueue.filter((p) => now - p.joinedAt < 120000);
+      await this.state.storage.put("battleQueue", this.battleQueue);
       const battleId = this.battleUsers[userId];
       if (!battleId) {
         const item = this.battleQueue.find((p) => p.id === userId);
@@ -1977,6 +1987,7 @@ export class MatchmakingQueue {
   async finishPuzzleBattle(battle, winnerId, reason) {
     if (battle.status === "finished") return;
     battle.status = "finished";
+    battle.finishedAt = Date.now();
     battle.result = { winnerId, reason };
     const [a, b] = await Promise.all(
       battle.players.map((p) =>
