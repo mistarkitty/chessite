@@ -898,7 +898,7 @@
       for (let vc = 0; vc < 8; vc++) {
         const r = white ? vr : 7 - vr,
           c = white ? vc : 7 - vc,
-          p = projectedBoard[r][c],
+          p = board[r][c],
           sq = document.createElement("button");
         sq.type = "button";
         sq.dataset.row = r;
@@ -917,8 +917,19 @@
           sq.style.animationDelay = "-" + (Date.now() % 12000) / 1000 + "s";
         if (selected && selected.r === r && selected.c === c) sq.classList.add("selected");
         if (last && (last.from === algebraic || last.to === algebraic)) sq.classList.add("last");
-        if (premoves.some((m) => m.from === algebraic)) sq.classList.add("premove-origin");
-        if (premoves.some((m) => m.to === algebraic)) sq.classList.add("premove-destination");
+        const premoveFromIndex = premoves.findIndex((m) => m.from === algebraic),
+          premoveToIndex = premoves.findIndex((m) => m.to === algebraic);
+        if (premoveFromIndex >= 0) {
+          sq.classList.add("premove-origin");
+          sq.dataset.premoveFrom = String(premoveFromIndex + 1);
+        }
+        if (premoveToIndex >= 0) {
+          sq.classList.add("premove-destination");
+          const marker = document.createElement("span");
+          marker.className = "premove-marker";
+          marker.textContent = String(premoveToIndex + 1);
+          sq.appendChild(marker);
+        }
         const legalTargets =
           selected && shownPly === game.moves.length
             ? (game.legalMoves || []).filter(
