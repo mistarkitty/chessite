@@ -746,12 +746,32 @@ async function api(request, env, url) {
     const user = await currentUser(request, env);
     if (!user) return json({ error: "Sign in first." }, 401);
     const body = await request.json().catch(() => null);
-    const pieceStyles = new Set(["default", "chessnut", "fantasy", "pixel", "governor", "celtic", "kosal"]);
-    const boardStyles = new Set(["default", "brown", "green", "blackwhite", "red", "dark", "light", "darkbrown", "monochrome", "holidays"]);
+    const pieceStyles = new Set([
+      "default",
+      "chessnut",
+      "fantasy",
+      "pixel",
+      "governor",
+      "celtic",
+      "kosal",
+    ]);
+    const boardStyles = new Set([
+      "default",
+      "brown",
+      "green",
+      "blackwhite",
+      "red",
+      "dark",
+      "light",
+      "darkbrown",
+      "monochrome",
+      "holidays",
+    ]);
     if (!body || !pieceStyles.has(body.pieceStyle) || !boardStyles.has(body.boardStyle))
       return json({ error: "Choose valid board and piece styles." }, 400);
     await env.DB.prepare("UPDATE users SET piece_style=?,board_style=? WHERE id=?")
-      .bind(body.pieceStyle, body.boardStyle, user.id).run();
+      .bind(body.pieceStyle, body.boardStyle, user.id)
+      .run();
     return json({ ok: true, piece_style: body.pieceStyle, board_style: body.boardStyle });
   }
   if (path === "/api/profile/details" && method === "PUT") {
