@@ -100,23 +100,14 @@
           flair.textContent = u.profile_flair.slice(6);
         } else if (u.profile_flair.startsWith("move:")) {
           const key = u.profile_flair.slice(5);
-          const labels = {
-            brilliant: "Brilliant",
-            great: "Great",
-            best: "Best",
-            forced: "Forced",
-            excellent: "Excellent",
-            good: "Good",
-            book: "Book",
-            inaccuracy: "Inaccuracy",
-            mistake: "Mistake",
-            miss: "Miss",
-            blunder: "Blunder",
-            tricky: "Tricky",
-          };
-          if (labels[key]) {
-            flair.classList.add("move-flair", "move-flair-" + key);
-            flair.textContent = labels[key];
+          const symbols = {"brilliant":"!!","great":"!","best":"★","forced":"➜","excellent":"🖒","good":"✓","book":"B","inaccuracy":"?!","mistake":"?","miss":"×","blunder":"??","tricky":"!?"};
+          if (symbols[key]) {
+            const icon = document.createElement("span");
+            icon.className = "move-rating-tag " + key;
+            icon.textContent = symbols[key];
+            icon.title = key.charAt(0).toUpperCase() + key.slice(1);
+            icon.setAttribute("aria-label", icon.title);
+            flair.appendChild(icon);
           }
         }
         if (flair.childNodes.length || flair.textContent) title.appendChild(flair);
