@@ -263,6 +263,8 @@ async function syncPlayFabStatistics(env, user) {
     ["ChessiteBullet", user.bullet_rating],
     ["ChessiteUltrabullet", user.ultrabullet_rating],
     ["ChessiteClassical", user.classical_rating],
+    ["ChessitePuzzleElo", user.puzzle_rating],
+    ["ChessitePuzzleBattle", user.puzzle_battle_rating],
     ["ChessiteWins", user.wins],
     ["ChessiteLosses", user.losses],
     ["ChessiteDraws", user.draws],
@@ -278,7 +280,7 @@ async function currentUser(request, env) {
   const token = cookie(request);
   if (!token) return null;
   const row = await env.DB.prepare(
-    "SELECT u.id,u.username,u.playfab_id,u.rating,u.puzzle_rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.ultrabullet_rating,u.classical_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data,u.profile_description,u.country_code FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?"
+    "SELECT u.id,u.username,u.playfab_id,u.rating,u.puzzle_rating,u.puzzle_battle_rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.ultrabullet_rating,u.classical_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data,u.profile_description,u.country_code FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?"
   )
     .bind(await hash(token), Date.now())
     .first();
@@ -1067,6 +1069,42 @@ async function api(request, env, url) {
       },
     });
   }
+  if (path.startsWith("/api/puzzle-battles/")) {
+    const user = await currentUser(request, env);
+    if (!user) return json({ error: "Sign in first." }, 401);
+    if (user.is_banned) return json({ error: "This account is banned." }, 403);
+    const action = path.split("/").pop();
+    const queue = env.MATCHMAKING.get(env.MATCHMAKING.idFromName("puzzle-battles"));
+    if (action === "join" && method === "POST")
+      return queue.fetch("https://puzzle-battles/join", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          id: user.id,
+          username: user.username,
+          rating: Number(user.puzzle_battle_rating) || 1000,
+          playFabId: user.playfab_id || null,
+        }),
+      });
+    if (action === "status" && method === "GET")
+      return queue.fetch("https://puzzle-battles/status?id=" + encodeURIComponent(user.id));
+    if (action === "answer" && method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      if (typeof body.move !== "string" || !/^[a-h][1-8][a-h][1-8][qrbn]?$/.test(body.move))
+        return json({ error: "Invalid move." }, 400);
+      return queue.fetch("https://puzzle-battles/answer", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: user.id, move: body.move }),
+      });
+    }
+    if (action === "leave" && method === "POST")
+      return queue.fetch("https://puzzle-battles/leave", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id: user.id }),
+      });
+  }
   if (path === "/api/puzzles/leaderboard" && method === "GET") {
     const limit = Math.max(1, Math.min(100, Number(url.searchParams.get("limit")) || 50));
     const rows = await env.DB.prepare(
@@ -1412,6 +1450,8 @@ async function api(request, env, url) {
       bullet: "bullet_rating",
       ultrabullet: "ultrabullet_rating",
       classical: "classical_rating",
+      puzzle: "puzzle_rating",
+      puzzlebattle: "puzzle_battle_rating",
     };
     const stats = {
       rapid: ["rapid_wins", "rapid_losses", "rapid_draws"],
@@ -1419,6 +1459,8 @@ async function api(request, env, url) {
       bullet: ["bullet_wins", "bullet_losses", "bullet_draws"],
       ultrabullet: ["ultrabullet_wins", "ultrabullet_losses", "ultrabullet_draws"],
       classical: ["classical_wins", "classical_losses", "classical_draws"],
+      puzzle: ["puzzle_wins", "puzzle_losses", "puzzle_draws"],
+      puzzlebattle: ["puzzle_battle_wins", "puzzle_battle_losses", "puzzle_battle_draws"],
     };
     const column = columns[category] || "blitz_rating",
       [wins, losses, draws] = stats[category] || stats.blitz;
@@ -1672,14 +1714,265 @@ export class MatchmakingQueue {
     this.state = state;
     this.env = env;
     this.queue = [];
+    this.battleQueue = [];
+    this.battles = {};
+    this.battleUsers = {};
     this.ready = this.state.blockConcurrencyWhile(async () => {
       this.queue = (await this.state.storage.get("queue")) || [];
+      this.battleQueue = (await this.state.storage.get("battleQueue")) || [];
+      this.battles = (await this.state.storage.get("battles")) || {};
+      this.battleUsers = (await this.state.storage.get("battleUsers")) || {};
     });
+  }
+  async handlePuzzleBattle(url, request) {
+    const path = url.pathname;
+    if (path === "/battle-join" || path === "/battle/join") {
+      const player = await request.json();
+      if (this.battleUsers[player.id]) {
+        const existing = this.battles[this.battleUsers[player.id]];
+        if (existing && existing.status !== "finished") return json({ status: existing.status, battle: this.battleSnapshot(existing, player.id) });
+      }
+      this.battleQueue = this.battleQueue.filter((p) => p.id !== player.id);
+      const opponent = this.battleQueue
+        .filter((p) => Math.abs((Number(p.rating) || 1000) - (Number(player.rating) || 1000)) <= 350)
+        .sort((a, b) => Math.abs(a.rating - player.rating) - Math.abs(b.rating - player.rating))[0];
+      if (!opponent) {
+        this.battleQueue.push({ ...player, joinedAt: Date.now() });
+        await this.state.storage.put("battleQueue", this.battleQueue);
+        return json({ status: "queued", position: this.battleQueue.length });
+      }
+      this.battleQueue = this.battleQueue.filter((p) => p.id !== opponent.id);
+      const puzzles = await this.loadBattlePuzzles();
+      if (puzzles.length < 5) {
+        this.battleQueue.push(opponent);
+        await this.state.storage.put("battleQueue", this.battleQueue);
+        return json({ error: "Could not prepare enough puzzles. Try again." }, 503);
+      }
+      const id = crypto.randomUUID();
+      const now = Date.now();
+      const battle = {
+        id,
+        status: "active",
+        startedAt: now,
+        deadline: now + 180000,
+        puzzles,
+        players: [opponent, player].map((p) => ({
+          id: p.id,
+          username: p.username,
+          rating: Number(p.rating) || 1000,
+          score: 0,
+          mistakes: 0,
+          puzzleIndex: 0,
+          moveIndex: 0,
+          fen: puzzles[0].fen,
+          currentMistakes: 0,
+          done: false,
+        })),
+        result: null,
+        ratingChanges: {},
+      };
+      this.battles[id] = battle;
+      this.battleUsers[opponent.id] = id;
+      this.battleUsers[player.id] = id;
+      await this.savePuzzleBattles();
+      return json({ status: "active", battle: this.battleSnapshot(battle, player.id) });
+    }
+    if (path === "/battle/status" || path === "/battle/status/") {
+      const userId = url.searchParams.get("id") || "";
+      const battleId = this.battleUsers[userId];
+      if (!battleId) {
+        const item = this.battleQueue.find((p) => p.id === userId);
+        return json({ status: item ? "queued" : "idle", position: item ? this.battleQueue.indexOf(item) + 1 : 0 });
+      }
+      const battle = this.battles[battleId];
+      if (!battle) {
+        delete this.battleUsers[userId];
+        return json({ status: "idle" });
+      }
+      await this.updatePuzzleBattle(battle);
+      return json({ status: battle.status, battle: this.battleSnapshot(battle, userId) });
+    }
+    if (path === "/battle-answer" || path === "/battle/answer") {
+      const body = await request.json().catch(() => ({}));
+      const battleId = this.battleUsers[body.id];
+      const battle = battleId && this.battles[battleId];
+      if (!battle || battle.status !== "active") return json({ error: "Battle is no longer active." }, 409);
+      await this.updatePuzzleBattle(battle);
+      if (battle.status !== "active") return json({ status: battle.status, battle: this.battleSnapshot(battle, body.id) });
+      const player = battle.players.find((p) => p.id === body.id);
+      if (!player || player.done) return json({ error: "No active puzzle." }, 409);
+      const puzzle = battle.puzzles[player.puzzleIndex];
+      const expected = puzzle.solution[player.moveIndex];
+      if (body.move !== expected) {
+        player.mistakes++;
+        player.currentMistakes++;
+        if (player.currentMistakes >= 3) this.advanceBattlePuzzle(player, battle);
+        await this.savePuzzleBattles();
+        return json({ correct: false, status: battle.status, battle: this.battleSnapshot(battle, body.id) });
+      }
+      const chess = new Chess(player.fen);
+      const move = chess.move({
+        from: body.move.slice(0, 2),
+        to: body.move.slice(2, 4),
+        promotion: body.move[4] || "q",
+      });
+      if (!move) return json({ error: "That move is not legal." }, 400);
+      player.fen = chess.fen();
+      player.moveIndex++;
+      if (player.moveIndex < puzzle.solution.length) {
+        const reply = puzzle.solution[player.moveIndex];
+        const responseMove = chess.move({
+          from: reply.slice(0, 2),
+          to: reply.slice(2, 4),
+          promotion: reply[4] || "q",
+        });
+        if (!responseMove) return json({ error: "Puzzle line is invalid." }, 500);
+        player.fen = chess.fen();
+        player.moveIndex++;
+      }
+      if (player.moveIndex >= puzzle.solution.length) this.advanceBattlePuzzle(player, battle);
+      await this.updatePuzzleBattle(battle);
+      await this.savePuzzleBattles();
+      return json({ correct: true, status: battle.status, battle: this.battleSnapshot(battle, body.id) });
+    }
+    if (path === "/battle-leave" || path === "/battle/leave") {
+      const { id } = await request.json().catch(() => ({}));
+      this.battleQueue = this.battleQueue.filter((p) => p.id !== id);
+      const battleId = this.battleUsers[id];
+      const battle = battleId && this.battles[battleId];
+      if (battle && battle.status === "active") {
+        const opponent = battle.players.find((p) => p.id !== id);
+        await this.finishPuzzleBattle(battle, opponent?.id || null, "forfeit");
+      }
+      await this.savePuzzleBattles();
+      return json({ status: "idle" });
+    }
+    return json({ error: "Not found." }, 404);
+  }
+  async loadBattlePuzzles() {
+    const base = "https://datasets-server.huggingface.co/rows?dataset=Lichess%2Fchess-puzzles&config=default&split=train&";
+    let total = 0;
+    try {
+      const meta = await fetch(base + "offset=0&length=1");
+      if (!meta.ok) return [];
+      total = Number((await meta.json()).num_rows_total) || 0;
+      if (!total) return [];
+      const selected = [];
+      const used = new Set();
+      for (let batch = 0; batch < 8 && selected.length < 5; batch++) {
+        const offset = Math.floor(Math.random() * Math.max(1, total - 100));
+        const response = await fetch(base + "offset=" + offset + "&length=100");
+        if (!response.ok) continue;
+        const data = await response.json();
+        for (const entry of data.rows || []) {
+          const row = entry.row || {};
+          if (!row.FEN || !row.Moves || used.has(row.PuzzleId)) continue;
+          const moves = String(row.Moves).trim().split(/\s+/);
+          if (![2, 4, 6, 8].includes(moves.length)) continue;
+          if (Number(row.Rating) < 500 || Number(row.Rating) > 2600) continue;
+          const chess = new Chess(row.FEN);
+          const first = moves[0];
+          const setup = chess.move({ from: first.slice(0, 2), to: first.slice(2, 4), promotion: first[4] || "q" });
+          if (!setup || chess.isGameOver()) continue;
+          let valid = true;
+          for (const uci of moves.slice(1)) {
+            const played = chess.move({ from: uci.slice(0, 2), to: uci.slice(2, 4), promotion: uci[4] || "q" });
+            if (!played) { valid = false; break; }
+          }
+          if (!valid || chess.isGameOver() && !chess.isCheckmate()) continue;
+          const verify = new Chess(row.FEN);
+          verify.move({ from: first.slice(0, 2), to: first.slice(2, 4), promotion: first[4] || "q" });
+          selected.push({
+            id: String(row.PuzzleId || crypto.randomUUID()),
+            fen: verify.fen(),
+            solution: moves.slice(1),
+            rating: Number(row.Rating) || 1500,
+            themes: Array.isArray(row.Themes) ? row.Themes : String(row.Themes || "").split(/\s+/),
+          });
+          used.add(row.PuzzleId);
+          if (selected.length >= 5) break;
+        }
+      }
+      return selected;
+    } catch (error) {
+      console.error("Puzzle battle puzzle selection failed:", error);
+      return [];
+    }
+  }
+  advanceBattlePuzzle(player, battle) {
+    player.score++;
+    player.puzzleIndex++;
+    player.moveIndex = 0;
+    player.currentMistakes = 0;
+    player.done = player.puzzleIndex >= battle.puzzles.length;
+    if (!player.done) player.fen = battle.puzzles[player.puzzleIndex].fen;
+  }
+  async updatePuzzleBattle(battle) {
+    if (battle.status !== "active") return;
+    if (Date.now() >= battle.deadline || battle.players.every((p) => p.done)) {
+      const [a, b] = battle.players;
+      let winner = null;
+      if (a.score !== b.score) winner = a.score > b.score ? a.id : b.id;
+      else if (a.mistakes !== b.mistakes) winner = a.mistakes < b.mistakes ? a.id : b.id;
+      await this.finishPuzzleBattle(battle, winner, Date.now() >= battle.deadline ? "time" : "complete");
+    }
+  }
+  async finishPuzzleBattle(battle, winnerId, reason) {
+    if (battle.status === "finished") return;
+    battle.status = "finished";
+    battle.result = { winnerId, reason };
+    const [a, b] = await Promise.all(battle.players.map((p) =>
+      this.env.DB.prepare("SELECT id,username,playfab_id,puzzle_battle_rating,puzzle_battle_wins,puzzle_battle_losses,puzzle_battle_draws,puzzle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?").bind(p.id).first()
+    ));
+    if (a && b) {
+      const expectedA = 1 / (1 + Math.pow(10, ((Number(b.puzzle_battle_rating) || 1000) - (Number(a.puzzle_battle_rating) || 1000)) / 400));
+      const scoreA = winnerId === null ? 0.5 : winnerId === a.id ? 1 : 0;
+      const deltaA = Math.round(24 * (scoreA - expectedA));
+      const deltaB = -deltaA;
+      battle.ratingChanges[a.id] = deltaA;
+      battle.ratingChanges[b.id] = deltaB;
+      const aWin = winnerId === a.id ? 1 : 0;
+      const bWin = winnerId === b.id ? 1 : 0;
+      const draw = winnerId === null ? 1 : 0;
+      await this.env.DB.batch([
+        this.env.DB.prepare("UPDATE users SET puzzle_battle_rating=puzzle_battle_rating+?,puzzle_battle_wins=puzzle_battle_wins+?,puzzle_battle_losses=puzzle_battle_losses+?,puzzle_battle_draws=puzzle_battle_draws+? WHERE id=?").bind(deltaA,aWin, bWin, draw,a.id),
+        this.env.DB.prepare("UPDATE users SET puzzle_battle_rating=puzzle_battle_rating+?,puzzle_battle_wins=puzzle_battle_wins+?,puzzle_battle_losses=puzzle_battle_losses+?,puzzle_battle_draws=puzzle_battle_draws+? WHERE id=?").bind(deltaB,bWin,aWin,draw,b.id),
+      ]);
+      const [aSync,bSync] = await Promise.all([
+        this.env.DB.prepare("SELECT playfab_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?").bind(a.id).first(),
+        this.env.DB.prepare("SELECT playfab_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?").bind(b.id).first(),
+      ]);
+      await Promise.all([syncPlayFabStatistics(this.env,aSync),syncPlayFabStatistics(this.env,bSync)]);
+    }
+    await this.savePuzzleBattles();
+  }
+  battleSnapshot(battle, userId) {
+    const player = battle.players.find((p) => p.id === userId);
+    const opponent = battle.players.find((p) => p.id !== userId);
+    if (!player) return null;
+    const puzzle = battle.status === "active" && !player.done ? battle.puzzles[player.puzzleIndex] : null;
+    return {
+      id: battle.id,
+      status: battle.status,
+      startedAt: battle.startedAt,
+      deadline: battle.deadline,
+      result: battle.result,
+      ratingChange: battle.ratingChanges[userId] ?? null,
+      you: { username: player.username, rating: player.rating, score: player.score, mistakes: player.mistakes, puzzleIndex: player.puzzleIndex, done: player.done, fen: player.fen, currentMistakes: player.currentMistakes },
+      opponent: opponent ? { username: opponent.username, rating: opponent.rating, score: opponent.score, mistakes: opponent.mistakes, puzzleIndex: opponent.puzzleIndex, done: opponent.done } : null,
+      puzzle: puzzle ? { fen: player.fen, rating: puzzle.rating, themes: puzzle.themes, number: player.puzzleIndex + 1, total: battle.puzzles.length } : null,
+    };
+  }
+  async savePuzzleBattles() {
+    await this.state.storage.put("battleQueue", this.battleQueue);
+    await this.state.storage.put("battles", this.battles);
+    await this.state.storage.put("battleUsers", this.battleUsers);
   }
   async fetch(request) {
     await this.ready;
     return this.state.blockConcurrencyWhile(async () => {
       const url = new URL(request.url);
+      if (url.pathname.startsWith("/battle")) return this.handlePuzzleBattle(url, request);
       if (url.pathname === "/join") {
         const player = await request.json();
         const previous = await this.state.storage.get("match:" + player.id);
