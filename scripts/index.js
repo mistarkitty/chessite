@@ -6032,8 +6032,10 @@ window.openOnlineRanked = async function () {
             isPieceSacrifice(before, after, move, replyMove, replyPosition) ||
             matingDeflection ||
             stalemateSacrifice;
-          const soundDecisiveSacrifice = sacrificed && loss <= 0.25 && post * (move.color === "w" ? 1 : -1) >= 1.5;
-          const unansweredCapture = !soundDecisiveSacrifice && isUnansweredCaptureOffer(before, after, move);
+          const soundDecisiveSacrifice =
+            sacrificed && loss <= 0.25 && post * (move.color === "w" ? 1 : -1) >= 1.5;
+          const unansweredCapture =
+            !soundDecisiveSacrifice && isUnansweredCaptureOffer(before, after, move);
           let greatMove = false;
           const legalCount = before.moves().length;
           const playerEval = pre * mover;
