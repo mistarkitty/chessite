@@ -169,9 +169,7 @@
   async function loadLeaderboard() {
     try {
       const category = $("leaderboardCategory").value;
-      const data = await request(
-        "/api/leaderboard?category=" + encodeURIComponent(category)
-      );
+      const data = await request("/api/leaderboard?category=" + encodeURIComponent(category));
       $("leaderboard").innerHTML = "";
       if (!data.players.length) {
         $("leaderboard").innerHTML =
@@ -234,11 +232,13 @@
         wrap.appendChild(label);
         name.appendChild(wrap);
         tr.appendChild(name);
-        [category === "puzzle" ? "—" : `${p.wins}-${p.losses}-${p.draws}`, p.rating].forEach((v) => {
-          const td = document.createElement("td");
-          td.textContent = v;
-          tr.appendChild(td);
-        });
+        [category === "puzzle" ? "—" : `${p.wins}-${p.losses}-${p.draws}`, p.rating].forEach(
+          (v) => {
+            const td = document.createElement("td");
+            td.textContent = v;
+            tr.appendChild(td);
+          }
+        );
         $("leaderboard").appendChild(tr);
       });
     } catch (e) {
@@ -441,7 +441,8 @@
     try {
       const data = await request("/api/puzzle-battles/status");
       if (data.status === "queued") {
-        $("puzzleBattleQueueStatus").textContent = "Searching for an opponent… queue position " + data.position;
+        $("puzzleBattleQueueStatus").textContent =
+          "Searching for an opponent… queue position " + data.position;
         return;
       }
       if (data.status === "active" && data.battle) {
@@ -480,11 +481,17 @@
     $("battleTheirRating").textContent = "Rating " + (opponent.rating || 1000);
     $("battleMistakes").textContent = "Mistakes: " + own.currentMistakes + " / 3";
     const seconds = Math.max(0, Math.ceil((state.deadline - Date.now()) / 1000));
-    $("battleTimer").textContent = String(Math.floor(seconds / 60)).padStart(2, "0") + ":" + String(seconds % 60).padStart(2, "0");
+    $("battleTimer").textContent =
+      String(Math.floor(seconds / 60)).padStart(2, "0") +
+      ":" +
+      String(seconds % 60).padStart(2, "0");
     if (state.status === "finished") {
       const won = state.result?.winnerId === user.id;
-      $("battleStatus").textContent = state.result?.winnerId === null ? "Draw." : won ? "You won!" : "You lost.";
-      if (state.ratingChange !== null) $("battleStatus").textContent += " Rating " + (state.ratingChange > 0 ? "+" : "") + state.ratingChange + ".";
+      $("battleStatus").textContent =
+        state.result?.winnerId === null ? "Draw." : won ? "You won!" : "You lost.";
+      if (state.ratingChange !== null)
+        $("battleStatus").textContent +=
+          " Rating " + (state.ratingChange > 0 ? "+" : "") + state.ratingChange + ".";
       $("battlePrompt").textContent = "Battle complete.";
       $("battlePuzzleCount").textContent = "Solved " + own.score + " of 5";
       $("battleLeaveBtn").textContent = "Back to lobby";
@@ -498,7 +505,14 @@
       return;
     }
     $("battlePrompt").textContent = battleObjective(state.puzzle.themes);
-    $("battlePuzzleCount").textContent = "Puzzle " + state.puzzle.number + " of " + state.puzzle.total + " · " + state.puzzle.rating + " puzzle rating";
+    $("battlePuzzleCount").textContent =
+      "Puzzle " +
+      state.puzzle.number +
+      " of " +
+      state.puzzle.total +
+      " · " +
+      state.puzzle.rating +
+      " puzzle rating";
     $("battleStatus").textContent = "Solve the position before your opponent.";
     const chess = new Chess(own.fen);
     const board = parseFen(own.fen);
@@ -543,11 +557,14 @@
     }
   }
   async function clickPuzzleBattleSquare(square, piece) {
-    if (!puzzleBattleState || puzzleBattleState.status !== "active" || puzzleBattleSubmitting) return;
+    if (!puzzleBattleState || puzzleBattleState.status !== "active" || puzzleBattleSubmitting)
+      return;
     const own = puzzleBattleState.you;
     const chess = new Chess(own.fen);
     if (puzzleBattleSelected) {
-      const legal = chess.moves({ square: puzzleBattleSelected, verbose: true }).find((move) => move.to === square);
+      const legal = chess
+        .moves({ square: puzzleBattleSelected, verbose: true })
+        .find((move) => move.to === square);
       if (legal) {
         const move = puzzleBattleSelected + square + (legal.promotion || "");
         puzzleBattleSelected = null;
@@ -555,7 +572,11 @@
         return;
       }
     }
-    if (piece && ((own.fen.split(" ")[1] === "w" && piece === piece.toUpperCase()) || (own.fen.split(" ")[1] === "b" && piece === piece.toLowerCase()))) {
+    if (
+      piece &&
+      ((own.fen.split(" ")[1] === "w" && piece === piece.toUpperCase()) ||
+        (own.fen.split(" ")[1] === "b" && piece === piece.toLowerCase()))
+    ) {
       puzzleBattleSelected = square;
     } else puzzleBattleSelected = null;
     renderPuzzleBattle();
@@ -577,7 +598,11 @@
     }
   }
   async function leavePuzzleBattle() {
-    if (puzzleBattleState?.status === "active" && !confirm("Leave this battle? This counts as a forfeit.")) return;
+    if (
+      puzzleBattleState?.status === "active" &&
+      !confirm("Leave this battle? This counts as a forfeit.")
+    )
+      return;
     try {
       await request("/api/puzzle-battles/leave", { method: "POST", body: "{}" });
       stopPuzzleBattlePolling();
@@ -596,7 +621,8 @@
       const data = await request("/api/puzzle-battles/status");
       if (data.status === "queued") {
         $("puzzleBattleCancelBtn").classList.remove("hidden");
-        $("puzzleBattleQueueStatus").textContent = "Searching for an opponent… queue position " + data.position;
+        $("puzzleBattleQueueStatus").textContent =
+          "Searching for an opponent… queue position " + data.position;
         puzzleBattlePoll = setInterval(pollPuzzleBattle, 1000);
       } else if ((data.status === "active" || data.status === "finished") && data.battle) {
         puzzleBattleState = data.battle;
@@ -1176,7 +1202,11 @@
     refreshUser();
   };
   const requestedLeaderboard = new URLSearchParams(location.search).get("leaderboard");
-  if (["rapid","blitz","bullet","ultrabullet","classical","puzzle","puzzlebattle"].includes(requestedLeaderboard))
+  if (
+    ["rapid", "blitz", "bullet", "ultrabullet", "classical", "puzzle", "puzzlebattle"].includes(
+      requestedLeaderboard
+    )
+  )
     $("leaderboardCategory").value = requestedLeaderboard;
   (async () => {
     await loadLeaderboard();
