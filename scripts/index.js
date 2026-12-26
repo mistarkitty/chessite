@@ -3343,7 +3343,7 @@ window.openOnlineRanked = async function () {
       const expectedScore = 1 / (1 + Math.pow(10, (targetRating - puzzleRating) / 400));
       const baseRatingGain = Math.max(2, Math.round(24 * (1 - expectedScore)));
       puzzleStreak++;
-      const streakBonus = Math.min(10, puzzleStreak - 1);
+      const streakBonus = Math.min(100, Math.pow(2, puzzleStreak - 1) - 1);
       const ratingGain = baseRatingGain + streakBonus;
       updatePuzzleStreak();
       puzzleRating += ratingGain;
