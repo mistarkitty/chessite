@@ -938,7 +938,11 @@
             matchMeta.color === "white" ? p === p.toUpperCase() : p === p.toLowerCase();
           piece.draggable = false;
           sq.appendChild(piece);
-          if (ownPiece && game.status !== "finished" && (!premoves.length || projectedBoard?.[r]?.[c] === p))
+          if (
+            ownPiece &&
+            game.status !== "finished" &&
+            (!premoves.length || projectedBoard?.[r]?.[c] === p)
+          )
             sq.addEventListener("pointerdown", (e) => {
               if (e.button !== 0 || submitting) return;
               e.preventDefault();
