@@ -589,8 +589,8 @@
         body: JSON.stringify({ move }),
       });
       puzzleBattleState = data.battle;
-      $("battleStatus").textContent = data.correct ? "Correct!" : "Incorrect. Keep going.";
       renderPuzzleBattle();
+      $("battleStatus").textContent = data.correct ? "Correct!" : "Incorrect. Keep going.";
     } catch (e) {
       $("battleStatus").textContent = e.message;
     } finally {
