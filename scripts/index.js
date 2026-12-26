@@ -6731,7 +6731,9 @@ window.openOnlineRanked = async function () {
   };
   $("choosePuzzles").onclick = startPuzzleMode;
   $("puzzleHint").onclick = usePuzzleHint;
-  $("puzzleLeaderboardLink").onclick = () => { location.href = "/online.html?leaderboard=puzzle"; };
+  $("puzzleLeaderboardLink").onclick = () => {
+    location.href = "/online.html?leaderboard=puzzle";
+  };
   $("nextPuzzle").onclick = startPuzzleMode;
   $("exitPuzzles").onclick = () => {
     document.body.classList.remove("puzzle-mode");
