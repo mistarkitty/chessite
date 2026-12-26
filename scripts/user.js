@@ -441,8 +441,10 @@
         ratingValue.min = "0";
         ratingValue.max = "10000";
         ratingValue.step = "1";
-        ratingValue.value = "1000";
+        const ratingColumns = { rapid: "rapid_rating", blitz: "blitz_rating", bullet: "bullet_rating", ultrabullet: "ultrabullet_rating", classical: "classical_rating", puzzle: "puzzle_rating", puzzlebattle: "puzzle_battle_rating" };
+        ratingValue.value = String(u[ratingColumns[ratingCategory.value]] ?? 1000);
         ratingValue.style.cssText = ratingCategory.style.cssText;
+        ratingCategory.addEventListener("change", () => { ratingValue.value = String(u[ratingColumns[ratingCategory.value]] ?? 1000); });
         const saveRating = document.createElement("button");
         saveRating.type = "button";
         saveRating.textContent = "Save rating";
