@@ -1273,7 +1273,11 @@ window.openOnlineRanked = async function () {
       el.type = "button";
       el.dataset.square = sq;
       el.className = "square " + ((f + r) % 2 === 0 ? "light" : "dark");
-      if (sq === checkedKing && localStorage.getItem("chessite-king-rattling") === "true" && lastRattledCheck !== checkedKing) {
+      if (
+        sq === checkedKing &&
+        localStorage.getItem("chessite-king-rattling") === "true" &&
+        lastRattledCheck !== checkedKing
+      ) {
         el.classList.add("in-check");
         lastRattledCheck = checkedKing;
       }
