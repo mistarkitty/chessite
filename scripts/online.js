@@ -1072,7 +1072,6 @@
     }
     $("myTurn").textContent = game.status === "active" && game.turn === mine ? "TO MOVE" : "";
     $("opponentTurn").textContent = game.status === "active" && game.turn === opp ? "TO MOVE" : "";
-    }
     $("moveList").textContent =
       game.moves
         .map((m, i) => (i % 2 === 0 ? Math.floor(i / 2) + 1 + ". " : "") + m.san)
