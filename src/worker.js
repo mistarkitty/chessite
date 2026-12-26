@@ -67,7 +67,18 @@ const timeControls = new Set([
   "1h+0",
   "inf",
 ]);
-const ultraControls = new Set(["10s+1", "10s+0", "30+1", "30+0", "15+2", "15+0", "30s+1s", "30s+0s", "15s+2s", "15s+0s"]);
+const ultraControls = new Set([
+  "10s+1",
+  "10s+0",
+  "30+1",
+  "30+0",
+  "15+2",
+  "15+0",
+  "30s+1s",
+  "30s+0s",
+  "15s+2s",
+  "15s+0s",
+]);
 const classicalControls = new Set(["30m+1", "30m+0", "1h+0", "inf"]);
 const parseControl = (tc) => {
   if (tc === "inf") return { initial: Number.POSITIVE_INFINITY, increment: 0 };
