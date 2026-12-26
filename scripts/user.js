@@ -98,6 +98,23 @@
           flair.appendChild(img);
         } else if (u.profile_flair.startsWith("emoji:")) {
           flair.textContent = u.profile_flair.slice(6);
+        } else if (u.profile_flair.startsWith("special:")) {
+          const key = u.profile_flair.slice(8);
+          const specialFlairs = {
+            extraordinary: { symbol: "!!!", title: "Extraordinary" },
+            horrible: { symbol: "???", title: "Horrible" },
+            amazing: { symbol: "!!!!", title: "Amazing" },
+            disastrous: { symbol: "????", title: "Disastrous" },
+          };
+          const special = specialFlairs[key];
+          if (special) {
+            const icon = document.createElement("span");
+            icon.className = "special-move-flair special-move-flair-" + key;
+            icon.textContent = special.symbol;
+            icon.title = special.title;
+            icon.setAttribute("aria-label", special.title);
+            flair.appendChild(icon);
+          }
         } else if (u.profile_flair.startsWith("move:")) {
           const key = u.profile_flair.slice(5);
           const symbols = {
