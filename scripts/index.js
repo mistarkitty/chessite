@@ -1321,7 +1321,7 @@ window.openOnlineRanked = async function () {
         if (
           target.id === "reviewBoard" &&
           ratingTag &&
-          ["brilliant", "great", "mistake", "inaccuracy", "blunder"].includes(ratingTag.type)
+          ["brilliant", "great", "mistake", "inaccuracy", "blunder", "disastrous", "amazing", "extraordinary", "horrible"].includes(ratingTag.type)
         )
           el.classList.add("review-last-" + ratingTag.type);
       }
@@ -5904,20 +5904,31 @@ window.openOnlineRanked = async function () {
       Miss: { type: "miss", asset: "/miss.svg", label: "Missed winning chance" },
       Mistake: { type: "mistake", asset: "/mistake.svg", label: "Mistake" },
       Book: { type: "book", asset: "/book.svg", label: "Book Move" },
+      Extraordinary: { type: "extraordinary", asset: "/special_extraordinary.svg", label: "Extraordinary" },
+      Horrible: { type: "horrible", asset: "/special_horrible.svg", label: "Horrible" },
+      Amazing: { type: "amazing", asset: "/special_amazing.svg", label: "Amazing" },
+      Disastrous: { type: "disastrous", asset: "/special_disastrous.svg", label: "Disastrous" },
     };
     const branchMoveRating = branch && ply > 0 && branch.analysis && branch.analysis[ply];
     const branchMove = branch && ply > 0 ? branch.moves[ply - 1] : null;
+    const manualTagName = !branch && ply > 0 ? manualMoveFlairs[ply - 1] : "";
     const tag = branch
       ? branchMoveRating && tagInfo[branchMoveRating.moveGrade]
         ? { ...tagInfo[branchMoveRating.moveGrade], square: branchMove.to, from: branchMove.from }
         : null
-      : current && tagInfo[current.grade]
+      : manualTagName && tagInfo[manualTagName]
         ? {
-            ...tagInfo[current.grade],
-            square: reviewMoves[reviewPly - 1].to,
-            from: reviewMoves[reviewPly - 1].from,
+            ...tagInfo[manualTagName],
+            square: reviewMoves[ply - 1].to,
+            from: reviewMoves[ply - 1].from,
           }
-        : null;
+        : current && tagInfo[current.grade]
+          ? {
+              ...tagInfo[current.grade],
+              square: reviewMoves[ply - 1].to,
+              from: reviewMoves[ply - 1].from,
+            }
+          : null;
     renderBoard($("reviewBoard"), g, !!branch && !g.game_over(), getLast(g), tag);
     syncEvalBarHeight();
     renderReviewMaterial(g);
