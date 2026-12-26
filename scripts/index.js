@@ -2984,7 +2984,7 @@ window.openOnlineRanked = async function () {
       ["hangingPiece", "Win a hanging piece"],
       ["capturingDefender", "Remove the defender"],
       ["defensiveMove", "Find the defensive move"],
-      ["quietMove", "Find the quiet move"]
+      ["quietMove", "Find the quiet move"],
     ];
     const match = objectives.find(([tag]) => tags.has(tag));
     if (match) return match[1];
