@@ -597,11 +597,12 @@
       puzzleBattleState = data.battle;
       renderPuzzleBattle();
       if (data.status !== "finished") {
-        $("battleStatus").textContent = !data.correct && data.battle?.you?.mistakes >= 3
-          ? "Three mistakes. You are out. Waiting for the result…"
-          : data.correct
-            ? "Correct!"
-            : "Incorrect. Keep going.";
+        $("battleStatus").textContent =
+          !data.correct && data.battle?.you?.mistakes >= 3
+            ? "Three mistakes. You are out. Waiting for the result…"
+            : data.correct
+              ? "Correct!"
+              : "Incorrect. Keep going.";
       }
     } catch (e) {
       $("battleStatus").textContent = e.message;
