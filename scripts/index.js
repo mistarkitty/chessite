@@ -1161,6 +1161,56 @@ window.openOnlineRanked = async function () {
     for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) a.push("abcdefgh"[f] + (8 - r));
     return flipped ? a.reverse() : a;
   }
+  function captureBoardPieces(target) {
+    return Array.from(target.querySelectorAll(".square .piece")).map((piece) => ({
+      src: piece.src,
+      square: piece.parentElement.dataset.square,
+      rect: piece.getBoundingClientRect(),
+      clone: piece.cloneNode(true),
+    }));
+  }
+  function animateBoardPieces(target, previous) {
+    const movement = localStorage.getItem("chessite-piece-movement") || "medium";
+    if (movement === "none" || !previous.length) return;
+    const duration = movement === "slow" ? 450 : movement === "fast" ? 90 : 230;
+    const current = Array.from(target.querySelectorAll(".square .piece"));
+    const used = new Set();
+    current.forEach((piece) => {
+      const square = piece.parentElement.dataset.square;
+      const rect = piece.getBoundingClientRect();
+      let best = -1;
+      let distance = Infinity;
+      previous.forEach((old, index) => {
+        if (used.has(index) || old.src !== piece.src || old.square === square) return;
+        const d = Math.hypot(old.rect.left - rect.left, old.rect.top - rect.top);
+        if (d < distance) {
+          distance = d;
+          best = index;
+        }
+      });
+      if (best < 0) return;
+      used.add(best);
+      const old = previous[best];
+      const ghost = old.clone;
+      ghost.className = "piece-transition-ghost";
+      ghost.style.left = old.rect.left + "px";
+      ghost.style.top = old.rect.top + "px";
+      ghost.style.width = old.rect.width + "px";
+      ghost.style.height = old.rect.height + "px";
+      ghost.style.transition = "none";
+      document.body.appendChild(ghost);
+      piece.style.opacity = "0";
+      void ghost.offsetWidth;
+      ghost.style.transition = "transform " + duration + "ms cubic-bezier(.2,.75,.25,1)";
+      ghost.style.transform = "translate(" + (rect.left - old.rect.left) + "px," + (rect.top - old.rect.top) + "px) scale(" + rect.width / old.rect.width + "," + rect.height / old.rect.height + ")";
+      const finish = () => {
+        ghost.remove();
+        if (piece.isConnected) piece.style.opacity = "";
+      };
+      ghost.addEventListener("transitionend", finish, { once: true });
+      setTimeout(finish, duration + 80);
+    });
+  }
   function renderBoard(target, g, interactive, last, ratingTag) {
     target.oncontextmenu = (e) => {
       const square = e.target.closest && e.target.closest(".square[data-square]");
@@ -1187,6 +1237,7 @@ window.openOnlineRanked = async function () {
         }
       }
     };
+    const previousPieces = target.id === "reviewBoard" ? captureBoardPieces(target) : [];
     target.innerHTML = "";
     const opts = interactive && selected ? g.moves({ square: selected, verbose: true }) : [],
       targets = opts.map((m) => m.to),
@@ -1211,7 +1262,7 @@ window.openOnlineRanked = async function () {
       el.type = "button";
       el.dataset.square = sq;
       el.className = "square " + ((f + r) % 2 === 0 ? "light" : "dark");
-      if (sq === checkedKing) el.classList.add("in-check");
+      if (sq === checkedKing && localStorage.getItem("chessite-king-rattling") === "true") el.classList.add("in-check");
       if (document.documentElement.dataset.boardStyle === "rgb")
         el.style.animationDelay = "-" + (Date.now() % 12000) / 1000 + "s";
       if (selected === sq) el.classList.add("selected");
@@ -1323,6 +1374,7 @@ window.openOnlineRanked = async function () {
       target.appendChild(el);
     });
     renderArrows(target, target.id === "reviewBoard" ? reviewArrows : gameArrows);
+    if (target.id === "reviewBoard") animateBoardPieces(target, previousPieces);
   }
   function arrowPoint(square) {
     const file = "abcdefgh".indexOf(square[0]),
