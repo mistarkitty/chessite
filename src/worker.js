@@ -2042,14 +2042,22 @@ export class MatchmakingQueue {
             metaFetchedAt: now,
           };
           await this.state.storage.put(CACHE_KEY, cache);
-        } else if (!rows.length) {
+        } else if (rows.length) {
+          cache = { ...cache, failedAt: now };
+          await this.state.storage.put(CACHE_KEY, cache);
+        } else {
           return [];
         }
       } catch (error) {
         // Stale cached puzzles are better than repeatedly hitting an
         // unavailable dataset service. A later call will retry after TTL.
         console.error("Puzzle dataset refresh failed; using cached rows:", error);
-        if (!rows.length) return [];
+        if (rows.length) {
+          cache = { ...cache, failedAt: now };
+          await this.state.storage.put(CACHE_KEY, cache);
+        } else {
+          return [];
+        }
       }
     }
 
