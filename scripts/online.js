@@ -305,7 +305,7 @@
     $("gameSubtitle").textContent = match.timeControl;
     renderPlayerIdentity($("opponentName"), {
       username: match.opponent,
-      avatar_data: match.opponentAvatar
+      avatar_data: match.opponentAvatar,
     });
     $("opponentRating").textContent = "Elo " + (match.opponentRating ?? "—");
     renderPlayerIdentity($("myPlayerName"), user, "Elo " + (user?.rating ?? "—"));
