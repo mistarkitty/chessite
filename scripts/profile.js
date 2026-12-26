@@ -5,12 +5,10 @@
     user = null;
   const pieceNames = ["P", "N", "B", "R", "Q", "K"];
   function siteTheme() {
-    return localStorage.getItem("chessite-site-theme") === "classic" ? "classic" : "holiday";
+    const saved = localStorage.getItem("chessite-site-theme") || "classic";
+    return ["classic", "red", "green", "pink", "purple", "ocean", "sunset", "midnight", "dynamic"].includes(saved) ? saved : "classic";
   }
   function applySiteTheme(theme) {
-    const stylesheet = $("siteThemeStylesheet");
-    if (stylesheet)
-      stylesheet.href = theme === "classic" ? "/originalstyle.css" : "/styles/polish.css";
     document.documentElement.dataset.siteTheme = theme;
   }
   function pieceStyle() {
