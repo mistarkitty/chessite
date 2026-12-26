@@ -426,6 +426,56 @@
       box.appendChild(score);
     }
   }
+  function captureOnlinePieces() {
+    return Array.from($("board").querySelectorAll(".sq .piece")).map((piece) => ({
+      src: piece.src,
+      square: String.fromCharCode(97 + Number(piece.parentElement.dataset.col)) + (8 - Number(piece.parentElement.dataset.row)),
+      rect: piece.getBoundingClientRect(),
+      clone: piece.cloneNode(true),
+    }));
+  }
+  function animateOnlinePieces(previous) {
+    const movement = localStorage.getItem("chessite-piece-movement") || "medium";
+    if (movement === "none" || !previous.length) return;
+    const duration = movement === "slow" ? 450 : movement === "fast" ? 90 : 230;
+    const current = Array.from($("board").querySelectorAll(".sq .piece"));
+    const used = new Set();
+    current.forEach((piece) => {
+      const square = String.fromCharCode(97 + Number(piece.parentElement.dataset.col)) + (8 - Number(piece.parentElement.dataset.row));
+      const rect = piece.getBoundingClientRect();
+      let best = -1;
+      let distance = Infinity;
+      previous.forEach((old, index) => {
+        if (used.has(index) || old.src !== piece.src || old.square === square) return;
+        const d = Math.hypot(old.rect.left - rect.left, old.rect.top - rect.top);
+        if (d < distance) {
+          distance = d;
+          best = index;
+        }
+      });
+      if (best < 0) return;
+      used.add(best);
+      const old = previous[best];
+      const ghost = old.clone;
+      ghost.className = "piece-transition-ghost";
+      ghost.style.left = old.rect.left + "px";
+      ghost.style.top = old.rect.top + "px";
+      ghost.style.width = old.rect.width + "px";
+      ghost.style.height = old.rect.height + "px";
+      ghost.style.transition = "none";
+      document.body.appendChild(ghost);
+      piece.style.opacity = "0";
+      void ghost.offsetWidth;
+      ghost.style.transition = "transform " + duration + "ms cubic-bezier(.2,.75,.25,1)";
+      ghost.style.transform = "translate(" + (rect.left - old.rect.left) + "px," + (rect.top - old.rect.top) + "px) scale(" + rect.width / old.rect.width + "," + rect.height / old.rect.height + ")";
+      const finish = () => {
+        ghost.remove();
+        if (piece.isConnected) piece.style.opacity = "";
+      };
+      ghost.addEventListener("transitionend", finish, { once: true });
+      setTimeout(finish, duration + 80);
+    });
+  }
   function renderBoard() {
     if (!game) return;
     const shownPly = viewPly === null ? game.moves.length : Math.min(viewPly, game.moves.length),
@@ -443,6 +493,7 @@
               return null;
             })()
           : null;
+    const previousPieces = captureOnlinePieces();
     renderMaterial(shownFen);
     $("board").innerHTML = "";
     for (let vr = 0; vr < 8; vr++)
@@ -456,7 +507,7 @@
         sq.dataset.col = c;
         sq.className = "sq " + ((r + c) % 2 === 0 ? "light" : "dark");
         const algebraic = String.fromCharCode(97 + c) + (8 - r);
-        if (algebraic === checkedKing) sq.classList.add("in-check");
+        if (algebraic === checkedKing && localStorage.getItem("chessite-king-rattling") === "true") sq.classList.add("in-check");
         if (document.documentElement.dataset.boardStyle === "rgb")
           sq.style.animationDelay = "-" + (Date.now() % 12000) / 1000 + "s";
         if (selected && selected.r === r && selected.c === c) sq.classList.add("selected");
@@ -522,6 +573,7 @@
         };
         $("board").appendChild(sq);
       }
+    animateOnlinePieces(previousPieces);
   }
   async function sendMove(fr, fc, tr, tc, promotion = null, fromPremove = false) {
     if (!game || game.status === "finished" || submitting || game.turn !== matchMeta.color) return;
