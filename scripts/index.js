@@ -1360,7 +1360,11 @@ window.openOnlineRanked = async function () {
         const special = ratingTag.type === "brilliant" || ratingTag.type === "great";
         const tag = document.createElement("span");
         tag.className = "move-rating-tag " + ratingTag.type + (special ? " review-special" : "");
-        tag.textContent = ratingTag.symbol;
+        const icon = document.createElement("img");
+        icon.src = ratingTag.asset;
+        icon.alt = "";
+        icon.draggable = false;
+        tag.appendChild(icon);
         tag.title = ratingTag.label;
         tag.setAttribute("aria-label", ratingTag.label);
         el.appendChild(tag);
@@ -5872,17 +5876,17 @@ window.openOnlineRanked = async function () {
       openingBox.append(ot, os);
     }
     const tagInfo = {
-      Brilliant: { type: "brilliant", symbol: "!!", label: "Brilliant Move" },
-      Great: { type: "great", symbol: "!", label: "Great Move" },
-      Best: { type: "best", symbol: "★", label: "Best Move" },
-      Excellent: { type: "excellent", symbol: "🖒", label: "Excellent Move" },
-      Good: { type: "good", symbol: "✓", label: "Good Move" },
-      Forced: { type: "forced", symbol: "➜", label: "Forced Move" },
-      Blunder: { type: "blunder", symbol: "??", label: "Blunder" },
-      Inaccuracy: { type: "inaccuracy", symbol: "?!", label: "Inaccuracy" },
-      Miss: { type: "miss", symbol: "×", label: "Missed winning chance" },
-      Mistake: { type: "mistake", symbol: "?", label: "Mistake" },
-      Book: { type: "book", symbol: "🕮", label: "Book Move" },
+      Brilliant: { type: "brilliant", asset: "/brilliant.svg", label: "Brilliant Move" },
+      Great: { type: "great", asset: "/great.svg", label: "Great Move" },
+      Best: { type: "best", asset: "/best.svg", label: "Best Move" },
+      Excellent: { type: "excellent", asset: "/excellent.svg", label: "Excellent Move" },
+      Good: { type: "good", asset: "/good.svg", label: "Good Move" },
+      Forced: { type: "forced", asset: "/forced.svg", label: "Forced Move" },
+      Blunder: { type: "blunder", asset: "/blunder.svg", label: "Blunder" },
+      Inaccuracy: { type: "inaccuracy", asset: "/inaccuracy.svg", label: "Inaccuracy" },
+      Miss: { type: "miss", asset: "/miss.svg", label: "Missed winning chance" },
+      Mistake: { type: "mistake", asset: "/mistake.svg", label: "Mistake" },
+      Book: { type: "book", asset: "/book.svg", label: "Book Move" },
     };
     const branchMoveRating = branch && ply > 0 && branch.analysis && branch.analysis[ply];
     const branchMove = branch && ply > 0 ? branch.moves[ply - 1] : null;
@@ -6027,27 +6031,32 @@ window.openOnlineRanked = async function () {
         });
       }
       const manualOptions = {
-        Brilliant: ["!!", "Brilliant"],
-        Great: ["!", "Great"],
-        Best: ["★", "Best"],
-        Forced: ["➜", "Forced"],
-        Excellent: ["🖒", "Excellent"],
-        Good: ["✓", "Good"],
-        Book: ["🕮", "Book"],
-        Inaccuracy: ["?!", "Inaccuracy"],
-        Miss: ["×", "Miss"],
-        Mistake: ["?", "Mistake"],
-        Blunder: ["??", "Blunder"],
-        Extraordinary: ["!!!", "Extraordinary"],
-        Horrible: ["???", "Horrible"],
-        Amazing: ["!!!!", "Amazing"],
-        Disastrous: ["????", "Disastrous"],
+        Brilliant: ["Brilliant", "/brilliant.svg"],
+        Great: ["Great", "/great.svg"],
+        Best: ["Best", "/best.svg"],
+        Forced: ["Forced", "/forced.svg"],
+        Excellent: ["Excellent", "/excellent.svg"],
+        Good: ["Good", "/good.svg"],
+        Book: ["Book", "/book.svg"],
+        Inaccuracy: ["Inaccuracy", "/inaccuracy.svg"],
+        Miss: ["Miss", "/miss.svg"],
+        Mistake: ["Mistake", "/mistake.svg"],
+        Blunder: ["Blunder", "/blunder.svg"],
+        Extraordinary: ["Extraordinary", "/special_extraordinary.svg"],
+        Horrible: ["Horrible", "/special_horrible.svg"],
+        Amazing: ["Amazing", "/special_amazing.svg"],
+        Disastrous: ["Disastrous", "/special_disastrous.svg"],
       };
       const manualValue = branch ? "" : manualMoveFlairs[i] || "";
       if (manualValue && manualOptions[manualValue]) {
-        grade.textContent = manualOptions[manualValue][0];
+        const icon = document.createElement("img");
+        icon.src = manualOptions[manualValue][1];
+        icon.alt = manualValue;
+        icon.draggable = false;
+        grade.replaceChildren(icon);
         grade.className = "manual-move-grade manual-" + manualValue.toLowerCase();
         grade.title = manualValue + " (your annotation)";
+        grade.setAttribute("aria-label", manualValue + " (your annotation)");
       }
       row.append(n, move, grade);
       const manualWrap = document.createElement("div");
@@ -6059,12 +6068,19 @@ window.openOnlineRanked = async function () {
       emptyOption.value = "";
       emptyOption.textContent = "Add flair…";
       manualSelect.appendChild(emptyOption);
+      const actualGroup = document.createElement("optgroup");
+      actualGroup.label = "Classifications";
+      const specialGroup = document.createElement("optgroup");
+      specialGroup.label = "Special Move Classifications";
       Object.keys(manualOptions).forEach((name) => {
         const option = document.createElement("option");
         option.value = name;
-        option.textContent = manualOptions[name][0] + " " + name;
-        manualSelect.appendChild(option);
+        option.textContent = name;
+        (["Extraordinary", "Horrible", "Amazing", "Disastrous"].includes(name)
+          ? specialGroup
+          : actualGroup).appendChild(option);
       });
+      manualSelect.append(actualGroup, specialGroup);
       manualSelect.value = manualValue;
       manualSelect.disabled = !!branch;
       manualSelect.addEventListener("change", () => {
