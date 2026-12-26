@@ -1104,14 +1104,9 @@
       promotion = await chooseOnlinePromotion(piece === piece.toUpperCase() ? "w" : "b");
       if (!promotion) return;
     }
+    // Queue optimistically. The opponent's reply changes the real position,
+    // so legality is checked only when it becomes our turn.
     const candidate = { from, to, promotion };
-    const validation = validatePremoveSequence(candidate);
-    if (!validation.legal) {
-      selected = null;
-      notice("Illegal premove: " + validation.reason, true);
-      renderBoard();
-      return;
-    }
     premoves.push(candidate);
     selected = null;
     notice("Premove " + premoves.length + " queued: " + from + " to " + to);
