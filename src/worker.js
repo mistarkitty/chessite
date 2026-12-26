@@ -1075,7 +1075,11 @@ async function api(request, env, url) {
     if (user.is_banned) return json({ error: "This account is banned." }, 403);
     const action = path.split("/").pop();
     const queue = env.MATCHMAKING.get(env.MATCHMAKING.idFromName("puzzle-battles"));
-    if (action === "join" && method === "POST")
+    if (action === "join" && method === "POST") {
+      const active = await env.DB.prepare(
+        "SELECT id FROM matches WHERE (white_id=? OR black_id=?) AND status IN ('matched','active') LIMIT 1"
+      ).bind(user.id, user.id).first();
+      if (active) return json({ error: "Finish your current ranked game before joining a Puzzle Battle." }, 409);
       return queue.fetch("https://puzzle-battles/battle/join", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -1086,6 +1090,7 @@ async function api(request, env, url) {
           playFabId: user.playfab_id || null,
         }),
       });
+    }
     if (action === "status" && method === "GET")
       return queue.fetch("https://puzzle-battles/battle/status?id=" + encodeURIComponent(user.id));
     if (action === "answer" && method === "POST") {
@@ -1741,6 +1746,7 @@ export class MatchmakingQueue {
             status: existing.status,
             battle: this.battleSnapshot(existing, player.id),
           });
+        delete this.battleUsers[player.id];
       }
       this.battleQueue = this.battleQueue.filter((p) => p.id !== player.id);
       const opponent = this.battleQueue
