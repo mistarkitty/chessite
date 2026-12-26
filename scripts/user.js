@@ -113,6 +113,7 @@
             icon.textContent = special.symbol;
             icon.title = special.title;
             icon.setAttribute("aria-label", special.title);
+            icon.style.cssText = "display:inline-flex!important;align-items:center;justify-content:center;width:28px;height:28px;min-width:28px;border-radius:50%;background:"+({extraordinary:"#d000a8",horrible:"#760016",amazing:"#f06bb5",disastrous:"#090909"}[key])+";color:#fff;font-size:10px;font-weight:900;letter-spacing:-.06em;line-height:1;text-shadow:0 1px 2px #0008";
             flair.appendChild(icon);
           }
         } else if (u.profile_flair.startsWith("move:")) {
