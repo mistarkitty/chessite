@@ -4366,56 +4366,75 @@ window.openOnlineRanked = async function () {
     $("gameName").value = "";
     toast("Game saved.");
   }
-  async function renderSaved() {
+  async function renderSaved(syncRankedGames = true) {
     const box = $("savedGames");
-    box.innerHTML = '<div class="empty">Loading saved games…</div>';
-    let a = getSaved();
-    try {
-      const response = await fetch("/api/my-ranked-games", {
-        credentials: "same-origin",
-        cache: "no-store",
-      });
-      if (response.ok) {
-        const data = await response.json();
-        for (const g of data.games || []) {
-          if (!a.some((x) => x.rankedMatchId === g.rankedMatchId)) a.unshift(g);
+    if (!box) return;
+    if (syncRankedGames) {
+      box.innerHTML = '<div class="empty">Loading saved games…</div>';
+      let saved = getSaved();
+      try {
+        const response = await fetch("/api/my-ranked-games", {
+          credentials: "same-origin",
+          cache: "no-store",
+        });
+        if (response.ok) {
+          const data = await response.json();
+          for (const g of data.games || []) {
+            const duplicate = saved.some((x) =>
+              g.rankedMatchId
+                ? x.rankedMatchId === g.rankedMatchId
+                : x.id === g.id
+            );
+            if (!duplicate) saved.unshift(g);
+          }
+          setSaved(saved);
         }
-        setSaved(a);
+      } catch (e) {
+        console.warn("Could not sync ranked games:", e);
       }
-    } catch (e) {
-      console.warn("Could not sync ranked games:", e);
-    }
-    a = getSaved();
-    setSaved(a);
-    box.innerHTML = "";
-    if (!a.length) {
-      box.innerHTML = '<div class="empty">No saved games</div>';
-      return;
     }
     const sort = $("savedSort")?.value || "newest";
     const rankedOnly = $("savedFilterRanked")?.checked;
     const analyzedOnly = $("savedFilterAnalyzed")?.checked;
     const brilliantOnly = $("savedFilterBrilliants")?.checked;
     const greatOnly = $("savedFilterGreats")?.checked;
-    a = a.filter((g) => {
-      const grades = (g.analysis?.moves || []).map((m) => m.grade);
-      if (rankedOnly && !g.rankedMatchId) return false;
-      if (analyzedOnly && !g.analysis) return false;
-      if (brilliantOnly && !grades.includes("Brilliant")) return false;
-      if (greatOnly && !grades.includes("Great")) return false;
+    let games = getSaved().filter((g) => {
+      const analysis = g.analysis;
+      const results = Array.isArray(analysis)
+        ? analysis
+        : Array.isArray(analysis?.moves)
+          ? analysis.moves
+          : [];
+      const grades = results.map((m) =>
+        String(m?.grade || m?.classification || m?.category || "").toLowerCase()
+      );
+      const isRanked = !!(
+        g.rankedMatchId ||
+        g.ranked === true ||
+        g.mode === "ranked" ||
+        g.gameType === "ranked"
+      );
+      const isAnalyzed = !!analysis && results.length > 0;
+      if (rankedOnly && !isRanked) return false;
+      if (analyzedOnly && !isAnalyzed) return false;
+      if (brilliantOnly && !grades.includes("brilliant")) return false;
+      if (greatOnly && !grades.includes("great")) return false;
       return true;
     });
-    a.sort((x, y) => {
+    games.sort((x, y) => {
       if (sort === "oldest") return new Date(x.date || 0) - new Date(y.date || 0);
       if (sort === "moves-desc") return (y.moves?.length || 0) - (x.moves?.length || 0);
       if (sort === "moves-asc") return (x.moves?.length || 0) - (y.moves?.length || 0);
       return new Date(y.date || 0) - new Date(x.date || 0);
     });
-    if (!a.length) {
-      box.innerHTML = '<div class="empty">No games match these filters</div>';
+    box.innerHTML = "";
+    if (!games.length) {
+      box.innerHTML = getSaved().length
+        ? '<div class="empty">No games match these filters</div>'
+        : '<div class="empty">No saved games</div>';
       return;
     }
-    a.forEach((g) => {
+    games.forEach((g) => {
       const b = document.createElement("button");
       b.className = "saved-item";
       const r = document.createElement("span");
@@ -4424,20 +4443,21 @@ window.openOnlineRanked = async function () {
       const info = document.createElement("span");
       info.className = "saved-info";
       const title = document.createElement("strong");
-      title.textContent = g.name;
+      title.textContent = g.name || "Untitled game";
       const meta = document.createElement("small");
       meta.textContent =
         (g.white || "White") +
         " vs " +
         (g.black || "Black") +
         " · " +
-        new Date(g.date).toLocaleDateString() +
+        (g.date ? new Date(g.date).toLocaleDateString() : "Unknown date") +
         " · " +
-        g.moves.length +
+        (g.moves?.length || 0) +
         " plies" +
         (g.analysis ? " · Analyzed" : "") +
-        (g.rankedMatchId ? " · Ranked" : "");
+        (g.rankedMatchId || g.ranked === true || g.mode === "ranked" || g.gameType === "ranked" ? " · Ranked" : "");
       info.append(title, meta);
+      b.append(r, info);
       if (!g.rankedMatchId) {
         const del = document.createElement("button");
         del.className = "subtle";
@@ -4448,11 +4468,11 @@ window.openOnlineRanked = async function () {
           e.stopPropagation();
           if (confirm("Delete this saved game?")) {
             setSaved(getSaved().filter((x) => x.id !== g.id));
-            renderSaved();
+            renderSaved(false);
           }
         };
-        b.append(r, info, del);
-      } else b.append(r, info);
+        b.append(del);
+      }
       b.onclick = () => openReview(g.id);
       box.appendChild(b);
     });
@@ -4465,7 +4485,7 @@ window.openOnlineRanked = async function () {
     "savedFilterGreats",
   ].forEach((id) => {
     const control = $(id);
-    if (control) control.addEventListener("change", renderSaved);
+    if (control) control.addEventListener("change", () => renderSaved(false));
   });
   function setChessTitle(el, title, name) {
     if (!el) return;
