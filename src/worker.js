@@ -1905,7 +1905,7 @@ export class MatchmakingQueue {
     }
     return json({ error: "Not found." }, 404);
   }
-  async loadBattlePuzzles() {
+  async loadBattlePuzzles(minRating = 500, maxRating = 1200) {
     const base =
       "https://datasets-server.huggingface.co/rows?dataset=Lichess%2Fchess-puzzles&config=default&split=train&";
     let total = 0;
@@ -1926,7 +1926,7 @@ export class MatchmakingQueue {
           if (!row.FEN || !row.Moves || used.has(row.PuzzleId)) continue;
           const moves = String(row.Moves).trim().split(/\s+/);
           if (![2, 4, 6, 8].includes(moves.length)) continue;
-          if (Number(row.Rating) < 500 || Number(row.Rating) > 2600) continue;
+          if (Number(row.Rating) < minRating || Number(row.Rating) > maxRating) continue;
           const chess = new Chess(row.FEN);
           const first = moves[0];
           const setup = chess.move({
@@ -1965,6 +1965,7 @@ export class MatchmakingQueue {
           if (selected.length >= 5) break;
         }
       }
+      selected.sort((a, b) => a.rating - b.rating);
       return selected;
     } catch (error) {
       console.error("Puzzle battle puzzle selection failed:", error);
@@ -1981,7 +1982,8 @@ export class MatchmakingQueue {
   }
   async extendPuzzleBattle(battle) {
     if (!battle.players.some((player) => player.waitingForPuzzle)) return;
-    const additions = await this.loadBattlePuzzles();
+    const previousRating = battle.puzzles[battle.puzzles.length - 1]?.rating || 500;
+    const additions = await this.loadBattlePuzzles(previousRating + 1, Math.min(2600, previousRating + 500));
     const used = new Set(battle.puzzles.map((puzzle) => puzzle.id));
     const fresh = additions.filter((puzzle) => !used.has(puzzle.id));
     battle.puzzles.push(...fresh);
