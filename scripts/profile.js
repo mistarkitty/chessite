@@ -6,7 +6,19 @@
   const pieceNames = ["P", "N", "B", "R", "Q", "K"];
   function siteTheme() {
     const saved = localStorage.getItem("chessite-site-theme") || "classic";
-    return ["classic", "red", "green", "pink", "purple", "ocean", "sunset", "midnight", "dynamic"].includes(saved) ? saved : "classic";
+    return [
+      "classic",
+      "red",
+      "green",
+      "pink",
+      "purple",
+      "ocean",
+      "sunset",
+      "midnight",
+      "dynamic",
+    ].includes(saved)
+      ? saved
+      : "classic";
   }
   function applySiteTheme(theme) {
     document.documentElement.dataset.siteTheme = theme;
