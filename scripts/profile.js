@@ -9,7 +9,8 @@
   }
   function applySiteTheme(theme) {
     const stylesheet = $("siteThemeStylesheet");
-    if (stylesheet) stylesheet.href = theme === "classic" ? "/originalstyle.css" : "/styles/polish.css";
+    if (stylesheet)
+      stylesheet.href = theme === "classic" ? "/originalstyle.css" : "/styles/polish.css";
     document.documentElement.dataset.siteTheme = theme;
   }
   function pieceStyle() {
