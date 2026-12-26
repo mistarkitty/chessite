@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#18191b">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg?v=cburnett-knight-1">
+<link rel="stylesheet" href="/styles/index.css?v=puzzle-controls-hidden-1">
+<script>document.write('<link rel="stylesheet" href="/' + (localStorage.getItem("chessite-site-theme") === "classic" ? "originalstyle.css" : "styles/polish.css") + '">')</script>
+<title>Puzzle Elo Leaderboard | Chessite</title>
+<style>
+.leaderboard-shell{max-width:850px;margin:40px auto;padding:0 20px}
+.leaderboard-head{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px}
+.leaderboard-head h1{margin:0;font-size:clamp(27px,5vw,42px)}
+.leaderboard-subtitle{color:var(--muted);margin-top:7px;font-size:13px}
+.leaderboard-table{width:100%;border-collapse:collapse;background:var(--panel);border:1px solid var(--line)}
+.leaderboard-table th,.leaderboard-table td{padding:13px 15px;text-align:left;border-bottom:1px solid var(--line)}
+.leaderboard-table th{font-size:11px;color:var(--muted);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.leaderboard-table td{font-size:14px}
+.leaderboard-table tr:last-child td{border-bottom:0}
+.leaderboard-rank{width:65px;color:var(--muted);font-variant-numeric:tabular-nums}
+.leaderboard-rating{text-align:right!important;font-weight:800;font-variant-numeric:tabular-nums}
+.leaderboard-you{color:var(--accent);font-weight:800}
+.leaderboard-state{padding:30px 16px;text-align:center;color:var(--muted);background:var(--panel);border:1px solid var(--line)}
+@media(max-width:520px){.leaderboard-table th,.leaderboard-table td{padding:11px 9px}.leaderboard-shell{padding:0 12px}.leaderboard-head{align-items:flex-start;flex-direction:column}}
+</style>
+</head>
+<body>
+<header class="topbar"><div class="brand">CHESS<span>ITE</span></div></header>
+<main class="leaderboard-shell">
+<div class="leaderboard-head">
+<div><h1>Puzzle Elo Leaderboard</h1><div class="leaderboard-subtitle">The highest-rated puzzle solvers on Chessite.</div></div>
+<button class="back" type="button" onclick="location.href='/'">← Back</button>
+</div>
+<div id="leaderboardState" class="leaderboard-state">Loading leaderboard…</div>
+<table id="leaderboardTable" class="leaderboard-table hidden">
+<thead><tr><th class="leaderboard-rank">Rank</th><th>Player</th><th class="leaderboard-rating">Puzzle Elo</th></tr></thead>
+<tbody id="leaderboardRows"></tbody>
+</table>
+</main>
+<script>
+(async function(){
+  const state=document.getElementById("leaderboardState");
+  const table=document.getElementById("leaderboardTable");
+  const rows=document.getElementById("leaderboardRows");
+  try{
+    const response=await fetch("/api/puzzles/leaderboard?limit=100",{credentials:"same-origin",cache:"no-store"});
+    if(!response.ok)throw new Error("Leaderboard could not be loaded.");
+    const data=await response.json();
+    if(!Array.isArray(data.players)||!data.players.length){
+      state.textContent="No rated puzzle players yet.";
+      return;
+    }
+    const me=await fetch("/api/auth/me",{credentials:"same-origin"}).then(r=>r.ok?r.json():null).catch(()=>null);
+    const username=me?.user?.username||"";
+    rows.replaceChildren();
+    data.players.forEach(player=>{
+      const tr=document.createElement("tr");
+      const rank=document.createElement("td");
+      rank.className="leaderboard-rank";
+      rank.textContent=String(player.rank);
+      const name=document.createElement("td");
+      name.textContent=player.username;
+      if(username&&player.username.toLowerCase()===username.toLowerCase())name.className="leaderboard-you";
+      const rating=document.createElement("td");
+      rating.className="leaderboard-rating";
+      rating.textContent=String(player.rating);
+      tr.append(rank,name,rating);
+      rows.appendChild(tr);
+    });
+    state.classList.add("hidden");
+    table.classList.remove("hidden");
+  }catch(error){
+    state.textContent=error.message||"Leaderboard could not be loaded.";
+  }
+})();
+</script>
+</body>
+</html>
