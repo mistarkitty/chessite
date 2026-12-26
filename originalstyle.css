@@ -311,3 +311,38 @@ body>main{width:min(100%,1440px)}
 #games .saved-game-toolbar label.saved-filter{display:inline-flex!important;flex-direction:column!important;align-items:center!important;justify-content:flex-start!important;gap:3px!important;width:52px!important;min-width:52px!important;margin:0!important;padding:0!important;text-align:center!important;white-space:nowrap!important;line-height:1.15!important}
 #games .saved-game-toolbar label.saved-filter input[type=checkbox]{display:block!important;position:static!important;float:none!important;width:15px!important;height:15px!important;min-width:15px!important;margin:0 auto!important;flex:0 0 15px!important;transform:none!important}
 #games .saved-game-toolbar label.saved-filter span{display:block!important;position:static!important;width:auto!important;margin:0!important;padding:0!important;text-align:center!important;white-space:nowrap!important}
+
+
+.square.in-check,.sq.in-check{
+  background-image:none!important;
+  box-shadow:none!important;
+  animation:king-check-tile-flash 720ms ease-out both!important;
+  position:relative;
+  z-index:2;
+}
+.square.in-check .piece,.sq.in-check .piece{
+  animation:king-check-rattle 520ms ease-in-out both!important;
+  filter:none!important;
+}
+@keyframes king-check-tile-flash{
+  0%,18%{background-color:#e01818!important}
+  58%{background-color:#c51212!important}
+  100%{background-color:transparent!important}
+}
+@keyframes king-check-rattle{
+  0%,100%{transform:translateX(0) rotate(0)}
+  15%{transform:translateX(-2px) rotate(-2deg)}
+  30%{transform:translateX(2px) rotate(2deg)}
+  45%{transform:translateX(-1.5px) rotate(-1.5deg)}
+  60%{transform:translateX(1.5px) rotate(1.5deg)}
+  75%{transform:translateX(-.5px) rotate(-.5deg)}
+}
+.piece-transition-ghost{
+  position:fixed!important;
+  z-index:10000!important;
+  margin:0!important;
+  pointer-events:none!important;
+  object-fit:contain;
+  transform-origin:top left;
+  will-change:transform;
+}
