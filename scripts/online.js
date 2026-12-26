@@ -499,7 +499,9 @@
           : null;
     const previousPieces = captureOnlinePieces();
     const moveAdvanced =
-      lastRenderedPly !== null && shownPly === game.moves.length && shownPly === lastRenderedPly + 1;
+      lastRenderedPly !== null &&
+      shownPly === game.moves.length &&
+      shownPly === lastRenderedPly + 1;
     const lastMover = shownPly % 2 === 1 ? "white" : "black";
     const animateOpponentMove = moveAdvanced && last && lastMover !== matchMeta.color;
     lastRenderedPly = shownPly;
