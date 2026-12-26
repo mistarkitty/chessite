@@ -7225,7 +7225,10 @@ window.openOnlineRanked = async function () {
     $("offlineResultOverlay").classList.add("hidden");
     show("home");
   };
-  $("saveGame").onclick = saveCurrent;
+  $("saveGame").onclick = () => {
+    if (mode === "puzzle") return;
+    saveCurrent();
+  };
   $("undo").onclick = () => {
     if (mode !== "local" && game.history().length > 1) {
       game.undo();
@@ -7250,6 +7253,7 @@ window.openOnlineRanked = async function () {
     renderMoves();
   };
   $("resign").onclick = () => {
+    if (mode === "puzzle") return;
     if (!isGameOver(game) && !manualResult) {
       manualResult = game.turn() === "w" ? "0-1" : "1-0";
       manualResultReason = "resigned";
