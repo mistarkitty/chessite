@@ -3352,10 +3352,16 @@ window.openOnlineRanked = async function () {
       $("puzzleHint").disabled = true;
       localStorage.removeItem(PUZZLE_SESSION_KEY);
       $("puzzleStatus").textContent =
-        "Solved! +" + ratingGain + " Puzzle Elo" +
+        "Solved! +" +
+        ratingGain +
+        " Puzzle Elo" +
         (streakBonus ? " (+" + streakBonus + " streak bonus)" : "");
       $("puzzleProgress").textContent =
-        "You found the full " + puzzleUserMoves.length + "-move solution. Streak: " + puzzleStreak + ".";
+        "You found the full " +
+        puzzleUserMoves.length +
+        "-move solution. Streak: " +
+        puzzleStreak +
+        ".";
       renderMoves();
       return;
     }
