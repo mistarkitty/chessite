@@ -476,8 +476,8 @@
     const opponent = state.opponent || {};
     $("battleOpponentName").textContent = opponent.username || "Opponent";
     $("battleOpponentRating").textContent = "Puzzle Battle rating " + (opponent.rating || 1000);
-    $("battleYourScore").textContent = own.score + " / 5";
-    $("battleTheirScore").textContent = (opponent.score || 0) + " / 5";
+    $("battleYourScore").textContent = own.score + " solved";
+    $("battleTheirScore").textContent = (opponent.score || 0) + " solved";
     const ownFinalRating =
       state.ratingChange === null ? own.rating : own.rating + state.ratingChange;
     $("battleYourRating").textContent = "Rating " + ownFinalRating;
@@ -486,7 +486,7 @@
       (state.ratingChange === null
         ? opponent.rating || 1000
         : (opponent.rating || 1000) - state.ratingChange);
-    $("battleMistakes").textContent = "Mistakes: " + own.currentMistakes + " / 3";
+    $("battleMistakes").textContent = "Mistakes: " + own.mistakes + " / 3";
     const seconds = Math.max(0, Math.ceil((state.deadline - Date.now()) / 1000));
     $("battleTimer").textContent =
       String(Math.floor(seconds / 60)).padStart(2, "0") +
@@ -500,26 +500,19 @@
         $("battleStatus").textContent +=
           " Rating " + (state.ratingChange > 0 ? "+" : "") + state.ratingChange + ".";
       $("battlePrompt").textContent = "Battle complete.";
-      $("battlePuzzleCount").textContent = "Solved " + own.score + " of 5";
+      $("battlePuzzleCount").textContent = "Solved " + own.score + " puzzles";
       $("battleLeaveBtn").textContent = "Back to lobby";
       $("battleBoard").innerHTML = "";
       return;
     }
     $("battleLeaveBtn").textContent = "Leave battle";
     if (!state.puzzle) {
-      $("battleStatus").textContent = "All puzzles completed. Waiting for the result…";
+      $("battleStatus").textContent = own.mistakes >= 3 ? "Three mistakes. You are out. Waiting for the result…" : own.waitingForPuzzle ? "Preparing the next puzzle…" : "Your run is complete. Waiting for the result…";
       $("battleBoard").innerHTML = "";
       return;
     }
     $("battlePrompt").textContent = battleObjective(state.puzzle.themes);
-    $("battlePuzzleCount").textContent =
-      "Puzzle " +
-      state.puzzle.number +
-      " of " +
-      state.puzzle.total +
-      " · " +
-      state.puzzle.rating +
-      " puzzle rating";
+    $("battlePuzzleCount").textContent = "Puzzle " + state.puzzle.number + " · " + state.puzzle.rating + " puzzle rating";
     $("battleStatus").textContent = "Solve the position before your opponent.";
     const chess = new Chess(own.fen);
     const board = parseFen(own.fen);
