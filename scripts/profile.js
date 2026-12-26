@@ -240,29 +240,20 @@
       const key = value.slice(8);
       const flair = specialFlairs[key];
       if (!flair) return;
-      const icon = document.createElement("span");
-      icon.className = "special-move-flair special-move-flair-" + key;
-      icon.textContent = flair.symbol;
+      const icon = document.createElement("img");
+      icon.className = "classification-flair-svg";
+      icon.src = "/special_" + key + ".svg";
+      icon.alt = flair.title;
       icon.title = flair.title;
-      icon.setAttribute("aria-label", flair.title);
-      icon.style.cssText =
-        "display:inline-flex!important;align-items:center;justify-content:center;width:30px;height:30px;min-width:30px;border-radius:50%;background:" +
-        {
-          extraordinary: "#d000a8",
-          horrible: "#760016",
-          amazing: "#f06bb5",
-          disastrous: "#090909",
-        }[key] +
-        ";color:#fff;font-size:10px;font-weight:900;letter-spacing:-.06em;line-height:1;text-shadow:0 1px 2px #0008";
       preview.appendChild(icon);
     } else if (value.startsWith("move:")) {
       const key = value.slice(5);
       if (!flairSymbols[key]) return;
-      const icon = document.createElement("span");
-      icon.className = "move-rating-tag " + key;
-      icon.textContent = flairSymbols[key];
-      icon.title = key.charAt(0).toUpperCase() + key.slice(1);
-      icon.setAttribute("aria-label", icon.title);
+      const icon = document.createElement("img");
+      icon.className = "classification-flair-svg";
+      icon.src = "/" + key + ".svg";
+      icon.alt = key.charAt(0).toUpperCase() + key.slice(1);
+      icon.title = icon.alt;
       preview.appendChild(icon);
     }
   }
