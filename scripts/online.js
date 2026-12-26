@@ -478,8 +478,9 @@
     $("battleOpponentRating").textContent = "Puzzle Battle rating " + (opponent.rating || 1000);
     $("battleYourScore").textContent = own.score + " / 5";
     $("battleTheirScore").textContent = (opponent.score || 0) + " / 5";
-    $("battleYourRating").textContent = "Rating " + own.rating;
-    $("battleTheirRating").textContent = "Rating " + (opponent.rating || 1000);
+    const ownFinalRating = state.ratingChange === null ? own.rating : own.rating + state.ratingChange;
+    $("battleYourRating").textContent = "Rating " + ownFinalRating;
+    $("battleTheirRating").textContent = "Rating " + (state.ratingChange === null ? (opponent.rating || 1000) : (opponent.rating || 1000) - state.ratingChange);
     $("battleMistakes").textContent = "Mistakes: " + own.currentMistakes + " / 3";
     const seconds = Math.max(0, Math.ceil((state.deadline - Date.now()) / 1000));
     $("battleTimer").textContent =
@@ -621,6 +622,7 @@
     try {
       const data = await request("/api/puzzle-battles/status");
       if (data.status === "queued") {
+        $("puzzleBattleJoinBtn").disabled = true;
         $("puzzleBattleCancelBtn").classList.remove("hidden");
         $("puzzleBattleQueueStatus").textContent =
           "Searching for an opponent… queue position " + data.position;
