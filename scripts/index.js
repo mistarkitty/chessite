@@ -4839,17 +4839,22 @@ window.openOnlineRanked = async function () {
   function startLocalClock() {
     const selectedTime = $("localTimeControl").value,
       value = selectedTime.split("+");
-    const parseClockPart = (part) => {
+    const ultraControls = new Set(["30+1", "30+0", "15+2", "15+0"]);
+    const parseClockPart = (part, defaultUnit = "s") => {
       const match = String(part).match(/^(\d+)(s|m|h)?$/);
       if (!match) return 0;
       const amount = Number(match[1]),
-        unit = match[2] || "s";
+        unit = match[2] || defaultUnit;
       return amount * (unit === "h" ? 3600 : unit === "m" ? 60 : 1);
     };
-    const seconds = value[0] === "inf" ? 0 : parseClockPart(value[0]);
+    // Ordinary controls (1+0, 3+2, 5+0, etc.) are minutes.
+    // The explicitly listed ultrabullet controls are seconds.
+    const baseDefaultUnit = ultraControls.has(selectedTime) ? "s" : "m";
+    const seconds = value[0] === "inf" ? 0 : parseClockPart(value[0], baseDefaultUnit);
     currentTimeControl = $("timeControlEnabled").checked ? selectedTime : null;
     clockEnabled = !!currentTimeControl && seconds > 0;
-    clockIncrement = parseClockPart(value[1] || "0") * 1000;
+    // Chess increments are seconds unless an explicit unit is supplied.
+    clockIncrement = parseClockPart(value[1] || "0", "s") * 1000;
     clockRemaining = { w: seconds * 1000, b: seconds * 1000 };
     clockTurn = game.turn();
     clockLastAt = Date.now();
