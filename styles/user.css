@@ -11,3 +11,6 @@ body>main>h1{font-size:25px;margin:0 0 14px}
 .profile-flair img{width:27px;height:27px;object-fit:contain}
 .move-flair{padding:2px 6px;border-radius:3px;font-size:11px;font-weight:800;color:#fff;background:#596273}
 .move-flair-brilliant{background:#18a6a0}.move-flair-great{background:#238b65}.move-flair-best{background:#55a66a}.move-flair-forced{background:#398b62}.move-flair-excellent{background:#65a85d}.move-flair-good{background:#789b50}.move-flair-book{background:#96764d}.move-flair-inaccuracy{background:#c6a23c}.move-flair-mistake{background:#d88936}.move-flair-miss{background:#c65b5b}.move-flair-blunder{background:#c43d48}.move-flair-tricky{background:#8b62bd}
+
+/* Profile flairs reuse the exact move-classification badge artwork. */
+.flair-preview .move-rating-tag,.profile-flair .move-rating-tag{position:static;transform:none;width:26px;height:26px;min-width:26px;margin:0;display:inline-grid;place-items:center;border-radius:50%;font-size:13px;line-height:1;font-weight:900;color:#fff!important;pointer-events:none;text-shadow:0 1px 2px #0008;box-shadow:0 1px 3px #0005;vertical-align:middle}
