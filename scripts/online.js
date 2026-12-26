@@ -478,9 +478,14 @@
     $("battleOpponentRating").textContent = "Puzzle Battle rating " + (opponent.rating || 1000);
     $("battleYourScore").textContent = own.score + " / 5";
     $("battleTheirScore").textContent = (opponent.score || 0) + " / 5";
-    const ownFinalRating = state.ratingChange === null ? own.rating : own.rating + state.ratingChange;
+    const ownFinalRating =
+      state.ratingChange === null ? own.rating : own.rating + state.ratingChange;
     $("battleYourRating").textContent = "Rating " + ownFinalRating;
-    $("battleTheirRating").textContent = "Rating " + (state.ratingChange === null ? (opponent.rating || 1000) : (opponent.rating || 1000) - state.ratingChange);
+    $("battleTheirRating").textContent =
+      "Rating " +
+      (state.ratingChange === null
+        ? opponent.rating || 1000
+        : (opponent.rating || 1000) - state.ratingChange);
     $("battleMistakes").textContent = "Mistakes: " + own.currentMistakes + " / 3";
     const seconds = Math.max(0, Math.ceil((state.deadline - Date.now()) / 1000));
     $("battleTimer").textContent =
