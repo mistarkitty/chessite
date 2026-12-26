@@ -207,3 +207,38 @@ body>main{max-width:1240px;padding:24px 24px 42px}
 .promotion-box button:hover{border-color:var(--accent)}
 .promotion-piece{display:block;width:44px;height:44px;object-fit:contain}
 @media(max-width:420px){.promotion-box{gap:5px;padding:12px}.promotion-box button{min-width:58px;min-height:58px}.promotion-piece{width:38px;height:38px}}
+
+
+/* Premove markers must win over last-move styling. Keep the red fill,
+   but never draw a tile outline. */
+.sq.premove-origin::before,
+.sq.premove-destination::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: rgba(235, 38, 48, .48);
+}
+.sq.premove-destination::before { background: rgba(235, 38, 48, .62); }
+.sq.premove-origin,
+.sq.premove-destination,
+.sq.last.premove-origin,
+.sq.last.premove-destination {
+  background-image: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+.sq.premove-origin > .piece,
+.sq.premove-destination > .piece,
+.sq.premove-origin > .premove-piece,
+.sq.premove-destination > .premove-piece {
+  position: relative;
+  z-index: 2;
+}
+.sq.premove-origin > .coords,
+.sq.premove-destination > .coords,
+.sq.premove-origin > .premove-marker,
+.sq.premove-destination > .premove-marker {
+  z-index: 3;
+}
