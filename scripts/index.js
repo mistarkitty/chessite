@@ -3028,10 +3028,22 @@ window.openOnlineRanked = async function () {
       }
       let selectedPuzzle = null;
       const acceptedThemes = new Set([
-        "mateIn1", "mateIn2", "fork", "skewer", "pin", "hangingPiece",
-        "trappedPiece", "discoveredAttack", "doubleCheck", "backRankMate",
-        "smotheredMate", "deflection", "attraction", "sacrifice",
-        "promotion", "underPromotion"
+        "mateIn1",
+        "mateIn2",
+        "fork",
+        "skewer",
+        "pin",
+        "hangingPiece",
+        "trappedPiece",
+        "discoveredAttack",
+        "doubleCheck",
+        "backRankMate",
+        "smotheredMate",
+        "deflection",
+        "attraction",
+        "sacrifice",
+        "promotion",
+        "underPromotion",
       ]);
       for (let attempt = 0; attempt < 16 && !selectedPuzzle; attempt++) {
         const offset = Math.floor(Math.random() * Math.max(1, puzzleDatasetTotal - 100));
@@ -3042,15 +3054,20 @@ window.openOnlineRanked = async function () {
         const data = await response.json();
         const candidates = (data.rows || [])
           .map((entry) => entry.row)
-          .filter((row) =>
-            row && row.FEN && row.Moves &&
-            Number(row.Popularity) >= 90 &&
-            Number(row.NbPlays) >= 100 &&
-            Number(row.Rating) >= 400 &&
-            Number(row.Rating) <= 2200
+          .filter(
+            (row) =>
+              row &&
+              row.FEN &&
+              row.Moves &&
+              Number(row.Popularity) >= 90 &&
+              Number(row.NbPlays) >= 100 &&
+              Number(row.Rating) >= 400 &&
+              Number(row.Rating) <= 2200
           );
         for (const row of candidates.sort(() => Math.random() - 0.5)) {
-          const themes = String(row.Themes || "").split(/\s+/).filter(Boolean);
+          const themes = String(row.Themes || "")
+            .split(/\s+/)
+            .filter(Boolean);
           if (!themes.some((theme) => acceptedThemes.has(theme))) continue;
           if (themes.some((theme) => /Mate$/.test(theme) && !acceptedThemes.has(theme))) continue;
           const position = new Chess(row.FEN);
