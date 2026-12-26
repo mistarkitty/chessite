@@ -183,6 +183,27 @@
     rating.textContent = ratingText || "";
     rating.classList.toggle("hidden", !ratingText);
   }
+  function renderCompactIdentity(container, player) {
+    if (!container) return;
+    container.replaceChildren();
+    const username = String(player?.username || "Player");
+    const avatarUrl = player?.avatar_data || player?.avatarData || player?.avatar || "";
+    const avatar = document.createElement(avatarUrl ? "img" : "span");
+    avatar.className = "avatar";
+    if (avatarUrl) {
+      avatar.src = avatarUrl;
+      avatar.alt = username + " profile picture";
+      avatar.onerror = () => {
+        avatar.removeAttribute("src");
+        avatar.textContent = username.charAt(0).toUpperCase() || "?";
+      };
+    } else avatar.textContent = username.charAt(0).toUpperCase() || "?";
+    const link = document.createElement("a");
+    link.className = "profile-player-link";
+    link.href = "/user.html?username=" + encodeURIComponent(username);
+    link.textContent = username;
+    container.append(avatar, link);
+  }
   function renderUser(u) {
     user = u;
     $("queueBtn").disabled = !u;
@@ -489,12 +510,12 @@
     if (!state) return;
     const own = state.you;
     const opponent = state.opponent || {};
-    renderPlayerIdentity($("battleOpponentName"), opponent, "");
+    renderCompactIdentity($("battleOpponentName"), opponent);
     $("battleOpponentRating").textContent = "Puzzle Battle Elo " + (opponent.rating || 1000);
     const battleOwnName = $("battleYourIdentity");
-    if (battleOwnName) renderPlayerIdentity(battleOwnName, user, "");
+    if (battleOwnName) renderCompactIdentity(battleOwnName, user);
     const battleTheirName = $("battleTheirIdentity");
-    if (battleTheirName) renderPlayerIdentity(battleTheirName, opponent, "");
+    if (battleTheirName) renderCompactIdentity(battleTheirName, opponent);
     $("battleYourScore").textContent = own.score + " solved";
     $("battleTheirScore").textContent = (opponent.score || 0) + " solved";
     const ownFinalRating =
