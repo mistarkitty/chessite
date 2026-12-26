@@ -429,7 +429,9 @@
   function captureOnlinePieces() {
     return Array.from($("board").querySelectorAll(".sq .piece")).map((piece) => ({
       src: piece.src,
-      square: String.fromCharCode(97 + Number(piece.parentElement.dataset.col)) + (8 - Number(piece.parentElement.dataset.row)),
+      square:
+        String.fromCharCode(97 + Number(piece.parentElement.dataset.col)) +
+        (8 - Number(piece.parentElement.dataset.row)),
       rect: piece.getBoundingClientRect(),
       clone: piece.cloneNode(true),
     }));
@@ -441,7 +443,9 @@
     const current = Array.from($("board").querySelectorAll(".sq .piece"));
     const used = new Set();
     current.forEach((piece) => {
-      const square = String.fromCharCode(97 + Number(piece.parentElement.dataset.col)) + (8 - Number(piece.parentElement.dataset.row));
+      const square =
+        String.fromCharCode(97 + Number(piece.parentElement.dataset.col)) +
+        (8 - Number(piece.parentElement.dataset.row));
       const rect = piece.getBoundingClientRect();
       let best = -1;
       let distance = Infinity;
@@ -467,7 +471,16 @@
       piece.style.opacity = "0";
       void ghost.offsetWidth;
       ghost.style.transition = "transform " + duration + "ms cubic-bezier(.2,.75,.25,1)";
-      ghost.style.transform = "translate(" + (rect.left - old.rect.left) + "px," + (rect.top - old.rect.top) + "px) scale(" + rect.width / old.rect.width + "," + rect.height / old.rect.height + ")";
+      ghost.style.transform =
+        "translate(" +
+        (rect.left - old.rect.left) +
+        "px," +
+        (rect.top - old.rect.top) +
+        "px) scale(" +
+        rect.width / old.rect.width +
+        "," +
+        rect.height / old.rect.height +
+        ")";
       const finish = () => {
         ghost.remove();
         if (piece.isConnected) piece.style.opacity = "";
@@ -507,7 +520,8 @@
         sq.dataset.col = c;
         sq.className = "sq " + ((r + c) % 2 === 0 ? "light" : "dark");
         const algebraic = String.fromCharCode(97 + c) + (8 - r);
-        if (algebraic === checkedKing && localStorage.getItem("chessite-king-rattling") === "true") sq.classList.add("in-check");
+        if (algebraic === checkedKing && localStorage.getItem("chessite-king-rattling") === "true")
+          sq.classList.add("in-check");
         if (document.documentElement.dataset.boardStyle === "rgb")
           sq.style.animationDelay = "-" + (Date.now() % 12000) / 1000 + "s";
         if (selected && selected.r === r && selected.c === c) sq.classList.add("selected");
