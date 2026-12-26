@@ -481,7 +481,7 @@
     ghost.addEventListener("transitionend", finish, { once: true });
     setTimeout(finish, duration + 80);
   }
-  function renderBoard() {
+  function renderBoard(animateOpponentMove = false) {
     if (!game) return;
     const shownPly = viewPly === null ? game.moves.length : Math.min(viewPly, game.moves.length),
       shownFen = game.historyFens?.[shownPly] || game.fen,
@@ -499,20 +499,6 @@
             })()
           : null;
     const previousPieces = captureOnlinePieces();
-    const moveAdvanced =
-      lastRenderedPly !== null &&
-      shownPly === game.moves.length &&
-      shownPly === lastRenderedPly + 1;
-    const lastMover = shownPly % 2 === 1 ? "white" : "black";
-    const isLocalMove = !!(
-      localMovePending &&
-      last &&
-      last.from === localMovePending.from &&
-      last.to === localMovePending.to
-    );
-    const animateOpponentMove =
-      moveAdvanced && last && lastMover !== matchMeta.color && !isLocalMove;
-    if (isLocalMove) localMovePending = null;
     lastRenderedPly = shownPly;
     if (!checkedKing) lastRattledCheck = null;
     renderMaterial(shownFen);
@@ -757,9 +743,9 @@
     ms = Math.max(0, Math.floor(ms / 1000));
     return String(Math.floor(ms / 60)).padStart(2, "0") + ":" + String(ms % 60).padStart(2, "0");
   }
-  function renderGame() {
+  function renderGame(animateOpponentMove = false) {
     if (!game) return;
-    renderBoard();
+    renderBoard(animateOpponentMove);
     const mine = matchMeta.color,
       opp = mine === "white" ? "black" : "white",
       noClock = matchMeta.timeControl === "inf";
@@ -847,7 +833,7 @@
       game = data;
       if (opponentAdvanced) viewPly = null;
       playLastMoveSound(previous, game);
-      renderGame();
+      renderGame(opponentAdvanced);
       if (premoves.length && game.status === "active" && game.turn === matchMeta.color) {
         const pending = premoves.shift();
         const legal = (game.legalMoves || []).some(
