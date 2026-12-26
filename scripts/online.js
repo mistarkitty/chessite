@@ -66,7 +66,7 @@
     dragState = null,
     suppressNextClick = false,
     lastRattledCheck = null,
-    lastRenderedPly = null;,
+    lastRenderedPly = null,
     puzzleBattlePoll = null,
     puzzleBattleState = null,
     puzzleBattleSelected = null,
