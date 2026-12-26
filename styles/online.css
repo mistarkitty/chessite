@@ -198,3 +198,12 @@ body>main{max-width:1240px;padding:24px 24px 42px}
 #opponentName a:hover,#myPlayerName a:hover{color:var(--accent)}
 @media(max-width:980px){.game-board-area{max-width:560px;margin:auto}.game-board-area .board{width:100%}}
 @media(max-width:600px){.player-strip{gap:7px}.player-card .clock{font-size:19px;min-width:86px}.player-dot{width:29px;height:29px;min-width:29px}}
+
+/* Match the offline pawn-promotion picker and honor the active piece set. */
+.promotion{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px;background:#000b}
+.promotion.hidden{display:none}
+.promotion-box{display:flex;gap:8px;padding:18px;background:var(--panel);border:1px solid var(--line)}
+.promotion-box button{display:grid;place-items:center;min-width:68px;min-height:68px;padding:10px;background:var(--panel2);border:1px solid var(--line);border-radius:4px}
+.promotion-box button:hover{border-color:var(--accent)}
+.promotion-piece{display:block;width:44px;height:44px;object-fit:contain}
+@media(max-width:420px){.promotion-box{gap:5px;padding:12px}.promotion-box button{min-width:58px;min-height:58px}.promotion-piece{width:38px;height:38px}}
