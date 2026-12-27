@@ -69,8 +69,28 @@
   function schedule(){clearTimeout(debounce);debounce=setTimeout(analyze,180);}
   chrome.storage.sync.get(defaults,s=>{settings={...defaults,...s};schedule();});
   chrome.storage.onChanged.addListener((changes,area)=>{if(area!=="sync")return;for(const [k,v] of Object.entries(changes))settings[k]=v.newValue;schedule();draw();});
-  const observer=new MutationObserver(()=>{if(!document.querySelector("#board"))return;board=getBoard();schedule();draw();});
-  observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
+  let boardObserver=null;
+  function attachBoardObserver(nextBoard){
+    if(boardObserver)boardObserver.disconnect();
+    board=nextBoard;overlay=null;evalBox=null;
+    if(!board)return;
+    boardObserver=new MutationObserver(records=>{
+      const relevant=records.some(record=>{
+        const target=record.target;
+        if(target instanceof Element && target.closest(".chessite-engine-arrows,.chessite-engine-eval"))return false;
+        if(record.addedNodes.length && [...record.addedNodes].every(node=>node instanceof Element && (node.classList.contains("chessite-engine-arrows")||node.classList.contains("chessite-engine-eval"))))return false;
+        return true;
+      });
+      if(relevant){schedule();draw();}
+    });
+    boardObserver.observe(board,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
+    schedule();
+  }
+  const rootObserver=new MutationObserver(()=>{
+    const nextBoard=getBoard();
+    if(nextBoard!==board)attachBoardObserver(nextBoard);
+  });
+  rootObserver.observe(document.documentElement,{childList:true,subtree:true});
+  if(getBoard())attachBoardObserver(getBoard());
   window.addEventListener("resize",draw);window.addEventListener("scroll",draw,true);
-  setInterval(()=>{if(getBoard()!==board){board=getBoard();schedule();}else if(board&&!board.isConnected){overlay=null;evalBox=null;board=null;}},800);
 })();
