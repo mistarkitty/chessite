@@ -1,0 +1,27 @@
+name: Build Chessite Engine extension ZIP
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "extensions/chessite-engine/**"
+      - ".github/workflows/build-extension-zip.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Package extension folder
+        run: zip -r Chessite-Engine.zip extensions/chessite-engine
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Chessite-Engine
+          path: Chessite-Engine.zip
+          if-no-files-found: error
+          retention-days: 7
