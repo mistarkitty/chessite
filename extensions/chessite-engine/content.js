@@ -48,9 +48,45 @@
     }
     evalBox.textContent=settings.eval?"Eval: "+score+(searching?" · thinking":""):"";evalBox.style.display=settings.enabled&&settings.eval?"block":"none";overlay.style.display=settings.enabled&&settings.arrows?"block":"none";
   }
+  let engineFrame=null, engineReady=false;
   function startEngine(){
-    if(worker)return;
-    try{worker=new Worker(chrome.runtime.getURL("engine/stockfish-19-lite-single.js"));worker.onmessage=e=>{const line=typeof e.data==="string"?e.data:"";if(line.startsWith("info ")){const cp=line.match(/\bscore cp (-?\d+)/),mate=line.match(/\bscore mate (-?\d+)/);if(cp)score=(Number(cp[1])/100).toFixed(2);if(mate)score="M"+mate[1];}if(line.startsWith("bestmove ")){bestMove=line.split(/\s+/)[1];searching=false;draw();if(settings.autoplay&&bestMove&&bestMove!=="(none)"&&autoplayFen===lastFen)playMove(bestMove);}};worker.onerror=()=>{score="Engine error";searching=false;draw();};worker.postMessage("uci");worker.postMessage("isready");}catch(e){score="Engine unavailable";draw();}
+    if(engineFrame)return;
+    try{
+      engineFrame=document.createElement("iframe");
+      engineFrame.src=chrome.runtime.getURL("engine-host.html");
+      engineFrame.setAttribute("aria-hidden","true");
+      engineFrame.style.cssText="position:fixed;width:1px;height:1px;left:-10px;top:-10px;opacity:0;pointer-events:none;border:0";
+      window.addEventListener("message",event=>{
+        if(event.source!==engineFrame.contentWindow)return;
+        const message=event.data;
+        if(message?.type==="chessite-engine-host-ready"){
+          engineReady=true;
+          engineFrame.contentWindow.postMessage({type:"chessite-engine-command",command:"uci"},"*");
+          engineFrame.contentWindow.postMessage({type:"chessite-engine-command",command:"isready"},"*");
+          if(lastFen) sendSearch(lastFen);
+        }else if(message?.type==="chessite-engine-output"){
+          const line=String(message.line||"");
+          if(line.startsWith("info ")){
+            const cp=line.match(/\\bscore cp (-?\\d+)/),mate=line.match(/\\bscore mate (-?\\d+)/);
+            if(cp)score=(Number(cp[1])/100).toFixed(2);
+            if(mate)score="M"+mate[1];
+          }
+          if(line.startsWith("bestmove ")){
+            bestMove=line.split(/\\s+/)[1];searching=false;draw();
+            if(settings.autoplay&&bestMove&&bestMove!=="(none)"&&autoplayFen===lastFen)playMove(bestMove);
+          }
+        }else if(message?.type==="chessite-engine-error"){
+          score="Engine error: "+String(message.error||"worker failed");searching=false;draw();
+        }
+      });
+      document.documentElement.appendChild(engineFrame);
+    }catch(error){score="Engine unavailable: "+error.message;searching=false;draw();}
+  }
+  function sendSearch(fen){
+    if(!engineFrame||!engineReady)return;
+    engineFrame.contentWindow.postMessage({type:"chessite-engine-command",command:"stop"},"*");
+    engineFrame.contentWindow.postMessage({type:"chessite-engine-command",command:"position fen "+fen},"*");
+    engineFrame.contentWindow.postMessage({type:"chessite-engine-command",command:"go depth "+Math.max(8,Math.min(22,Number(settings.depth)||14))},"*");
   }
   function playMove(uci){
     if(!settings.autoplay||!board||!uci||uci==="(none)")return;
@@ -63,7 +99,7 @@
     if(!settings.enabled)return;
     const fen=readPosition();if(!fen||fen===lastFen)return;
     lastFen=fen;bestMove="";searching=true;autoplayFen=fen;startEngine();draw();
-    worker?.postMessage("stop");worker?.postMessage("position fen "+fen);worker?.postMessage("go depth "+Math.max(8,Math.min(22,Number(settings.depth)||14)));
+    sendSearch(fen);
   }
   function schedule(){clearTimeout(debounce);debounce=setTimeout(analyze,40);}
   chrome.storage.sync.get(defaults,s=>{settings={...defaults,...s};schedule();});
