@@ -3010,7 +3010,10 @@ window.openOnlineRanked = async function () {
   }
   async function syncPuzzleRating() {
     try {
-      const response = await fetch("/api/puzzles/rating", { credentials: "same-origin", cache: "no-store" });
+      const response = await fetch("/api/puzzles/rating", {
+        credentials: "same-origin",
+        cache: "no-store",
+      });
       if (!response.ok) return;
       const data = await response.json();
       const saved = Number(data.rating) || 1000;
