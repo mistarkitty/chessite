@@ -3010,7 +3010,7 @@ window.openOnlineRanked = async function () {
   }
   async function syncPuzzleRating() {
     try {
-      const response = await fetch("/api/puzzles/rating", { credentials: "same-origin" });
+      const response = await fetch("/api/puzzles/rating", { credentials: "same-origin", cache: "no-store" });
       if (!response.ok) return;
       const data = await response.json();
       const saved = Number(data.rating) || 1000;
@@ -3385,6 +3385,7 @@ window.openOnlineRanked = async function () {
       $("puzzleAttempts").textContent =
         puzzleAttemptsLeft + (puzzleAttemptsLeft === 1 ? " chance left" : " chances left");
       if (puzzleAttemptsLeft <= 0) {
+        await syncPuzzleRating();
         puzzleRating = Math.max(100, puzzleRating - 4);
         puzzleStreak = 0;
         updatePuzzleStreak();
@@ -3410,6 +3411,8 @@ window.openOnlineRanked = async function () {
     playMoveSound(move);
     puzzleUserMoveIndex++;
     if (puzzleUserMoveIndex >= puzzleUserMoves.length) {
+      // Admin rating changes must win over a stale value held by an open puzzle tab.
+      await syncPuzzleRating();
       const targetRating = Number($("puzzleProgress").dataset.rating || 1500);
       const expectedScore = 1 / (1 + Math.pow(10, (targetRating - puzzleRating) / 400));
       const baseRatingGain = Math.max(2, Math.round(24 * (1 - expectedScore)));
