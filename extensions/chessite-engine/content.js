@@ -1,7 +1,7 @@
 (() => {
   if (window.__chessiteEngineExtension) return;
   window.__chessiteEngineExtension = true;
-  const defaults = {enabled:true,arrows:true,eval:true,autoplay:false,depth:14};
+  const defaults = {enabled:true,arrows:true,eval:true,autoplay:false,depth:16};
   let settings={...defaults}, worker=null, lastFen="", bestMove="", score="—", searching=false, board=null, overlay=null, evalBox=null, debounce=0, autoplayFen="", panel=null, closedByUser=false, panelMessage="Waiting for a Chessite game…";
   const files="abcdefgh";
   function getBoard(){return document.querySelector("#board");}
