@@ -7,27 +7,26 @@
   function getBoard(){return document.querySelector("#board");}
   function readPosition(){
     board=getBoard(); if(!board) return null;
-    const squares=[...board.querySelectorAll(".square[data-square]")];
-    if(squares.length!==64) return null;
-    const ranks=[];
-    for(let rank=8;rank>=1;rank--){
-      let row="",empty=0;
-      for(const file of files){
-        const sq=board.querySelector('.square[data-square="'+file+rank+'"]');
-        const img=sq?.querySelector("img.piece");
-        if(!img){empty++;continue;}
-        if(empty){row+=empty;empty=0;}
-        const alt=(img.alt||"").toLowerCase();
-        const type=({pawn:"p",knight:"n",bishop:"b",rook:"r",queen:"q",king:"k"})[alt.split(" ").pop()];
-        if(!type)return null;
-        row+=alt.startsWith("white")?type.toUpperCase():type;
-      }
-      if(empty)row+=empty;
-      ranks.push(row);
+    // Chessite online boards use .sq buttons with data-row/data-col, not
+    // .square[data-square] nodes. Prefer the exact FEN published by the board.
+    const suppliedFen=board.dataset.fen;
+    if(suppliedFen && /^[prnbqkPRNBQK1-8]+(?:\/[prnbqkPRNBQK1-8]+){7} [wb] /.test(suppliedFen)) return suppliedFen;
+    const cells=[...board.querySelectorAll(".sq[data-row][data-col]")];
+    if(cells.length!==64) return null;
+    const matrix=Array.from({length:8},()=>Array(8).fill(null));
+    for(const sq of cells){
+      const r=Number(sq.dataset.row),c=Number(sq.dataset.col);
+      if(!Number.isInteger(r)||!Number.isInteger(c)||r<0||r>7||c<0||c>7)return null;
+      const img=sq.querySelector("img.piece");
+      if(!img)continue;
+      const alt=(img.alt||"").toLowerCase();
+      const type=({pawn:"p",knight:"n",bishop:"b",rook:"r",queen:"q",king:"k"})[alt.split(/\s+/).pop()] || ({"p":"p","n":"n","b":"b","r":"r","q":"q","k":"k"})[alt];
+      if(!type)return null;
+      matrix[r][c]=alt.startsWith("white")?type.toUpperCase():type;
     }
-    const lastTo=board.querySelector(".square.last img.piece");
-    const lastColor=lastTo?.alt?.startsWith("White")?"w":lastTo?.alt?.startsWith("Black")?"b":null;
-    const turn=lastColor?(lastColor==="w"?"b":"w"):"w";
+    const ranks=matrix.map(row=>{let out="",empty=0;for(const p of row){if(!p){empty++;continue;}if(empty){out+=empty;empty=0;}out+=p;}if(empty)out+=empty;return out;});
+    const last=board.querySelector(".sq.last");
+    const turn=last?.querySelector("img.piece")?.alt?.startsWith("White")?"b":last?.querySelector("img.piece")?.alt?.startsWith("Black")?"w":"w";
     return ranks.join("/")+" "+turn+" - - 0 1";
   }
   function ensureOverlay(){
@@ -70,7 +69,7 @@
   chrome.storage.sync.get(defaults,s=>{settings={...defaults,...s};schedule();});
   chrome.storage.onChanged.addListener((changes,area)=>{if(area!=="sync")return;for(const [k,v] of Object.entries(changes))settings[k]=v.newValue;schedule();draw();});
   const observer=new MutationObserver(()=>{if(!document.querySelector("#board"))return;board=getBoard();schedule();draw();});
-  observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["class"]});
+  observer.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:["class","data-fen"]});
   window.addEventListener("resize",draw);window.addEventListener("scroll",draw,true);
   setInterval(()=>{if(getBoard()!==board){board=getBoard();schedule();}else if(board&&!board.isConnected){overlay=null;evalBox=null;board=null;}},800);
 })();
