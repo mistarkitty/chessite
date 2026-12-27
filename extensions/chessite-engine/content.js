@@ -6,28 +6,84 @@
   const files="abcdefgh";
   function getBoard(){return document.querySelector("#board");}
   function readPosition(){
-    board=getBoard(); if(!board) return null;
-    // Chessite online boards use .sq buttons with data-row/data-col, not
-    // .square[data-square] nodes. Prefer the exact FEN published by the board.
+    board=getBoard();
+    if(!board)return null;
+
+    // Online games expose the exact position directly.
     const suppliedFen=board.dataset.fen;
     if(suppliedFen && /^[prnbqkPRNBQK1-8]+(?:\/[prnbqkPRNBQK1-8]+){7} [wb] /.test(suppliedFen)) return suppliedFen;
-    const cells=[...board.querySelectorAll(".sq[data-row][data-col]")];
-    if(cells.length!==64) return null;
-    const matrix=Array.from({length:8},()=>Array(8).fill(null));
-    for(const sq of cells){
-      const r=Number(sq.dataset.row),c=Number(sq.dataset.col);
-      if(!Number.isInteger(r)||!Number.isInteger(c)||r<0||r>7||c<0||c>7)return null;
-      const img=sq.querySelector("img.piece");
-      if(!img)continue;
-      const alt=(img.alt||"").toLowerCase();
-      const type=({pawn:"p",knight:"n",bishop:"b",rook:"r",queen:"q",king:"k"})[alt.split(/\s+/).pop()] || ({"p":"p","n":"n","b":"b","r":"r","q":"q","k":"k"})[alt];
-      if(!type)return null;
-      matrix[r][c]=alt.startsWith("white")?type.toUpperCase():type;
+
+    // Online board layout: 64 .sq cells indexed by row/column.
+    const onlineCells=[...board.querySelectorAll(".sq[data-row][data-col]")];
+    if(onlineCells.length===64){
+      const matrix=Array.from({length:8},()=>Array(8).fill(null));
+      for(const sq of onlineCells){
+        const r=Number(sq.dataset.row),col=Number(sq.dataset.col);
+        if(!Number.isInteger(r)||!Number.isInteger(col)||r<0||r>7||col<0||col>7)return null;
+        const img=sq.querySelector("img.piece");
+        if(!img)continue;
+        const alt=(img.alt||"").trim().toLowerCase();
+        const name=alt.split(/\s+/).pop();
+        const type=({pawn:"p",knight:"n",bishop:"b",rook:"r",queen:"q",king:"k",p:"p",n:"n",b:"b",r:"r",q:"q",k:"k"})[name];
+        if(!type)return null;
+        matrix[r][col]=alt.startsWith("white")?type.toUpperCase():type;
+      }
+      const turnText=(document.querySelector("#whiteTurn")?.textContent||"").toUpperCase();
+      const blackText=(document.querySelector("#blackTurn")?.textContent||"").toUpperCase();
+      const turn=blackText.includes("TO MOVE")||blackText.includes("YOUR TURN")?"b":"w";
+      const ranks=matrix.map(row=>{let out="",empty=0;for(const p of row){if(!p){empty++;continue;}if(empty){out+=empty;empty=0;}out+=p;}if(empty)out+=empty;return out;});
+      return ranks.join("/")+" "+turn+" - - 0 1";
     }
-    const ranks=matrix.map(row=>{let out="",empty=0;for(const p of row){if(!p){empty++;continue;}if(empty){out+=empty;empty=0;}out+=p;}if(empty)out+=empty;return out;});
-    const last=board.querySelector(".sq.last");
-    const turn=last?.querySelector("img.piece")?.alt?.startsWith("White")?"b":last?.querySelector("img.piece")?.alt?.startsWith("Black")?"w":"w";
-    return ranks.join("/")+" "+turn+" - - 0 1";
+
+    // Offline board layout: .square[data-square] with SVG piece URLs.
+    const squares=[...board.querySelectorAll(".square[data-square]")];
+    if(squares.length!==64)return null;
+    const placement=[];
+    for(let rank=8;rank>=1;rank--){
+      let row="",empty=0;
+      for(const file of files){
+        const square=board.querySelector('.square[data-square="'+file+rank+'"]');
+        const piece=square?.querySelector("img.piece:not(.premove-piece)");
+        if(!piece){empty++;continue;}
+        const src=piece.getAttribute("src")||"";
+        const match=src.match(/\/([wb])([KQRBNP])\.svg(?:[?#]|$)/i);
+        if(!match)return null;
+        if(empty){row+=empty;empty=0;}
+        const letter=match[2].toLowerCase();
+        row+=match[1].toLowerCase()==="w"?letter.toUpperCase():letter;
+      }
+      if(empty)row+=empty;
+      placement.push(row);
+    }
+
+    const whiteTurn=(document.querySelector("#whiteTurn")?.textContent||"").trim().toUpperCase();
+    const blackTurn=(document.querySelector("#blackTurn")?.textContent||"").trim().toUpperCase();
+    let turn;
+    if(whiteTurn.includes("TO MOVE")||whiteTurn.includes("YOUR TURN"))turn="w";
+    else if(blackTurn.includes("TO MOVE")||blackTurn.includes("YOUR TURN"))turn="b";
+    else{
+      const status=document.querySelector("#gameStatus")?.textContent||"";
+      const match=status.match(/^(White|Black) to move/i);
+      if(!match)return null;
+      turn=match[1].toLowerCase()==="white"?"w":"b";
+    }
+
+    const pieceAt=sq=>board.querySelector('.square[data-square="'+sq+'"] img.piece:not(.premove-piece)')?.getAttribute("src")||"";
+    const isPiece=(sq,color,type)=>new RegExp("/"+color+type+"\\.svg(?:[?#]|$)","i").test(pieceAt(sq));
+    let castling="";
+    if(isPiece("e1","w","K")){if(isPiece("h1","w","R"))castling+="K";if(isPiece("a1","w","R"))castling+="Q";}
+    if(isPiece("e8","b","K")){if(isPiece("h8","b","R"))castling+="k";if(isPiece("a8","b","R"))castling+="q";}
+    if(!castling)castling="-";
+
+    let ep="-";
+    const lastSquares=[...board.querySelectorAll(".square.last[data-square]")];
+    if(lastSquares.length===2){
+      const from=lastSquares.find(s=>!s.querySelector("img.piece"))?.dataset.square;
+      const to=lastSquares.find(s=>s.dataset.square!==from)?.dataset.square;
+      if(from&&to&&from[0]===to[0]&&Math.abs(Number(from[1])-Number(to[1]))===2)
+        ep=from[0]+((Number(from[1])+Number(to[1]))/2);
+    }
+    return placement.join("/")+" "+turn+" "+castling+" "+ep+" 0 1";
   }
 
   function makePanel(){
