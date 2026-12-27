@@ -65,13 +65,14 @@
     lastFen=fen;bestMove="";searching=true;autoplayFen=fen;startEngine();draw();
     worker?.postMessage("stop");worker?.postMessage("position fen "+fen);worker?.postMessage("go depth "+Math.max(8,Math.min(22,Number(settings.depth)||14)));
   }
-  function schedule(){clearTimeout(debounce);debounce=setTimeout(analyze,180);}
+  function schedule(){clearTimeout(debounce);debounce=setTimeout(analyze,40);}
   chrome.storage.sync.get(defaults,s=>{settings={...defaults,...s};schedule();});
   chrome.storage.onChanged.addListener((changes,area)=>{if(area!=="sync")return;for(const [k,v] of Object.entries(changes))settings[k]=v.newValue;schedule();draw();});
   // Poll only the chess position. A document-wide MutationObserver caused a
   // feedback loop: drawing the overlay mutated #board, which triggered another
   // draw, repeatedly rebuilding SVG nodes and freezing the page.
   window.addEventListener("resize",draw);
+  window.addEventListener("scroll",draw,true);
   const poll=setInterval(()=>{
     const currentBoard=getBoard();
     if(currentBoard!==board){
@@ -86,5 +87,5 @@
     if(!board || !board.isConnected) return;
     const fen=readPosition();
     if(fen && fen!==lastFen) schedule();
-  },400);
+  },50);
 })();
