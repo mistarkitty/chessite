@@ -1895,13 +1895,24 @@ async function api(request, env, url) {
     const body = await request.json().catch(() => ({}));
     if (typeof body.username !== "string") return json({ error: "Enter a username." }, 400);
     const target = await env.DB.prepare(
-      "SELECT id,username FROM users WHERE username=? COLLATE NOCASE"
+      "SELECT id,username,playfab_id FROM users WHERE username=? COLLATE NOCASE"
     )
       .bind(body.username.trim())
       .first();
     if (!target) return json({ error: "User not found." }, 404);
     if (target.username.toLowerCase() === "mistarkitty")
       return json({ error: "The admin account cannot be deleted." }, 400);
+    if (target.playfab_id) {
+      const playFabDeletion = await playFabServerRequest(env, "DeletePlayer", {
+        PlayFabId: target.playfab_id,
+      });
+      if (!playFabDeletion.ok) {
+        console.error("Admin PlayFab account deletion failed:", target.username, playFabDeletion.error);
+        return json({
+          error: "PlayFab account deletion failed. The Chessite account was left intact. " + playFabDeletion.error,
+        }, 502);
+      }
+    }
     await env.DB.batch([
       env.DB.prepare("DELETE FROM sessions WHERE user_id=?").bind(target.id),
       env.DB.prepare("DELETE FROM matches WHERE white_id=? OR black_id=?").bind(
