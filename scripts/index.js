@@ -3153,7 +3153,10 @@ window.openOnlineRanked = async function () {
     liveAnalysisFen = "";
     liveAnalysisResult = null;
     const board = $("board");
-    if (board) board.querySelectorAll(".live-analysis-arrow, .arrow-overlay").forEach((arrow) => arrow.remove());
+    if (board)
+      board
+        .querySelectorAll(".live-analysis-arrow, .arrow-overlay")
+        .forEach((arrow) => arrow.remove());
     const panel = $("liveAnalysisContent");
     if (panel) panel.classList.add("hidden");
     const evalColumn = $("liveEvalColumn");
