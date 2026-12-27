@@ -223,10 +223,21 @@
     updatePanel("Engine disabled");
   }
 
-  function startEngine() {
+  async function startEngine() {
     if (worker) return;
     try {
-      worker = new Worker(chrome.runtime.getURL("engine/stockfish-19-lite-single.js"));
+      // A page-origin content script cannot directly construct a Worker from
+      // chrome-extension://. Fetch the declared web-accessible engine file and
+      // launch its source from a Blob URL instead. The hash tells Stockfish
+      // where its companion WASM file lives.
+      const engineUrl = chrome.runtime.getURL("engine/stockfish-19-lite-single.js");
+      const wasmUrl = chrome.runtime.getURL("engine/stockfish-19-lite-single.wasm");
+      const response = await fetch(engineUrl);
+      if (!response.ok) throw new Error("Engine script request failed: " + response.status);
+      const source = await response.text();
+      const blobUrl = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
+      worker = new Worker(blobUrl + "#" + encodeURIComponent(wasmUrl));
+      worker.addEventListener("error", () => URL.revokeObjectURL(blobUrl), { once: true });
       worker.onmessage = event => {
         const line = typeof event.data === "string" ? event.data : "";
         if (line === "uciok") { engineReady = true; worker.postMessage("isready"); }
@@ -288,9 +299,13 @@
     }
     if (fen === lastFen && (searching || bestMove)) return;
     lastFen = fen;
-    startEngine();
-    if (engineReady) runSearch(fen);
-    else updatePanel("Starting local Stockfish…");
+    startEngine().then(() => {
+      if (engineReady) runSearch(fen);
+      else updatePanel("Starting local Stockfish…");
+    }).catch(error => {
+      lastError = "Could not load Stockfish: " + error.message;
+      updatePanel(lastError);
+    });
   }
 
   function schedule() {
