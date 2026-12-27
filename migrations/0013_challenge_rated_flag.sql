@@ -1,1 +1,0 @@
-ALTER TABLE direct_challenges ADD COLUMN rated INTEGER NOT NULL DEFAULT 0;
