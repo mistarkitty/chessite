@@ -1,7 +1,7 @@
 (() => {
   if (window.__chessiteEngineExtension) return;
   window.__chessiteEngineExtension = true;
-  const defaults = {enabled:true,arrows:true,eval:true,autoplay:false,depth:14};
+  const defaults = {enabled:true,arrows:true,eval:true,autoplay:false,depth:16};
   let settings={...defaults}, worker=null, lastFen="", bestMove="", score="—", searching=false, board=null, overlay=null, evalBox=null, debounce=0, autoplayFen="";
   const files="abcdefgh";
   function getBoard(){return document.querySelector("#board");}
@@ -64,7 +64,7 @@
     if(!settings.enabled)return;
     const fen=readPosition();if(!fen||fen===lastFen)return;
     lastFen=fen;bestMove="";searching=true;autoplayFen=fen;startEngine();draw();
-    worker?.postMessage("stop");worker?.postMessage("position fen "+fen);worker?.postMessage("go depth "+Math.max(8,Math.min(22,Number(settings.depth)||14)));
+    worker?.postMessage("stop");worker?.postMessage("position fen "+fen);worker?.postMessage("go depth "+Math.max(8,Math.min(22,Number(settings.depth)||16)));
   }
   function schedule(){clearTimeout(debounce);debounce=setTimeout(analyze,180);}
   chrome.storage.sync.get(defaults,s=>{settings={...defaults,...s};schedule();});
