@@ -1038,7 +1038,9 @@ async function api(request, env, url) {
     if (["rapid", "blitz", "bullet", "ultrabullet", "classical"].includes(body.category)) {
       await env.DB.prepare(
         "INSERT INTO rating_history(user_id,category,rating,recorded_at,source) VALUES(?,?,?,?,?)"
-      ).bind(target.id, body.category, body.rating, Date.now(), "admin").run();
+      )
+        .bind(target.id, body.category, body.rating, Date.now(), "admin")
+        .run();
     }
     const synced = await env.DB.prepare(
       "SELECT playfab_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?"
@@ -1089,26 +1091,43 @@ async function api(request, env, url) {
   const ratingHistoryRoute = path.match(/^\/api\/users\/([^/]+)\/rating-history$/i);
   if (ratingHistoryRoute && method === "GET") {
     let historyUsername;
-    try { historyUsername = decodeURIComponent(ratingHistoryRoute[1]); }
-    catch { return json({ error: "Invalid username." }, 400); }
+    try {
+      historyUsername = decodeURIComponent(ratingHistoryRoute[1]);
+    } catch {
+      return json({ error: "Invalid username." }, 400);
+    }
     if (!validUsername(historyUsername)) return json({ error: "User not found." }, 404);
     const category = (url.searchParams.get("category") || "classical").toLowerCase();
     if (!["rapid", "blitz", "bullet", "ultrabullet", "classical"].includes(category))
       return json({ error: "Invalid rating category." }, 400);
     const period = (url.searchParams.get("period") || "all").toLowerCase();
-    const periods = { all: 0, "1y": 365 * 86400000, "6m": 183 * 86400000, "3m": 92 * 86400000, "1m": 31 * 86400000, "1w": 7 * 86400000 };
+    const periods = {
+      all: 0,
+      "1y": 365 * 86400000,
+      "6m": 183 * 86400000,
+      "3m": 92 * 86400000,
+      "1m": 31 * 86400000,
+      "1w": 7 * 86400000,
+    };
     if (!Object.prototype.hasOwnProperty.call(periods, period))
       return json({ error: "Invalid history period." }, 400);
-    const target = await env.DB.prepare("SELECT id,is_banned FROM users WHERE username=? COLLATE NOCASE")
-      .bind(historyUsername).first();
+    const target = await env.DB.prepare(
+      "SELECT id,is_banned FROM users WHERE username=? COLLATE NOCASE"
+    )
+      .bind(historyUsername)
+      .first();
     const viewer = await currentUser(request, env);
     const isAdmin = !!viewer && viewer.username.toLowerCase() === "mistarkitty";
     if (!target || (target.is_banned && !isAdmin)) return json({ error: "User not found." }, 404);
     const since = periods[period] ? Date.now() - periods[period] : 0;
     const rows = await env.DB.prepare(
       "SELECT rating,recorded_at,source FROM rating_history WHERE user_id=? AND category=? AND recorded_at>=? ORDER BY recorded_at ASC,id ASC LIMIT 5000"
-    ).bind(target.id, category, since).all();
-    return json({ category, period, points: rows.results || [] }, 200, { "cache-control": "private, no-store" });
+    )
+      .bind(target.id, category, since)
+      .all();
+    return json({ category, period, points: rows.results || [] }, 200, {
+      "cache-control": "private, no-store",
+    });
   }
   const publicUserRoute = path.match(/^\/api\/users\/([^/]+)$/i);
   if (publicUserRoute && method === "GET") {
@@ -2829,10 +2848,38 @@ export class MatchRoom {
         ),
         this.env.DB.prepare(
           "INSERT INTO rating_history(user_id,category,rating,recorded_at,source) VALUES(?,?,?,?,?)"
-        ).bind(white.id, classicalControls.has(g.timeControl) ? "classical" : ultraControls.has(g.timeControl) ? "ultrabullet" : Number(g.timeControl.split("+")[0]) <= 2 ? "bullet" : Number(g.timeControl.split("+")[0]) <= 5 ? "blitz" : "rapid", white.rating + delta, Date.now(), "ranked_game"),
+        ).bind(
+          white.id,
+          classicalControls.has(g.timeControl)
+            ? "classical"
+            : ultraControls.has(g.timeControl)
+              ? "ultrabullet"
+              : Number(g.timeControl.split("+")[0]) <= 2
+                ? "bullet"
+                : Number(g.timeControl.split("+")[0]) <= 5
+                  ? "blitz"
+                  : "rapid",
+          white.rating + delta,
+          Date.now(),
+          "ranked_game"
+        ),
         this.env.DB.prepare(
           "INSERT INTO rating_history(user_id,category,rating,recorded_at,source) VALUES(?,?,?,?,?)"
-        ).bind(black.id, classicalControls.has(g.timeControl) ? "classical" : ultraControls.has(g.timeControl) ? "ultrabullet" : Number(g.timeControl.split("+")[0]) <= 2 ? "bullet" : Number(g.timeControl.split("+")[0]) <= 5 ? "blitz" : "rapid", black.rating - delta, Date.now(), "ranked_game"),
+        ).bind(
+          black.id,
+          classicalControls.has(g.timeControl)
+            ? "classical"
+            : ultraControls.has(g.timeControl)
+              ? "ultrabullet"
+              : Number(g.timeControl.split("+")[0]) <= 2
+                ? "bullet"
+                : Number(g.timeControl.split("+")[0]) <= 5
+                  ? "blitz"
+                  : "rapid",
+          black.rating - delta,
+          Date.now(),
+          "ranked_game"
+        ),
       ]);
       const [whiteSync, blackSync] = await Promise.all([
         this.env.DB.prepare(
