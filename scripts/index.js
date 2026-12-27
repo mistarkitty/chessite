@@ -2998,7 +2998,10 @@ window.openOnlineRanked = async function () {
     if (streakEl) streakEl.textContent = String(puzzleStreak);
   }
   function updatePuzzleRating() {
-    puzzleRating = Math.max(100, Math.min(Number.MAX_SAFE_INTEGER, Math.round(Number(puzzleRating) || 1000)));
+    puzzleRating = Math.max(
+      100,
+      Math.min(Number.MAX_SAFE_INTEGER, Math.round(Number(puzzleRating) || 1000))
+    );
     localStorage.setItem(puzzleRatingStorageKey, String(puzzleRating));
     $("puzzleRating").textContent = String(puzzleRating);
     fetch("/api/puzzles/rating", {
