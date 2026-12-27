@@ -23,7 +23,9 @@ window.openOnlineRanked = async function () {
   let accountAppearance = null;
   let puzzleRatingStorageKey = "chessite-puzzle-elo";
   let puzzleStreakStorageKey = "chessite-puzzle-streak";
+  let puzzleBonusStreakStorageKey = "chessite-puzzle-bonus-streak";
   let puzzleStreak = Number(localStorage.getItem(puzzleStreakStorageKey) || 0);
+  let puzzleBonusStreak = Number(localStorage.getItem(puzzleBonusStreakStorageKey) || 0);
   let publishedFavoritesOnly = false,
     spectateTimer = null,
     spectateMatchId = null;
@@ -3026,7 +3028,9 @@ window.openOnlineRanked = async function () {
       if (username) {
         puzzleRatingStorageKey = "chessite-puzzle-elo:" + username;
         puzzleStreakStorageKey = "chessite-puzzle-streak:" + username;
+        puzzleBonusStreakStorageKey = "chessite-puzzle-bonus-streak:" + username;
         puzzleStreak = Number(localStorage.getItem(puzzleStreakStorageKey) || 0);
+        puzzleBonusStreak = Number(localStorage.getItem(puzzleBonusStreakStorageKey) || 0);
         updatePuzzleStreak();
       }
       puzzleRating = saved;
@@ -3392,6 +3396,10 @@ window.openOnlineRanked = async function () {
         puzzleAttemptsLeft + (puzzleAttemptsLeft === 1 ? " chance left" : " chances left");
       if (puzzleAttemptsLeft <= 0) {
         await syncPuzzleRating();
+        // The visible streak is frozen on a failed puzzle, but bonus eligibility
+        // must restart so a preserved streak cannot be reused to farm Elo.
+        puzzleBonusStreak = 0;
+        localStorage.setItem(puzzleBonusStreakStorageKey, "0");
         puzzleRating = Math.max(100, puzzleRating - 4);
         updatePuzzleStreak();
         updatePuzzleRating();
@@ -3422,12 +3430,13 @@ window.openOnlineRanked = async function () {
       const expectedScore = 1 / (1 + Math.pow(10, (targetRating - puzzleRating) / 400));
       const baseRatingGain = Math.max(2, Math.round(24 * (1 - expectedScore)));
       puzzleStreak++;
-      // Build the streak bonus steadily through 15, then keep growing with
-      // diminishing additions instead of imposing a hard cap.
+      puzzleBonusStreak++;
+      localStorage.setItem(puzzleBonusStreakStorageKey, String(puzzleBonusStreak));
+      // Bonus progression follows uninterrupted solves, not the frozen display streak.
       const streakBonus =
-        puzzleStreak <= 15
-          ? Math.round((puzzleStreak - 1) * (100 / 14))
-          : 100 + Math.floor(20 * Math.sqrt(puzzleStreak - 15));
+        puzzleBonusStreak <= 15
+          ? Math.round((puzzleBonusStreak - 1) * (100 / 14))
+          : 100 + Math.floor(20 * Math.sqrt(puzzleBonusStreak - 15));
       const ratingGain = baseRatingGain + streakBonus;
       updatePuzzleStreak();
       puzzleRating += ratingGain;
