@@ -32,12 +32,13 @@ const passwordHash = async (password, salt) => {
     )
   );
 };
-const cookie = (request) =>
+const sessionCookies = (request) =>
   (request.headers.get("Cookie") || "")
     .split(";")
     .map((x) => x.trim())
-    .find((x) => x.startsWith("chessite_session="))
-    ?.slice(17) || null;
+    .filter((x) => x.startsWith("chessite_session="))
+    .map((x) => x.slice(17))
+    .filter(Boolean);
 const validUsername = (s) => typeof s === "string" && /^[A-Za-z0-9_]{3,20}$/.test(s);
 const validPassword = (s) => typeof s === "string" && s.length >= 10 && s.length <= 128;
 const timeControls = new Set([
@@ -292,13 +293,18 @@ async function syncPlayFabStatistics(env, user) {
 }
 
 async function currentUser(request, env) {
-  const token = cookie(request);
-  if (!token) return null;
-  const row = await env.DB.prepare(
-    "SELECT u.id,u.username,u.playfab_id,u.rating,u.puzzle_rating,u.puzzle_battle_rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.ultrabullet_rating,u.classical_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data,u.profile_description,u.country_code,u.chess_title,u.custom_title,u.profile_flair,u.piece_style,u.board_style,u.site_theme FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?"
-  )
-    .bind(await hash(token), Date.now())
-    .first();
+  const tokens = sessionCookies(request);
+  if (!tokens.length) return null;
+  let row = null;
+  for (const token of tokens) {
+    row = await env.DB.prepare(
+      "SELECT u.id,u.username,u.playfab_id,u.rating,u.puzzle_rating,u.puzzle_battle_rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.ultrabullet_rating,u.classical_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data,u.profile_description,u.country_code,u.chess_title,u.custom_title,u.profile_flair,u.piece_style,u.board_style,u.site_theme FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?"
+    )
+      .bind(await hash(token), Date.now())
+      .first();
+    if (row) break;
+  }
+  if (!row) return null;
   if (row && !row.country_code) {
     const country = detectedCountry(request);
     if (country) {
@@ -921,11 +927,12 @@ async function api(request, env, url) {
     return json({ ok: true, avatar_data: avatarUrl });
   }
   if (path === "/api/auth/logout" && method === "POST") {
-    const token = cookie(request);
-    if (token)
+    const tokens = sessionCookies(request);
+    for (const token of tokens) {
       await env.DB.prepare("DELETE FROM sessions WHERE token_hash=?")
         .bind(await hash(token))
         .run();
+    }
     return json({ ok: true }, 200, {
       "set-cookie":
         "chessite_session=; Domain=.chessite.org; HttpOnly; Secure; SameSite=Strict; Path=/; Max-Age=0",
