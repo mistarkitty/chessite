@@ -3424,9 +3424,10 @@ window.openOnlineRanked = async function () {
       puzzleStreak++;
       // Build the streak bonus steadily through 15, then keep growing with
       // diminishing additions instead of imposing a hard cap.
-      const streakBonus = puzzleStreak <= 15
-        ? Math.round((puzzleStreak - 1) * (100 / 14))
-        : 100 + Math.floor(20 * Math.sqrt(puzzleStreak - 15));
+      const streakBonus =
+        puzzleStreak <= 15
+          ? Math.round((puzzleStreak - 1) * (100 / 14))
+          : 100 + Math.floor(20 * Math.sqrt(puzzleStreak - 15));
       const ratingGain = baseRatingGain + streakBonus;
       updatePuzzleStreak();
       puzzleRating += ratingGain;
