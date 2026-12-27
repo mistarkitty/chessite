@@ -4964,7 +4964,7 @@ window.openOnlineRanked = async function () {
       a = getSaved(),
       record = {
         id: Date.now().toString(36) + Math.random().toString(36).slice(2, 7),
-        name: $("gameName").value.trim() || "Untitled game",
+        name: $("gameName").value.trim().slice(0, 200) || "Untitled game",
         date: new Date().toISOString(),
         mode,
         white: $("whiteName").textContent,
@@ -5341,7 +5341,7 @@ window.openOnlineRanked = async function () {
     };
     try {
       const g = all[idx];
-      g.name = $("editGameTitle").value.trim() || "Untitled game";
+      g.name = $("editGameTitle").value.trim().slice(0, 200) || "Untitled game";
       g.white = $("editWhiteName").value.trim() || "White";
       g.black = $("editBlackName").value.trim() || "Black";
       g.whiteTitle = $("editWhiteTitle").value.trim().toUpperCase();
