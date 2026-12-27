@@ -6,7 +6,7 @@
   const FILES = "abcdefgh";
   let settings = { ...DEFAULTS };
   let board = null, panel = null, arrowLayer = null, worker = null;
-  let boardObserver = null, rootObserver = null, timer = 0;
+  let boardObserver = null, rootObserver = null, timer = 0, engineLoading = false;
   let lastFen = "", bestMove = "", score = "—", searching = false, engineReady = false;
   let closedByUser = false, flipped = false, lastError = "";
 
@@ -224,7 +224,8 @@
   }
 
   async function startEngine() {
-    if (worker) return;
+    if (worker || engineLoading) return;
+    engineLoading = true;
     try {
       // A page-origin content script cannot directly construct a Worker from
       // chrome-extension://. Fetch the declared web-accessible engine file and
@@ -237,6 +238,7 @@
       const source = await response.text();
       const blobUrl = URL.createObjectURL(new Blob([source], { type: "text/javascript" }));
       worker = new Worker(blobUrl + "#" + encodeURIComponent(wasmUrl));
+      engineLoading = false;
       worker.addEventListener("error", () => URL.revokeObjectURL(blobUrl), { once: true });
       worker.onmessage = event => {
         const line = typeof event.data === "string" ? event.data : "";
@@ -259,6 +261,7 @@
       worker.onerror = () => { lastError = "Stockfish failed to load. Check the extension files."; searching = false; updatePanel(lastError); };
       worker.postMessage("uci");
     } catch (error) {
+      engineLoading = false;
       lastError = "Could not start Stockfish: " + error.message;
       updatePanel(lastError);
     }
