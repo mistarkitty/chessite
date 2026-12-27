@@ -1907,10 +1907,19 @@ async function api(request, env, url) {
         PlayFabId: target.playfab_id,
       });
       if (!playFabDeletion.ok) {
-        console.error("Admin PlayFab account deletion failed:", target.username, playFabDeletion.error);
-        return json({
-          error: "PlayFab account deletion failed. The Chessite account was left intact. " + playFabDeletion.error,
-        }, 502);
+        console.error(
+          "Admin PlayFab account deletion failed:",
+          target.username,
+          playFabDeletion.error
+        );
+        return json(
+          {
+            error:
+              "PlayFab account deletion failed. The Chessite account was left intact. " +
+              playFabDeletion.error,
+          },
+          502
+        );
       }
     }
     await env.DB.batch([
