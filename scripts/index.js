@@ -3620,11 +3620,9 @@ window.openOnlineRanked = async function () {
     botTimer = setTimeout(() => engineMove(), Math.max(35, Math.round(delay)));
   }
   function engineWorkerPaths() {
-    const paths = [];
-    if (window.crossOriginIsolated && typeof SharedArrayBuffer !== "undefined")
-      paths.push("/engine/stockfish-19-lite.js");
-    paths.push("/engine/stockfish-19-lite-single.js");
-    return paths;
+    // Only the single-threaded build is packaged in this repository.
+    // Never request the missing threaded bundle on isolated pages.
+    return ["/engine/stockfish-19-lite-single.js"];
   }
   function ensureEngine() {
     if (engineReady && engine) return Promise.resolve();
@@ -3693,7 +3691,7 @@ window.openOnlineRanked = async function () {
   }
   function handleEngineMessage(line) {
     if (line === "uciok") {
-      const threads = Math.max(1, Math.min(8, (navigator.hardwareConcurrency || 2) - 1));
+      const threads = 1;
       engine.postMessage("setoption name Threads value " + threads);
       engine.postMessage("setoption name Hash value 128");
       engine.postMessage("setoption name MultiPV value 1");
