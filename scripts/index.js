@@ -2809,7 +2809,7 @@ window.openOnlineRanked = async function () {
       if (match) value = match[1];
     }
     const n = Number(String(value ?? "").replace(/[^0-9]/g, ""));
-    return Number.isFinite(n) && n >= 100 && n <= 4000 ? n : null;
+    return Number.isSafeInteger(n) && n >= 100 ? n : null;
   }
   function clampRating(value) {
     const n = Number(value);
@@ -2998,7 +2998,7 @@ window.openOnlineRanked = async function () {
     if (streakEl) streakEl.textContent = String(puzzleStreak);
   }
   function updatePuzzleRating() {
-    puzzleRating = Math.max(100, Math.min(4000, puzzleRating));
+    puzzleRating = Math.max(100, Math.min(Number.MAX_SAFE_INTEGER, Math.round(Number(puzzleRating) || 1000)));
     localStorage.setItem(puzzleRatingStorageKey, String(puzzleRating));
     $("puzzleRating").textContent = String(puzzleRating);
     fetch("/api/puzzles/rating", {
