@@ -1,11 +1,9 @@
 {
   "manifest_version": 3,
   "name": "Chessite Engine",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "Local Stockfish analysis overlay for Chessite.",
-  "permissions": [
-    "storage"
-  ],
+  "permissions": ["storage"],
   "host_permissions": [
     "https://chessite.org/*",
     "https://www.chessite.org/*"
@@ -19,17 +17,13 @@
         "https://chessite.org/*",
         "https://www.chessite.org/*"
       ],
-      "js": [
-        "content.js"
-      ],
+      "js": ["content.js"],
       "run_at": "document_idle"
     }
   ],
   "web_accessible_resources": [
     {
-      "resources": [
-        "engine/*"
-      ],
+      "resources": ["engine/stockfish-19-lite-single.js", "engine/stockfish-19-lite-single.wasm"],
       "matches": [
         "https://chessite.org/*",
         "https://www.chessite.org/*"
