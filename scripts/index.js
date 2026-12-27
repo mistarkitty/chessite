@@ -3393,7 +3393,6 @@ window.openOnlineRanked = async function () {
       if (puzzleAttemptsLeft <= 0) {
         await syncPuzzleRating();
         puzzleRating = Math.max(100, puzzleRating - 4);
-        puzzleStreak = 0;
         updatePuzzleStreak();
         updatePuzzleRating();
         $("puzzleStatus").textContent = "No chances left. The puzzle is over.";
@@ -3423,7 +3422,11 @@ window.openOnlineRanked = async function () {
       const expectedScore = 1 / (1 + Math.pow(10, (targetRating - puzzleRating) / 400));
       const baseRatingGain = Math.max(2, Math.round(24 * (1 - expectedScore)));
       puzzleStreak++;
-      const streakBonus = Math.min(100, Math.pow(2, puzzleStreak - 1) - 1);
+      // Build the streak bonus steadily through 15, then keep growing with
+      // diminishing additions instead of imposing a hard cap.
+      const streakBonus = puzzleStreak <= 15
+        ? Math.round((puzzleStreak - 1) * (100 / 14))
+        : 100 + Math.floor(20 * Math.sqrt(puzzleStreak - 15));
       const ratingGain = baseRatingGain + streakBonus;
       updatePuzzleStreak();
       puzzleRating += ratingGain;
