@@ -150,7 +150,7 @@
       chrome.storage.sync.set({ depth: settings.depth });
       schedule();
     });
-    panel.append(depthRow, depth, el("div", { className: "ce-foot" }, "Runs locally in your browser · depth 16"));
+    panel.append(depthRow, depth, el("div", { className: "ce-foot" }, "Runs locally in your browser"));
     document.documentElement.appendChild(panel);
   }
 
