@@ -1323,7 +1323,7 @@ async function api(request, env, url) {
     if (method === "GET")
       return json({ rating: Number(user.puzzle_rating) || 1000, username: user.username });
     const body = await request.json().catch(() => null);
-    if (!body || !Number.isInteger(body.rating) || body.rating < 100 || body.rating > 4000)
+    if (!body || !Number.isSafeInteger(body.rating) || body.rating < 100)
       return json({ error: "Invalid Puzzle Elo." }, 400);
     await env.DB.prepare("UPDATE users SET puzzle_rating=? WHERE id=?")
       .bind(body.rating, user.id)
