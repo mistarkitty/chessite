@@ -2309,16 +2309,7 @@ window.openOnlineRanked = async function () {
       toggle = $("liveAnalysisToggle");
     if (!panel || !toggle) return;
     if (mode === "puzzle") {
-      liveAnalysisEnabled = false;
-      liveAnalysisToken++;
-      liveAnalysisResult = null;
-      liveAnalysisFen = "";
-      panel.classList.add("hidden");
-      $("liveEvalColumn").classList.add("hidden");
-      const leaked = $("board").querySelector(".live-analysis-arrow");
-      if (leaked) leaked.remove();
-      toggle.textContent = "Turn on analysis";
-      toggle.setAttribute("aria-pressed", "false");
+      resetLiveAnalysisForPuzzle();
       return;
     }
     panel.classList.toggle("hidden", !liveAnalysisEnabled);
@@ -3156,7 +3147,27 @@ window.openOnlineRanked = async function () {
       return false;
     }
   }
+  function resetLiveAnalysisForPuzzle() {
+    liveAnalysisEnabled = false;
+    liveAnalysisToken++;
+    liveAnalysisFen = "";
+    liveAnalysisResult = null;
+    const board = $("board");
+    if (board) board.querySelectorAll(".live-analysis-arrow, .arrow-overlay").forEach((arrow) => arrow.remove());
+    const panel = $("liveAnalysisContent");
+    if (panel) panel.classList.add("hidden");
+    const evalColumn = $("liveEvalColumn");
+    if (evalColumn) evalColumn.classList.add("hidden");
+    const livePanel = $("liveAnalysisPanel");
+    if (livePanel) livePanel.classList.add("hidden");
+    const toggle = $("liveAnalysisToggle");
+    if (toggle) {
+      toggle.textContent = "Turn on analysis";
+      toggle.setAttribute("aria-pressed", "false");
+    }
+  }
   async function startPuzzleMode() {
+    resetLiveAnalysisForPuzzle();
     if (restorePuzzleSession()) return;
     clearTimeout(botTimer);
     clearInterval(clockTimer);
@@ -7446,6 +7457,10 @@ window.openOnlineRanked = async function () {
     }
   };
   $("liveAnalysisToggle").onclick = () => {
+    if (mode === "puzzle") {
+      resetLiveAnalysisForPuzzle();
+      return;
+    }
     liveAnalysisEnabled = !liveAnalysisEnabled;
     liveAnalysisToken++;
     liveAnalysisFen = "";
