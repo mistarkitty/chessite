@@ -291,6 +291,59 @@
         box.append(l, v);
         ratings.appendChild(box);
       }
+      const ratingHistory = document.createElement("section");
+      ratingHistory.className = "rating-history";
+      const historyHeading = document.createElement("h2");
+      historyHeading.textContent = "Rating history";
+      const historyControls = document.createElement("div");
+      historyControls.className = "rating-history-controls";
+      const categorySelect = document.createElement("select");
+      categorySelect.setAttribute("aria-label", "Rating time control");
+      for (const [value, label] of [["classical","Classical"],["rapid","Rapid"],["blitz","Blitz"],["bullet","Bullet"],["ultrabullet","Ultrabullet"]]) {
+        const option = document.createElement("option"); option.value = value; option.textContent = label; categorySelect.appendChild(option);
+      }
+      const periodSelect = document.createElement("select");
+      periodSelect.setAttribute("aria-label", "Rating history period");
+      for (const [value,label] of [["all","All Time"],["1y","1 Year"],["6m","6 Months"],["3m","3 Months"],["1m","1 Month"],["1w","1 Week"]]) {
+        const option = document.createElement("option"); option.value=value; option.textContent=label; periodSelect.appendChild(option);
+      }
+      historyControls.append(categorySelect, periodSelect);
+      const historyStatus = document.createElement("div"); historyStatus.className="rating-history-status"; historyStatus.textContent="Loading documented rating history…";
+      const chartWrap = document.createElement("div"); chartWrap.className="rating-chart-wrap";
+      const chart = document.createElementNS("http://www.w3.org/2000/svg","svg");
+      chart.setAttribute("viewBox","0 0 900 320"); chart.setAttribute("role","img"); chart.setAttribute("aria-label","Player rating history graph");
+      chartWrap.appendChild(chart);
+      const tooltip = document.createElement("div"); tooltip.className="rating-chart-tooltip"; tooltip.setAttribute("aria-live","polite");
+      ratingHistory.append(historyHeading, historyControls, historyStatus, chartWrap, tooltip);
+      root.appendChild(ratingHistory);
+      const drawHistory = async () => {
+        historyStatus.textContent = "Loading…"; chart.replaceChildren(); tooltip.textContent="";
+        try {
+          const response = await fetch("/api/users/" + encodeURIComponent(u.username) + "/rating-history?category=" + encodeURIComponent(categorySelect.value) + "&period=" + encodeURIComponent(periodSelect.value), {cache:"no-store"});
+          const payload = await response.json().catch(()=>({}));
+          if (!response.ok) throw new Error(payload.error || "Could not load rating history.");
+          const points = Array.isArray(payload.points) ? payload.points : [];
+          if (!points.length) { historyStatus.textContent = "No documented " + categorySelect.options[categorySelect.selectedIndex].text + " rating points for this period."; return; }
+          historyStatus.textContent = points.length + " documented rating point" + (points.length === 1 ? "" : "s");
+          const W=900,H=320,L=62,R=24,T=22,B=48;
+          const values=points.map(p=>Number(p.rating)).filter(Number.isFinite);
+          const min=Math.floor((Math.min(...values)-30)/50)*50, max=Math.ceil((Math.max(...values)+30)/50)*50 || min+50;
+          const lo=min===max?min-50:min, hi=min===max?max+50:max;
+          const times=points.map(p=>Number(p.recorded_at));
+          const t0=Math.min(...times), t1=Math.max(...times);
+          const x=i=>L+(t1===t0?(W-L-R)/2:(times[i]-t0)/(t1-t0))*(W-L-R);
+          const y=v=>T+(hi-v)/(hi-lo)*(H-T-B);
+          const ns="http://www.w3.org/2000/svg";
+          const add=(tag,attrs)=>{const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,String(v));chart.appendChild(el);return el;};
+          for(let tick=0;tick<=4;tick++){const val=lo+(hi-lo)*tick/4, yy=y(val);add("line",{x1:L,y1:yy,x2:W-R,y2:yy,class:"rating-gridline"});const label=add("text",{x:L-10,y:yy+4,"text-anchor":"end",class:"rating-axis-label"});label.textContent=Math.round(val);}
+          add("line",{x1:L,y1:H-B,x2:W-R,y2:H-B,class:"rating-axis"});
+          if(points.length>1)add("polyline",{points:points.map((p,i)=>x(i)+","+y(Number(p.rating))).join(" "),class:"rating-line"});
+          points.forEach((p,i)=>{const date=new Date(Number(p.recorded_at));const circle=add("circle",{cx:x(i),cy:y(Number(p.rating)),r:points.length>180?3.2:5,class:"rating-point",tabindex:0,role:"img","aria-label":Number(p.rating)+" Elo, "+date.toLocaleString()});const show=()=>{tooltip.textContent=Number(p.rating)+" Elo · "+date.toLocaleString();};circle.addEventListener("mouseenter",show);circle.addEventListener("focus",show);circle.addEventListener("mouseleave",()=>tooltip.textContent="");circle.addEventListener("blur",()=>tooltip.textContent="");circle.appendChild(document.createElementNS(ns,"title")).textContent=Number(p.rating)+" Elo · "+date.toLocaleString();});
+          const first=add("text",{x:L,y:H-14,class:"rating-axis-label"});first.textContent=new Date(t0).toLocaleDateString();
+          const last=add("text",{x:W-R,y:H-14,"text-anchor":"end",class:"rating-axis-label"});last.textContent=new Date(t1).toLocaleDateString();
+        } catch(error) { historyStatus.textContent=error.message; }
+      };
+      categorySelect.addEventListener("change",drawHistory); periodSelect.addEventListener("change",drawHistory); drawHistory();
       root.appendChild(ratings);
       const gamesTitle = document.createElement("h2");
       gamesTitle.textContent = "Published games";
