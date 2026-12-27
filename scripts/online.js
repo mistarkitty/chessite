@@ -910,6 +910,7 @@
     lastRenderedPly = shownPly;
     if (!checkedKing) lastRattledCheck = null;
     renderMaterial(shownFen);
+    $("board").dataset.fen = shownFen;
     $("board").innerHTML = "";
     for (let vr = 0; vr < 8; vr++)
       for (let vc = 0; vc < 8; vc++) {
