@@ -122,7 +122,6 @@
             great: "!",
             best: "★",
             forced: "➜",
-            excellent: "🖒",
             good: "✓",
             book: "B",
             inaccuracy: "?!",
