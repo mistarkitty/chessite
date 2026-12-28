@@ -268,22 +268,22 @@
     } else if (value.startsWith("special:")) {
       const key = value.slice(8);
       const flair = specialFlairs[key];
-      if (!flair) return;
-      const icon = document.createElement("img");
-      icon.className = "classification-flair-svg";
-      icon.src = "/special_" + key + ".svg";
-      icon.alt = flair.title;
-      icon.title = flair.title;
-      preview.appendChild(icon);
+      if (flair) {
+        const badge = document.createElement("span");
+        badge.className = "special-move-flair special-move-flair-" + key;
+        badge.textContent = flair.symbol;
+        badge.title = flair.title;
+        preview.appendChild(badge);
+      }
     } else if (value.startsWith("move:")) {
       const key = value.slice(5);
-      if (!flairSymbols[key]) return;
-      const icon = document.createElement("img");
-      icon.className = "classification-flair-svg";
-      icon.src = "/" + key + ".svg";
-      icon.alt = key.charAt(0).toUpperCase() + key.slice(1);
-      icon.title = icon.alt;
-      preview.appendChild(icon);
+      if (flairSymbols[key]) {
+        const badge = document.createElement("span");
+        badge.className = "move-flair move-flair-" + key;
+        badge.textContent = flairSymbols[key];
+        badge.title = key.charAt(0).toUpperCase() + key.slice(1);
+        preview.appendChild(badge);
+      }
     }
   }
   $("profileFlair").addEventListener("change", renderFlairPreview);
