@@ -82,6 +82,9 @@
     premoves = [],
     viewPly = null,
     dragState = null,
+    boardArrows = [],
+    boardCircles = [],
+    boardAnnotationDrag = null,
     suppressNextClick = false,
     lastRattledCheck = null,
     lastRenderedPly = null,
@@ -632,6 +635,7 @@
         square.type = "button";
         square.className = "sq " + ((r + c) % 2 === 0 ? "light" : "dark");
         const algebraic = String.fromCharCode(97 + c) + (8 - r);
+        if (boardCircles.includes(algebraic)) sq.classList.add("circle-highlight");
         if (puzzleBattleSelected === algebraic) square.classList.add("selected");
         if (puzzleBattleSelected) {
           const moves = chess.moves({ square: puzzleBattleSelected, verbose: true });
@@ -907,6 +911,19 @@
             })()
           : null;
     const previousPieces = captureOnlinePieces();
+    const boardElement = $("board");
+    boardElement.oncontextmenu = (e) => e.preventDefault();
+    boardElement.onpointerdown = (e) => {
+      if (e.button !== 2 || !game) return;
+      const square = e.target.closest && e.target.closest(".sq[data-row][data-col]");
+      if (!square) return;
+      e.preventDefault();
+      const r = Number(square.dataset.row), c = Number(square.dataset.col);
+      boardAnnotationDrag = {
+        from: String.fromCharCode(97 + c) + (8 - r),
+        startX: e.clientX, startY: e.clientY,
+      };
+    };
     lastRenderedPly = shownPly;
     if (!checkedKing) lastRattledCheck = null;
     renderMaterial(shownFen);
@@ -1028,8 +1045,70 @@
         };
         $("board").appendChild(sq);
       }
+    renderOnlineAnnotations(boardElement, white);
     animateOnlinePieces(previousPieces, last, animateOpponentMove);
   }
+  function renderOnlineAnnotations(board, whiteView) {
+    const old = board.querySelector(".online-annotation-overlay");
+    if (old) old.remove();
+    if (!boardArrows.length) return;
+    const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+    svg.setAttribute("class", "online-annotation-overlay");
+    svg.setAttribute("viewBox", "0 0 8 8");
+    const defs = document.createElementNS("http://www.w3.org/2000/svg", "defs");
+    const marker = document.createElementNS("http://www.w3.org/2000/svg", "marker");
+    marker.setAttribute("id", "onlineAnnotationArrowHead");
+    marker.setAttribute("markerWidth", "5");
+    marker.setAttribute("markerHeight", "5");
+    marker.setAttribute("refX", "4");
+    marker.setAttribute("refY", "2.5");
+    marker.setAttribute("orient", "auto");
+    marker.setAttribute("markerUnits", "strokeWidth");
+    const head = document.createElementNS("http://www.w3.org/2000/svg", "path");
+    head.setAttribute("d", "M0,0 L5,2.5 L0,5 Z");
+    head.setAttribute("fill", "#8ab4f8");
+    marker.appendChild(head);
+    defs.appendChild(marker);
+    svg.appendChild(defs);
+    const point = (square) => {
+      const file = square.charCodeAt(0) - 97, rank = Number(square[1]);
+      return whiteView
+        ? { x: file + .5, y: 8 - rank + .5 }
+        : { x: 7 - file + .5, y: rank - .5 };
+    };
+    boardArrows.forEach((arrow) => {
+      const a = point(arrow.from), b = point(arrow.to);
+      const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      path.setAttribute("d", "M" + a.x + "," + a.y + " L" + b.x + "," + b.y);
+      path.setAttribute("fill", "none");
+      path.setAttribute("stroke", "#8ab4f8");
+      path.setAttribute("stroke-width", ".14");
+      path.setAttribute("stroke-linecap", "round");
+      path.setAttribute("marker-end", "url(#onlineAnnotationArrowHead)");
+      path.setAttribute("opacity", ".9");
+      svg.appendChild(path);
+    });
+    board.appendChild(svg);
+  }
+  document.addEventListener("pointerup", (e) => {
+    if (!boardAnnotationDrag) return;
+    const drag = boardAnnotationDrag;
+    boardAnnotationDrag = null;
+    const target = document.elementFromPoint(e.clientX, e.clientY)?.closest(".sq[data-row][data-col]");
+    if (!target) return;
+    const r = Number(target.dataset.row), c = Number(target.dataset.col);
+    const to = String.fromCharCode(97 + c) + (8 - r);
+    if (to === drag.from) {
+      const index = boardCircles.indexOf(drag.from);
+      if (index >= 0) boardCircles.splice(index, 1);
+      else boardCircles.push(drag.from);
+    } else {
+      const index = boardArrows.findIndex((a) => a.from === drag.from && a.to === to);
+      if (index >= 0) boardArrows.splice(index, 1);
+      else boardArrows.push({ from: drag.from, to });
+    }
+    renderBoard();
+  });
   function chooseOnlinePromotion(color) {
     return new Promise((resolve) => {
       const modal = $("promotion"),
