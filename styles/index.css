@@ -358,4 +358,4 @@ body.puzzle-mode #resign {
 
 .analysis-grade{display:inline-flex;align-items:center;justify-self:end;gap:4px;font-size:11px;font-style:normal;color:var(--muted)}
 
-.analysis-grade-icon{display:block;width:32px;height:32px;object-fit:contain;filter:none!important;box-shadow:none!important}.move-rating-tag{position:absolute;top:1%;right:1%;z-index:5;pointer-events:none;width:40%;height:40%;object-fit:contain;filter:none!important;box-shadow:none!important;text-shadow:none!important}
+.analysis-grade-icon{display:block;width:32px;height:32px;object-fit:contain;filter:none!important;box-shadow:none!important}.move-rating-tag{position:absolute;top:2%;right:2%;z-index:5;pointer-events:none;width:28%;height:28%;object-fit:contain;filter:none!important;box-shadow:none!important;text-shadow:none!important}
