@@ -1424,6 +1424,7 @@ window.openOnlineRanked = async function () {
       if (target.id === "reviewBoard" && ratingTag && ratingTag.square === sq) {
         const badge = document.createElement("img");
         badge.className = "move-rating-tag " + ratingTag.type;
+        badge.style.cssText = "position:absolute;top:0;right:0;left:auto;bottom:auto;width:58%;height:58%;z-index:20;display:block;object-fit:contain;object-position:top right;margin:0;padding:0;pointer-events:none;transform:none;filter:none;box-shadow:none";
         badge.src = ratingTag.asset;
         badge.alt = ratingTag.label;
         badge.title = ratingTag.label;
