@@ -541,13 +541,17 @@ window.openOnlineRanked = async function () {
     "Amazing",
     "Disastrous",
   ]);
+  function normalizeMoveGrade(value) {
+    return typeof value === "string" && allowedMoveGrades.has(value) ? value : "Unclassified";
+  }
   function sanitizeSavedGameAnalysis(record) {
     if (!record || typeof record !== "object") return false;
     let changed = false;
     const cleanGrade = (item, key) => {
       if (!item || typeof item !== "object" || typeof item[key] !== "string" || !item[key]) return;
-      if (!allowedMoveGrades.has(item[key])) {
-        item[key] = "Unclassified";
+      const normalized = normalizeMoveGrade(item[key]);
+      if (normalized !== item[key]) {
+        item[key] = normalized;
         changed = true;
       }
     };
@@ -6301,7 +6305,28 @@ window.openOnlineRanked = async function () {
     }
   }
   function showAnalysis(data) {
-    reviewResults = data.moves || [];
+    const moves = Array.isArray(data.moves) ? data.moves : [];
+    let cleaned = false;
+    moves.forEach((move) => {
+      if (!move || typeof move !== "object" || typeof move.grade !== "string") return;
+      const normalized = normalizeMoveGrade(move.grade);
+      if (normalized !== move.grade) {
+        move.grade = normalized;
+        cleaned = true;
+      }
+    });
+    if (cleaned && reviewGame) {
+      reviewGame.analysis = data;
+      const saved = getSaved();
+      const index = saved.findIndex((game) => game.id === reviewGame.id);
+      if (index >= 0) {
+        saved[index].analysis = data;
+        setSaved(saved);
+      }
+      if (reviewGame.publicId && reviewGame.ownerToken)
+        syncPublishedGame(reviewGame).catch((error) => console.warn("Could not sync cleaned analysis:", error));
+    }
+    reviewResults = moves;
     const initialTurn =
         reviewGame && reviewGame.startFen ? new Chess(reviewGame.startFen).turn() : "w",
       moveColor = (x, i) =>
