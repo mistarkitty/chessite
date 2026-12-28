@@ -6175,9 +6175,7 @@ window.openOnlineRanked = async function () {
           exploreBrilliantVariation(i, result);
         });
       }
-      const manualOptions = Object.fromEntries(
-        Object.keys(tagInfo).map((name) => [name, name])
-      );
+      const manualOptions = Object.fromEntries(Object.keys(tagInfo).map((name) => [name, name]));
       const manualValue = branch ? "" : manualMoveFlairs[i] || "";
       if (manualValue && manualOptions[manualValue]) {
         grade.textContent = manualValue;
