@@ -12,42 +12,19 @@ body>main>h1{font-size:25px;margin:0 0 14px}
 .move-flair{padding:2px 6px;border-radius:3px;font-size:11px;font-weight:800;color:#fff;background:#596273}
 .move-flair-brilliant{background:#18a6a0}.move-flair-great{background:#238b65}.move-flair-best{background:#55a66a}.move-flair-forced{background:#398b62}.move-flair-good{background:#789b50}.move-flair-book{background:#96764d}.move-flair-inaccuracy{background:#c6a23c}.move-flair-mistake{background:#d88936}.move-flair-miss{background:#c65b5b}.move-flair-blunder{background:#c43d48}
 
-/* Profile flairs reuse the exact move-classification badge artwork. */
-.flair-preview .move-rating-tag,.profile-flair .move-rating-tag{position:static;transform:none;width:26px;height:26px;min-width:26px;margin:0;display:inline-grid;place-items:center;border-radius:50%;font-size:13px;line-height:1;font-weight:900;color:#fff!important;pointer-events:none;text-shadow:0 1px 2px #0008;box-shadow:0 1px 3px #0005;vertical-align:middle}
 
-/* Classification flair colors must be present on profile pages too; index.css is not loaded here. */
-.flair-preview .move-rating-tag.brilliant,.profile-flair .move-rating-tag.brilliant{background:#1baca6}
-.flair-preview .move-rating-tag.great,.profile-flair .move-rating-tag.great{background:#749bbf}
-.flair-preview .move-rating-tag.best,.profile-flair .move-rating-tag.best{background:#81b64c}
-.flair-preview .move-rating-tag.good,.profile-flair .move-rating-tag.good{background:#95b776}
-.flair-preview .move-rating-tag.forced,.profile-flair .move-rating-tag.forced{background:#96af8b}
-.flair-preview .move-rating-tag.book,.profile-flair .move-rating-tag.book{background:#d5a47d;color:#382315!important;text-shadow:0 1px 2px #0003}
-.flair-preview .move-rating-tag.inaccuracy,.profile-flair .move-rating-tag.inaccuracy{background:#f7c631;color:#332600!important;text-shadow:0 1px 2px #0003}
 
-.flair-preview .move-rating-tag.mistake,.profile-flair .move-rating-tag.mistake{background:#ffa459;color:#442000!important;text-shadow:0 1px 2px #0003}
-.flair-preview .move-rating-tag.blunder,.profile-flair .move-rating-tag.blunder{background:#fa412d}
-.flair-preview .move-rating-tag.miss,.profile-flair .move-rating-tag.miss{background:#ff7769}
 
 /* Cburnett king artwork has a taller visual silhouette; scale it to match the other piece flairs. */
 .flair-preview img[src$="/wK.svg"],.flair-preview img[src$="/bK.svg"],.profile-flair img[src$="/wK.svg"],.profile-flair img[src$="/bK.svg"]{width:21px;height:21px}
 
 
-/* Decorative special profile flairs. These are not move-evaluation classes. */
-.special-move-flair{
   width:28px;height:28px;min-width:28px;display:inline-grid;place-items:center;
   border-radius:50%;font-size:10px;line-height:1;font-weight:900;letter-spacing:-.06em;
   color:#fff!important;text-shadow:0 1px 2px #0008;vertical-align:middle;
   box-shadow:0 1px 3px #0005;
 }
-.flair-preview .special-move-flair{width:30px;height:30px;min-width:30px;font-size:10px}
-.special-move-flair-extraordinary{background:#d000a8}
-.special-move-flair-horrible{background:#760016}
-.special-move-flair-amazing{background:#f06bb5}
-.special-move-flair-disastrous{background:#090909}
 
-/* Classification and special-flair artwork uses the repository SVG assets. */
-.classification-flair-svg{display:inline-block;width:30px;height:30px;min-width:30px;object-fit:contain;vertical-align:middle}
-.profile-flair .classification-flair-svg{width:28px;height:28px;min-width:28px}
 
 .profile-appearance{margin-top:24px}.profile-appearance h2{margin:0 0 12px}
 .profile-appearance-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
@@ -77,3 +54,6 @@ body>main>h1{font-size:25px;margin:0 0 14px}
 
 
 
+
+.move-flair{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:2px 6px;border-radius:4px;font-size:12px;font-weight:900;color:#fff;background:#596273}
+.special-move-flair{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:2px 5px;border-radius:4px;font-size:11px;font-weight:900;color:#fff}
