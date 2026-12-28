@@ -123,11 +123,6 @@ body>main>.panel{padding:18px}
 .flair-preview img[src$="/wK.svg"],.flair-preview img[src$="/bK.svg"],.profile-flair img[src$="/wK.svg"],.profile-flair img[src$="/bK.svg"]{width:21px;height:21px}
 
 
-  width:28px;height:28px;min-width:28px;display:inline-grid;place-items:center;
-  border-radius:50%;font-size:10px;line-height:1;font-weight:900;letter-spacing:-.06em;
-  color:#fff!important;text-shadow:0 1px 2px #0008;vertical-align:middle;
-  box-shadow:0 1px 3px #0005;
-}
 
 
 
