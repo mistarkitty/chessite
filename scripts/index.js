@@ -5183,7 +5183,8 @@ window.openOnlineRanked = async function () {
           all[index].variations = reviewGame.variations;
           setSaved(all);
         }
-      } else if (reviewGame.publicId && reviewGame.ownerToken) {
+      }
+      if (reviewGame.publicId && reviewGame.ownerToken) {
         syncPublishedGame(reviewGame).catch((e) =>
           console.warn("Could not update public game:", e)
         );
