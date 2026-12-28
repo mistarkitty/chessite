@@ -1422,10 +1422,10 @@ window.openOnlineRanked = async function () {
         el.appendChild(x);
       }
       if (target.id === "reviewBoard" && ratingTag && ratingTag.square === sq) {
-        const badge = document.createElement("img");
-        badge.className = "move-rating-tag";
-        badge.src = ratingTag.asset;
-        badge.alt = ratingTag.label;
+        const badge = document.createElement("span");
+        badge.className = "move-rating-tag " + ratingTag.type;
+        badge.textContent = ratingTag.symbol;
+        badge.setAttribute("aria-label", ratingTag.label);
         badge.title = ratingTag.label;
         el.appendChild(badge);
       }
@@ -6011,24 +6011,20 @@ window.openOnlineRanked = async function () {
       openingBox.append(ot, os);
     }
     const tagInfo = {
-      Brilliant: { type: "brilliant", asset: "/brilliant.svg", label: "Brilliant Move" },
-      Great: { type: "great", asset: "/great.svg", label: "Great Move" },
-      Best: { type: "best", asset: "/best.svg", label: "Best Move" },
-      Good: { type: "good", asset: "/good.svg", label: "Good Move" },
-      Forced: { type: "forced", asset: "/forced.svg", label: "Forced Move" },
-      Blunder: { type: "blunder", asset: "/blunder.svg", label: "Blunder" },
-      Inaccuracy: { type: "inaccuracy", asset: "/inaccuracy.svg", label: "Inaccuracy" },
-      Miss: { type: "miss", asset: "/miss.svg", label: "Missed winning chance" },
-      Mistake: { type: "mistake", asset: "/mistake.svg", label: "Mistake" },
-      Book: { type: "book", asset: "/book.svg", label: "Book Move" },
-      Extraordinary: {
-        type: "extraordinary",
-        asset: "/special_extraordinary.svg",
-        label: "Extraordinary",
-      },
-      Horrible: { type: "horrible", asset: "/special_horrible.svg", label: "Horrible" },
-      Amazing: { type: "amazing", asset: "/special_amazing.svg", label: "Amazing" },
-      Disastrous: { type: "disastrous", asset: "/special_disastrous.svg", label: "Disastrous" },
+      Brilliant: { type: "brilliant", symbol: "!!", label: "Brilliant Move" },
+      Great: { type: "great", symbol: "!", label: "Great Move" },
+      Best: { type: "best", symbol: "★", label: "Best Move" },
+      Good: { type: "good", symbol: "✓", label: "Good Move" },
+      Forced: { type: "forced", symbol: "➜", label: "Forced Move" },
+      Blunder: { type: "blunder", symbol: "??", label: "Blunder" },
+      Inaccuracy: { type: "inaccuracy", symbol: "?!", label: "Inaccuracy" },
+      Miss: { type: "miss", symbol: "×", label: "Missed winning chance" },
+      Mistake: { type: "mistake", symbol: "?", label: "Mistake" },
+      Book: { type: "book", symbol: "B", label: "Book Move" },
+      Extraordinary: { type: "extraordinary", symbol: "!!!", label: "Extraordinary" },
+      Horrible: { type: "horrible", symbol: "???", label: "Horrible" },
+      Amazing: { type: "amazing", symbol: "!!!!", label: "Amazing" },
+      Disastrous: { type: "disastrous", symbol: "????", label: "Disastrous" },
     };
     const branchMoveRating = branch && ply > 0 && branch.analysis && branch.analysis[ply];
     const branchMove = branch && ply > 0 ? branch.moves[ply - 1] : null;
@@ -6179,22 +6175,9 @@ window.openOnlineRanked = async function () {
           exploreBrilliantVariation(i, result);
         });
       }
-      const manualOptions = {
-        Brilliant: ["Brilliant", "/brilliant.svg"],
-        Great: ["Great", "/great.svg"],
-        Best: ["Best", "/best.svg"],
-        Forced: ["Forced", "/forced.svg"],
-        Good: ["Good", "/good.svg"],
-        Book: ["Book", "/book.svg"],
-        Inaccuracy: ["Inaccuracy", "/inaccuracy.svg"],
-        Miss: ["Miss", "/miss.svg"],
-        Mistake: ["Mistake", "/mistake.svg"],
-        Blunder: ["Blunder", "/blunder.svg"],
-        Extraordinary: ["Extraordinary", "/special_extraordinary.svg"],
-        Horrible: ["Horrible", "/special_horrible.svg"],
-        Amazing: ["Amazing", "/special_amazing.svg"],
-        Disastrous: ["Disastrous", "/special_disastrous.svg"],
-      };
+      const manualOptions = Object.fromEntries(
+        Object.keys(tagInfo).map((name) => [name, name])
+      );
       const manualValue = branch ? "" : manualMoveFlairs[i] || "";
       if (manualValue && manualOptions[manualValue]) {
         grade.textContent = manualValue;
@@ -6202,12 +6185,9 @@ window.openOnlineRanked = async function () {
         grade.title = manualValue + " (your annotation)";
         grade.setAttribute("aria-label", manualValue + " (your annotation)");
       } else if (result && tagInfo[result.grade]) {
-        const icon = document.createElement("img");
-        icon.className = "analysis-grade-icon";
-        icon.src = tagInfo[result.grade].asset;
-        icon.alt = tagInfo[result.grade].label;
-        icon.title = tagInfo[result.grade].label;
-        grade.appendChild(icon);
+        grade.textContent = result.grade;
+        grade.title = tagInfo[result.grade].label;
+        grade.setAttribute("aria-label", tagInfo[result.grade].label);
       }
       row.append(n, move, grade);
       const manualWrap = document.createElement("div");
