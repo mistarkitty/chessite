@@ -6136,6 +6136,13 @@ window.openOnlineRanked = async function () {
         grade.className = "manual-move-grade manual-" + manualValue.toLowerCase();
         grade.title = manualValue + " (your annotation)";
         grade.setAttribute("aria-label", manualValue + " (your annotation)");
+      } else if (result && tagInfo[result.grade]) {
+        const icon = document.createElement("img");
+        icon.className = "analysis-grade-icon";
+        icon.src = tagInfo[result.grade].asset;
+        icon.alt = tagInfo[result.grade].label;
+        icon.title = tagInfo[result.grade].label;
+        grade.appendChild(icon);
       }
       row.append(n, move, grade);
       const manualWrap = document.createElement("div");
