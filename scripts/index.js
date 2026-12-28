@@ -6305,7 +6305,7 @@ window.openOnlineRanked = async function () {
         "Great",
         "Best",
         "Forced",
-          "Good",
+        "Good",
         "Book",
         "Inaccuracy",
         "Mistake",
