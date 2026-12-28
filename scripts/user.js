@@ -101,16 +101,19 @@
         } else if (u.profile_flair.startsWith("special:")) {
           const key = u.profile_flair.slice(8);
           const specialFlairs = {
-            extraordinary: { symbol: "!!!", title: "Extraordinary" },
-            horrible: { symbol: "???", title: "Horrible" },
-            amazing: { symbol: "!!!!", title: "Amazing" },
-            disastrous: { symbol: "????", title: "Disastrous" },
+            extraordinary: { asset: "/special_extraordinary.svg", title: "Extraordinary" },
+            horrible: { asset: "/special_horrible.svg", title: "Horrible" },
+            amazing: { asset: "/special_amazing.svg", title: "Amazing" },
+            disastrous: { asset: "/special_disastrous.svg", title: "Disastrous" },
           };
           const special = specialFlairs[key];
           if (special) {
-            flair.classList.add("special-move-flair", "special-move-flair-" + key);
-            flair.textContent = special.symbol;
-            flair.title = special.title;
+            const img = document.createElement("img");
+            img.className = "classification-flair-svg";
+            img.src = special.asset;
+            img.alt = special.title;
+            img.title = special.title;
+            flair.appendChild(img);
           }
         } else if (u.profile_flair.startsWith("move:")) {
           const key = u.profile_flair.slice(5);
@@ -127,9 +130,12 @@
             blunder: "??",
           };
           if (symbols[key]) {
-            flair.classList.add("move-flair", "move-flair-" + key);
-            flair.textContent = symbols[key];
-            flair.title = key.charAt(0).toUpperCase() + key.slice(1);
+            const img = document.createElement("img");
+            img.className = "classification-flair-svg";
+            img.src = "/" + key + ".svg";
+            img.alt = key.charAt(0).toUpperCase() + key.slice(1);
+            img.title = img.alt;
+            flair.appendChild(img);
           }
         }
         if (flair.childNodes.length || flair.textContent) title.appendChild(flair);
