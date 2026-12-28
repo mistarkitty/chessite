@@ -1338,22 +1338,6 @@ window.openOnlineRanked = async function () {
       if (circles.includes(sq)) el.classList.add("circle-highlight");
       if (last && (last.from === sq || last.to === sq)) {
         el.classList.add("last");
-        if (
-          target.id === "reviewBoard" &&
-          ratingTag &&
-          [
-            "brilliant",
-            "great",
-            "mistake",
-            "inaccuracy",
-            "blunder",
-            "disastrous",
-            "amazing",
-            "extraordinary",
-            "horrible",
-          ].includes(ratingTag.type)
-        )
-          el.classList.add("review-last-" + ratingTag.type);
       }
       const queued = target.id === "board" ? pendingPremoves : [],
         queuedFrom = queued.some((m) => m.from === sq),
@@ -1383,19 +1367,6 @@ window.openOnlineRanked = async function () {
             el.appendChild(ghost);
           }
         });
-      }
-      if (ratingTag && ratingTag.square === sq) {
-        const special = ratingTag.type === "brilliant" || ratingTag.type === "great";
-        const tag = document.createElement("span");
-        tag.className = "move-rating-tag " + ratingTag.type + (special ? " review-special" : "");
-        const icon = document.createElement("img");
-        icon.src = ratingTag.asset;
-        icon.alt = "";
-        icon.draggable = false;
-        tag.appendChild(icon);
-        tag.title = ratingTag.label;
-        tag.setAttribute("aria-label", ratingTag.label);
-        el.appendChild(tag);
       }
       if ((!flipped && f === 0) || (flipped && f === 7)) {
         const x = document.createElement("span");
@@ -6143,35 +6114,6 @@ window.openOnlineRanked = async function () {
           exploreBrilliantVariation(i, result);
         });
       }
-      const gradeAssets = {
-        Brilliant: "/brilliant.svg",
-        Great: "/great.svg",
-        Best: "/best.svg",
-        Forced: "/forced.svg",
-        Good: "/good.svg",
-        Book: "/book.svg",
-        Inaccuracy: "/inaccuracy.svg",
-        Miss: "/miss.svg",
-        Mistake: "/mistake.svg",
-        Blunder: "/blunder.svg",
-      };
-      const actualGrade =
-        result && result.grade ? result.grade : branchEval && branchEval.moveGrade;
-      if (actualGrade && gradeAssets[actualGrade]) {
-        const originalText = grade.textContent;
-        const separator = originalText.indexOf(" · ");
-        const evaluationText = separator >= 0 ? originalText.slice(separator + 3) : "";
-        const icon = document.createElement("img");
-        icon.className = "analysis-grade-icon";
-        icon.src = gradeAssets[actualGrade];
-        icon.alt = actualGrade;
-        icon.title = actualGrade;
-        const evaluation = document.createElement("span");
-        evaluation.className = "analysis-grade-evaluation";
-        evaluation.textContent = evaluationText;
-        grade.replaceChildren(icon, evaluation);
-        grade.className = "analysis-grade";
-      }
       const manualOptions = {
         Brilliant: ["Brilliant", "/brilliant.svg"],
         Great: ["Great", "/great.svg"],
@@ -6190,11 +6132,7 @@ window.openOnlineRanked = async function () {
       };
       const manualValue = branch ? "" : manualMoveFlairs[i] || "";
       if (manualValue && manualOptions[manualValue]) {
-        const icon = document.createElement("img");
-        icon.src = manualOptions[manualValue][1];
-        icon.alt = manualValue;
-        icon.draggable = false;
-        grade.replaceChildren(icon);
+        grade.textContent = manualValue;
         grade.className = "manual-move-grade manual-" + manualValue.toLowerCase();
         grade.title = manualValue + " (your annotation)";
         grade.setAttribute("aria-label", manualValue + " (your annotation)");
