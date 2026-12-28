@@ -6021,7 +6021,11 @@ window.openOnlineRanked = async function () {
       Miss: { type: "miss", asset: "/miss.svg", label: "Missed winning chance" },
       Mistake: { type: "mistake", asset: "/mistake.svg", label: "Mistake" },
       Book: { type: "book", asset: "/book.svg", label: "Book Move" },
-      Extraordinary: { type: "extraordinary", asset: "/special_extraordinary.svg", label: "Extraordinary" },
+      Extraordinary: {
+        type: "extraordinary",
+        asset: "/special_extraordinary.svg",
+        label: "Extraordinary",
+      },
       Horrible: { type: "horrible", asset: "/special_horrible.svg", label: "Horrible" },
       Amazing: { type: "amazing", asset: "/special_amazing.svg", label: "Amazing" },
       Disastrous: { type: "disastrous", asset: "/special_disastrous.svg", label: "Disastrous" },
@@ -6175,7 +6179,9 @@ window.openOnlineRanked = async function () {
           exploreBrilliantVariation(i, result);
         });
       }
-      const manualOptions = Object.fromEntries(Object.keys(tagInfo).map((name) => [name, tagInfo[name].asset]));
+      const manualOptions = Object.fromEntries(
+        Object.keys(tagInfo).map((name) => [name, tagInfo[name].asset])
+      );
       const manualValue = branch ? "" : manualMoveFlairs[i] || "";
       if (manualValue && manualOptions[manualValue]) {
         const icon = document.createElement("img");
