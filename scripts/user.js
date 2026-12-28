@@ -108,12 +108,9 @@
           };
           const special = specialFlairs[key];
           if (special) {
-            const icon = document.createElement("img");
-            icon.className = "classification-flair-svg";
-            icon.src = "/special_" + key + ".svg";
-            icon.alt = special.title;
-            icon.title = special.title;
-            flair.appendChild(icon);
+            flair.classList.add("special-move-flair", "special-move-flair-" + key);
+            flair.textContent = special.symbol;
+            flair.title = special.title;
           }
         } else if (u.profile_flair.startsWith("move:")) {
           const key = u.profile_flair.slice(5);
@@ -130,12 +127,9 @@
             blunder: "??",
           };
           if (symbols[key]) {
-            const icon = document.createElement("img");
-            icon.className = "classification-flair-svg";
-            icon.src = "/" + key + ".svg";
-            icon.alt = key.charAt(0).toUpperCase() + key.slice(1);
-            icon.title = icon.alt;
-            flair.appendChild(icon);
+            flair.classList.add("move-flair", "move-flair-" + key);
+            flair.textContent = symbols[key];
+            flair.title = key.charAt(0).toUpperCase() + key.slice(1);
           }
         }
         if (flair.childNodes.length || flair.textContent) title.appendChild(flair);
