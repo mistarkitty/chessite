@@ -580,18 +580,26 @@ async function api(request, env, url) {
       playFabId = playFab.data.PlayFabId || row.playfab_id;
     } else {
       row = await env.DB.prepare(
-        "SELECT id,username,password_salt,password_hash,rating,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code,profile_flair,playfab_id FROM users WHERE username=? COLLATE NOCASE"
+        "SELECT id,username,password_salt,password_hash,rating,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code,profile_flair,playfab_id,playfab_title_id FROM users WHERE username=? COLLATE NOCASE"
       )
         .bind(body.username)
         .first();
       if (!row || (await passwordHash(body.password, row.password_salt)) !== row.password_hash)
         return json({ error: "Incorrect username or password." }, 401);
       if (body.password.length <= 100) {
-        const migration = await playFabRequest(env, "RegisterPlayFabUser", {
+        let migration = await playFabRequest(env, "RegisterPlayFabUser", {
           Username: row.username,
           Password: body.password,
           RequireBothUsernameAndEmail: false,
-        });
+        }, playFabTitleId);
+        if (!migration.ok && migration.error === "TitlePlayerAccountLimitExceeded" && env.PLAYFAB_TITLE_ID_2) {
+          playFabTitleId = env.PLAYFAB_TITLE_ID_2;
+          migration = await playFabRequest(env, "RegisterPlayFabUser", {
+            Username: row.username,
+            Password: body.password,
+            RequireBothUsernameAndEmail: false,
+          }, playFabTitleId);
+        }
         if (
           !migration.ok &&
           ["UsernameNotAvailable", "NameNotAvailable"].includes(migration.error)
@@ -1916,7 +1924,7 @@ async function api(request, env, url) {
     if (target.playfab_id) {
       const playFabDeletion = await playFabServerRequest(env, "DeletePlayer", {
         PlayFabId: target.playfab_id,
-      });
+      }, target.playfab_title_id || env.PLAYFAB_TITLE_ID);
       if (!playFabDeletion.ok) {
         console.error(
           "Admin PlayFab account deletion failed:",
