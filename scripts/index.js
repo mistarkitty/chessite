@@ -5184,7 +5184,9 @@ window.openOnlineRanked = async function () {
           setSaved(all);
         }
       } else if (reviewGame.publicId && reviewGame.ownerToken) {
-        syncPublishedGame(reviewGame).catch((e) => console.warn("Could not update public game:", e));
+        syncPublishedGame(reviewGame).catch((e) =>
+          console.warn("Could not update public game:", e)
+        );
       }
     }
     reviewArrows = [];
