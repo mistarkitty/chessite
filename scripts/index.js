@@ -3883,7 +3883,7 @@ window.openOnlineRanked = async function () {
                   info: wait.info,
                   infos: wait.infos,
                   source: "Local Stockfish",
-                  scorePerspective: "white",
+                  scorePerspective: "side-to-move",
                 }),
             };
             const begin = () => {
@@ -6438,7 +6438,7 @@ window.openOnlineRanked = async function () {
         await localPostGameSearch(test.fen(), Math.max(depth, 26), 1);
       const score = scoreFromInfo(result.info, test.turn());
       if (score === null) continue;
-      const winningScore = score * (capturer === "w" ? 1 : -1);
+      const winningScore = score * (test.turn() === capturer ? 1 : -1);
       if (winningScore >= 1.5) return true;
     }
     return false;
