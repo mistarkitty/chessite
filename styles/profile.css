@@ -130,3 +130,5 @@ body>main>.panel{padding:18px}
 
 .move-flair{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:2px 6px;border-radius:4px;font-size:12px;font-weight:900;color:#fff;background:#596273}
 .special-move-flair{display:inline-flex;align-items:center;justify-content:center;min-width:28px;height:28px;padding:2px 5px;border-radius:4px;font-size:11px;font-weight:900;color:#fff}
+
+.classification-flair-svg{display:inline-block;width:30px;height:30px;object-fit:contain;vertical-align:middle}.flair-preview .classification-flair-svg{width:34px;height:34px}
