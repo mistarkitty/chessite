@@ -843,7 +843,6 @@ async function api(request, env, url) {
         "great",
         "best",
         "forced",
-        "excellent",
         "good",
         "book",
         "inaccuracy",
