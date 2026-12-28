@@ -220,14 +220,11 @@ const syncStripeSubscription = async (
 
 async function playFabRequest(env, endpoint, payload, titleId = env.PLAYFAB_TITLE_ID) {
   if (!titleId) throw new Error("PlayFab is not configured.");
-  const response = await fetch(
-    "https://" + titleId + ".playfabapi.com/Client/" + endpoint,
-    {
-      method: "POST",
-      headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...payload, TitleId: titleId }),
-    }
-  );
+  const response = await fetch("https://" + titleId + ".playfabapi.com/Client/" + endpoint, {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ ...payload, TitleId: titleId }),
+  });
   const result = await response.json().catch(() => null);
   if (!response.ok || !result?.data) {
     return {
@@ -240,17 +237,15 @@ async function playFabRequest(env, endpoint, payload, titleId = env.PLAYFAB_TITL
 }
 
 async function playFabServerRequest(env, endpoint, payload, titleId = env.PLAYFAB_TITLE_ID) {
-  const secretKey = titleId === env.PLAYFAB_TITLE_ID_2 ? env.PLAYFAB_SECRET_KEY_2 : env.PLAYFAB_SECRET_KEY;
+  const secretKey =
+    titleId === env.PLAYFAB_TITLE_ID_2 ? env.PLAYFAB_SECRET_KEY_2 : env.PLAYFAB_SECRET_KEY;
   if (!titleId || !secretKey)
     return { ok: false, error: "PlayFab server credentials are not configured for this title." };
-  const response = await fetch(
-    "https://" + titleId + ".playfabapi.com/Server/" + endpoint,
-    {
-      method: "POST",
-      headers: { "content-type": "application/json", "X-SecretKey": secretKey },
-      body: JSON.stringify(payload),
-    }
-  );
+  const response = await fetch("https://" + titleId + ".playfabapi.com/Server/" + endpoint, {
+    method: "POST",
+    headers: { "content-type": "application/json", "X-SecretKey": secretKey },
+    body: JSON.stringify(payload),
+  });
   const result = await response.json().catch(() => null);
   if (!response.ok || !result?.data)
     return {
@@ -261,15 +256,20 @@ async function playFabServerRequest(env, endpoint, payload, titleId = env.PLAYFA
 }
 async function syncPlayFabProfile(env, user) {
   if (!user?.playfab_id) return;
-  const result = await playFabServerRequest(env, "UpdateUserData", {
-    PlayFabId: user.playfab_id,
-    Permission: "Public",
-    Data: {
-      ChessiteProfileDescription: String(user.profile_description || "").slice(0, 160),
-      ChessiteCountryCode: String(user.country_code || ""),
-      ChessiteAvatarUrl: String(user.avatar_data || ""),
+  const result = await playFabServerRequest(
+    env,
+    "UpdateUserData",
+    {
+      PlayFabId: user.playfab_id,
+      Permission: "Public",
+      Data: {
+        ChessiteProfileDescription: String(user.profile_description || "").slice(0, 160),
+        ChessiteCountryCode: String(user.country_code || ""),
+        ChessiteAvatarUrl: String(user.avatar_data || ""),
+      },
     },
-  }, user.playfab_title_id || env.PLAYFAB_TITLE_ID);
+    user.playfab_title_id || env.PLAYFAB_TITLE_ID
+  );
   if (!result.ok) console.error("PlayFab profile sync failed:", result.error);
 }
 async function syncPlayFabStatistics(env, user) {
@@ -286,10 +286,15 @@ async function syncPlayFabStatistics(env, user) {
     ["ChessiteLosses", user.losses],
     ["ChessiteDraws", user.draws],
   ].map(([StatisticName, Value]) => ({ StatisticName, Value: Number(Value) || 0 }));
-  const result = await playFabServerRequest(env, "UpdatePlayerStatistics", {
-    PlayFabId: user.playfab_id,
-    Statistics: statistics,
-  }, user.playfab_title_id || env.PLAYFAB_TITLE_ID);
+  const result = await playFabServerRequest(
+    env,
+    "UpdatePlayerStatistics",
+    {
+      PlayFabId: user.playfab_id,
+      Statistics: statistics,
+    },
+    user.playfab_title_id || env.PLAYFAB_TITLE_ID
+  );
   if (!result.ok) console.error("PlayFab statistics sync failed:", result.error);
 }
 
@@ -494,18 +499,32 @@ async function api(request, env, url) {
       .first();
     if (existing) return json({ error: "That username is already taken." }, 409);
     let playFabTitleId = env.PLAYFAB_TITLE_ID;
-    let playFab = await playFabRequest(env, "RegisterPlayFabUser", {
-      Username: body.username,
-      Password: body.password,
-      RequireBothUsernameAndEmail: false,
-    }, playFabTitleId);
-    if (!playFab.ok && playFab.error === "TitlePlayerAccountLimitExceeded" && env.PLAYFAB_TITLE_ID_2) {
-      playFabTitleId = env.PLAYFAB_TITLE_ID_2;
-      playFab = await playFabRequest(env, "RegisterPlayFabUser", {
+    let playFab = await playFabRequest(
+      env,
+      "RegisterPlayFabUser",
+      {
         Username: body.username,
         Password: body.password,
         RequireBothUsernameAndEmail: false,
-      }, playFabTitleId);
+      },
+      playFabTitleId
+    );
+    if (
+      !playFab.ok &&
+      playFab.error === "TitlePlayerAccountLimitExceeded" &&
+      env.PLAYFAB_TITLE_ID_2
+    ) {
+      playFabTitleId = env.PLAYFAB_TITLE_ID_2;
+      playFab = await playFabRequest(
+        env,
+        "RegisterPlayFabUser",
+        {
+          Username: body.username,
+          Password: body.password,
+          RequireBothUsernameAndEmail: false,
+        },
+        playFabTitleId
+      );
     }
     if (!playFab.ok) {
       const message =
@@ -516,7 +535,14 @@ async function api(request, env, url) {
             : playFab.error === "TitlePlayerAccountLimitExceeded"
               ? "Both CHESSITE account servers are full. Registration is temporarily unavailable."
               : playFab.message;
-      return json({ error: message }, playFab.error === "UsernameNotAvailable" ? 409 : playFab.error === "TitlePlayerAccountLimitExceeded" ? 503 : 400);
+      return json(
+        { error: message },
+        playFab.error === "UsernameNotAvailable"
+          ? 409
+          : playFab.error === "TitlePlayerAccountLimitExceeded"
+            ? 503
+            : 400
+      );
     }
     const salt = randomToken().slice(0, 32),
       digest = await passwordHash(body.password, salt),
@@ -568,14 +594,21 @@ async function api(request, env, url) {
       return json({ error: "Enter your username and password." }, 400);
     let row = await env.DB.prepare(
       "SELECT id,username,password_salt,password_hash,rating,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code,profile_flair,playfab_id,playfab_title_id FROM users WHERE username=? COLLATE NOCASE"
-    ).bind(body.username).first();
+    )
+      .bind(body.username)
+      .first();
     let playFabId = null;
     let playFabTitleId = row?.playfab_title_id || env.PLAYFAB_TITLE_ID;
     if (row?.playfab_id) {
-      const playFab = await playFabRequest(env, "LoginWithPlayFab", {
-        Username: body.username,
-        Password: body.password,
-      }, playFabTitleId);
+      const playFab = await playFabRequest(
+        env,
+        "LoginWithPlayFab",
+        {
+          Username: body.username,
+          Password: body.password,
+        },
+        playFabTitleId
+      );
       if (!playFab.ok) return json({ error: "Incorrect username or password." }, 401);
       playFabId = playFab.data.PlayFabId || row.playfab_id;
     } else {
@@ -587,18 +620,32 @@ async function api(request, env, url) {
       if (!row || (await passwordHash(body.password, row.password_salt)) !== row.password_hash)
         return json({ error: "Incorrect username or password." }, 401);
       if (body.password.length <= 100) {
-        let migration = await playFabRequest(env, "RegisterPlayFabUser", {
-          Username: row.username,
-          Password: body.password,
-          RequireBothUsernameAndEmail: false,
-        }, playFabTitleId);
-        if (!migration.ok && migration.error === "TitlePlayerAccountLimitExceeded" && env.PLAYFAB_TITLE_ID_2) {
-          playFabTitleId = env.PLAYFAB_TITLE_ID_2;
-          migration = await playFabRequest(env, "RegisterPlayFabUser", {
+        let migration = await playFabRequest(
+          env,
+          "RegisterPlayFabUser",
+          {
             Username: row.username,
             Password: body.password,
             RequireBothUsernameAndEmail: false,
-          }, playFabTitleId);
+          },
+          playFabTitleId
+        );
+        if (
+          !migration.ok &&
+          migration.error === "TitlePlayerAccountLimitExceeded" &&
+          env.PLAYFAB_TITLE_ID_2
+        ) {
+          playFabTitleId = env.PLAYFAB_TITLE_ID_2;
+          migration = await playFabRequest(
+            env,
+            "RegisterPlayFabUser",
+            {
+              Username: row.username,
+              Password: body.password,
+              RequireBothUsernameAndEmail: false,
+            },
+            playFabTitleId
+          );
         }
         if (
           !migration.ok &&
@@ -1922,9 +1969,14 @@ async function api(request, env, url) {
     if (target.username.toLowerCase() === "mistarkitty")
       return json({ error: "The admin account cannot be deleted." }, 400);
     if (target.playfab_id) {
-      const playFabDeletion = await playFabServerRequest(env, "DeletePlayer", {
-        PlayFabId: target.playfab_id,
-      }, target.playfab_title_id || env.PLAYFAB_TITLE_ID);
+      const playFabDeletion = await playFabServerRequest(
+        env,
+        "DeletePlayer",
+        {
+          PlayFabId: target.playfab_id,
+        },
+        target.playfab_title_id || env.PLAYFAB_TITLE_ID
+      );
       if (!playFabDeletion.ok) {
         console.error(
           "Admin PlayFab account deletion failed:",
