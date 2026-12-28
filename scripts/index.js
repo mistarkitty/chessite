@@ -525,6 +525,42 @@ window.openOnlineRanked = async function () {
     else if (move && move.captured) playSound("capture");
     else playSound("move");
   }
+  const allowedMoveGrades = new Set([
+    "Brilliant",
+    "Great",
+    "Best",
+    "Forced",
+    "Good",
+    "Book",
+    "Inaccuracy",
+    "Miss",
+    "Mistake",
+    "Blunder",
+    "Extraordinary",
+    "Horrible",
+    "Amazing",
+    "Disastrous",
+  ]);
+  function sanitizeSavedGameAnalysis(record) {
+    if (!record || typeof record !== "object") return false;
+    let changed = false;
+    const cleanGrade = (item, key) => {
+      if (!item || typeof item !== "object" || typeof item[key] !== "string" || !item[key]) return;
+      if (!allowedMoveGrades.has(item[key])) {
+        item[key] = "Unclassified";
+        changed = true;
+      }
+    };
+    for (const move of record.analysis?.moves || []) {
+      cleanGrade(move, "grade");
+      cleanGrade(move, "classification");
+      cleanGrade(move, "category");
+    }
+    for (const variation of record.variations || []) {
+      for (const position of variation.analysis || []) cleanGrade(position, "moveGrade");
+    }
+    return changed;
+  }
   function getSaved() {
     try {
       return JSON.parse(localStorage.getItem("chessite-games") || "[]");
@@ -1134,6 +1170,7 @@ window.openOnlineRanked = async function () {
     toast("Game and its analysis saved to your library.");
   }
   function setSaved(a) {
+    a.forEach(sanitizeSavedGameAnalysis);
     localStorage.setItem("chessite-games", JSON.stringify(a));
     renderHomeRecent();
     fetch("/api/my-saved-games", {
@@ -5137,6 +5174,19 @@ window.openOnlineRanked = async function () {
         ? window.__chessiteAdminRecord
         : null);
     if (!reviewGame) return;
+    if (sanitizeSavedGameAnalysis(reviewGame)) {
+      if (isSavedGame) {
+        const all = getSaved();
+        const index = all.findIndex((g) => g.id === reviewGame.id);
+        if (index >= 0) {
+          all[index].analysis = reviewGame.analysis;
+          all[index].variations = reviewGame.variations;
+          setSaved(all);
+        }
+      } else if (reviewGame.publicId && reviewGame.ownerToken) {
+        syncPublishedGame(reviewGame).catch((e) => console.warn("Could not update public game:", e));
+      }
+    }
     reviewArrows = [];
     reviewCircles = [];
     manualMoveFlairs = Object.create(null);
