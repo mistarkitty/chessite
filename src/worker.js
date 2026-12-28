@@ -1403,7 +1403,7 @@ async function api(request, env, url) {
       .bind(body.rating, user.id)
       .run();
     const synced = await env.DB.prepare(
-      "SELECT playfab_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?"
+      "SELECT playfab_id,playfab_title_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?"
     )
       .bind(user.id)
       .first();
@@ -2411,12 +2411,12 @@ export class MatchmakingQueue {
       ]);
       const [aSync, bSync] = await Promise.all([
         this.env.DB.prepare(
-          "SELECT playfab_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?"
+          "SELECT playfab_id,playfab_title_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?"
         )
           .bind(a.id)
           .first(),
         this.env.DB.prepare(
-          "SELECT playfab_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?"
+          "SELECT playfab_id,playfab_title_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?"
         )
           .bind(b.id)
           .first(),
@@ -2922,12 +2922,12 @@ export class MatchRoom {
       ]);
       const [whiteSync, blackSync] = await Promise.all([
         this.env.DB.prepare(
-          "SELECT playfab_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?"
+          "SELECT playfab_id,playfab_title_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?"
         )
           .bind(white.id)
           .first(),
         this.env.DB.prepare(
-          "SELECT playfab_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?"
+          "SELECT playfab_id,playfab_title_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?"
         )
           .bind(black.id)
           .first(),
