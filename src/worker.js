@@ -511,7 +511,7 @@ async function api(request, env, url) {
     );
     if (
       !playFab.ok &&
-      playFab.error === "TitlePlayerAccountLimitExceeded" &&
+      playFab.error === "EvaluationModePlayerCountExceeded" &&
       env.PLAYFAB_TITLE_ID_2
     ) {
       playFabTitleId = env.PLAYFAB_TITLE_ID_2;
@@ -532,14 +532,14 @@ async function api(request, env, url) {
           ? "That username is already taken."
           : playFab.error === "InvalidPassword"
             ? "PlayFab rejected that password. Use 10-100 characters."
-            : playFab.error === "TitlePlayerAccountLimitExceeded"
+            : playFab.error === "EvaluationModePlayerCountExceeded"
               ? "Both CHESSITE account servers are full. Registration is temporarily unavailable."
               : playFab.message;
       return json(
         { error: message },
         playFab.error === "UsernameNotAvailable"
           ? 409
-          : playFab.error === "TitlePlayerAccountLimitExceeded"
+          : playFab.error === "EvaluationModePlayerCountExceeded"
             ? 503
             : 400
       );
@@ -632,7 +632,7 @@ async function api(request, env, url) {
         );
         if (
           !migration.ok &&
-          migration.error === "TitlePlayerAccountLimitExceeded" &&
+          migration.error === "EvaluationModePlayerCountExceeded" &&
           env.PLAYFAB_TITLE_ID_2
         ) {
           playFabTitleId = env.PLAYFAB_TITLE_ID_2;
