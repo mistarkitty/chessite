@@ -159,9 +159,8 @@ input:focus,select:focus,textarea:focus{border-color:#8ab4f8!important}
 
 
 .move-rating-dot.best,.move-rating-tag.best{background:#81b64c!important;color:#fff!important}
-.move-rating-dot.excellent,.move-rating-tag.excellent{background:#95bb4a!important;color:#fff!important}
 .move-rating-dot.good,.move-rating-tag.good{background:#81b64c!important;color:#fff!important}
-.grade b[data-grade="Best"],.grade b[data-grade="Excellent"],.grade b[data-grade="Good"]{color:#95bb4a!important}
+.grade b[data-grade="Best"],.grade b[data-grade="Good"]{color:#95bb4a!important}
 
 @keyframes chessite-rgb-light{0%{background-color:#ff7777}17%{background-color:#ffe477}33%{background-color:#8dff77}50%{background-color:#77eaff}67%{background-color:#8b77ff}83%{background-color:#ff77df}100%{background-color:#ff7777}}
 @keyframes chessite-rgb-dark{0%{background-color:#8c2020}17%{background-color:#8c7820}33%{background-color:#278c20}50%{background-color:#20788c}67%{background-color:#33208c}83%{background-color:#8c2074}100%{background-color:#8c2020}}
@@ -323,7 +322,6 @@ body.puzzle-mode #resign {
 .manual-great{background:#289c55}
 .manual-best{background:#6b9d38}
 .manual-forced{background:#48a66a}
-.manual-excellent{background:#388b83}
 .manual-good{background:#398c58}
 .manual-book{background:#9a7544}
 .manual-inaccuracy{background:#b28b37}
