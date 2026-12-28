@@ -498,7 +498,21 @@ async function api(request, env, url) {
       .bind(body.username)
       .first();
     if (existing) return json({ error: "That username is already taken." }, 409);
-    let playFabTitleId = env.PLAYFAB_TITLE_ID;
+    const reservationToken = crypto.randomUUID();
+    await env.DB.prepare("DELETE FROM username_reservations WHERE expires_at<=?")
+      .bind(Date.now())
+      .run();
+    try {
+      await env.DB.prepare(
+        "INSERT INTO username_reservations(username,reservation_token,expires_at) VALUES(?,?,?)"
+      )
+        .bind(body.username, reservationToken, Date.now() + 10 * 60 * 1000)
+        .run();
+    } catch {
+      return json({ error: "That username is already taken or currently being registered." }, 409);
+    }
+    try {
+      let playFabTitleId = env.PLAYFAB_TITLE_ID;
     let playFab = await playFabRequest(
       env,
       "RegisterPlayFabUser",
@@ -586,7 +600,14 @@ async function api(request, env, url) {
       country_code: country,
     };
     await Promise.all([syncPlayFabProfile(env, user), syncPlayFabStatistics(env, user)]);
-    return json({ user }, 201, await issueSession(user, env));
+      return json({ user }, 201, await issueSession(user, env));
+    } finally {
+      await env.DB.prepare(
+        "DELETE FROM username_reservations WHERE reservation_token=?"
+      )
+        .bind(reservationToken)
+        .run();
+    }
   }
   if (path === "/api/auth/login" && method === "POST") {
     const body = await request.json().catch(() => ({}));
