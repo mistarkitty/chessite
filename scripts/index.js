@@ -6324,7 +6324,9 @@ window.openOnlineRanked = async function () {
         setSaved(saved);
       }
       if (reviewGame.publicId && reviewGame.ownerToken)
-        syncPublishedGame(reviewGame).catch((error) => console.warn("Could not sync cleaned analysis:", error));
+        syncPublishedGame(reviewGame).catch((error) =>
+          console.warn("Could not sync cleaned analysis:", error)
+        );
     }
     reviewResults = moves;
     const initialTurn =
