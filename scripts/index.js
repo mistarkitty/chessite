@@ -1455,7 +1455,11 @@ window.openOnlineRanked = async function () {
     });
     renderArrows(
       target,
-      target.id === "reviewBoard" ? reviewArrows : mode === "puzzle" ? puzzleHintArrows.concat(gameArrows) : gameArrows
+      target.id === "reviewBoard"
+        ? reviewArrows
+        : mode === "puzzle"
+          ? puzzleHintArrows.concat(gameArrows)
+          : gameArrows
     );
     if (target.id === "reviewBoard") animateBoardPieces(target, previousPieces, last);
   }

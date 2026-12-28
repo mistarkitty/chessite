@@ -918,10 +918,12 @@
       const square = e.target.closest && e.target.closest(".sq[data-row][data-col]");
       if (!square) return;
       e.preventDefault();
-      const r = Number(square.dataset.row), c = Number(square.dataset.col);
+      const r = Number(square.dataset.row),
+        c = Number(square.dataset.col);
       boardAnnotationDrag = {
         from: String.fromCharCode(97 + c) + (8 - r),
-        startX: e.clientX, startY: e.clientY,
+        startX: e.clientX,
+        startY: e.clientY,
       };
     };
     lastRenderedPly = shownPly;
@@ -1071,13 +1073,15 @@
     defs.appendChild(marker);
     svg.appendChild(defs);
     const point = (square) => {
-      const file = square.charCodeAt(0) - 97, rank = Number(square[1]);
+      const file = square.charCodeAt(0) - 97,
+        rank = Number(square[1]);
       return whiteView
-        ? { x: file + .5, y: 8 - rank + .5 }
-        : { x: 7 - file + .5, y: rank - .5 };
+        ? { x: file + 0.5, y: 8 - rank + 0.5 }
+        : { x: 7 - file + 0.5, y: rank - 0.5 };
     };
     boardArrows.forEach((arrow) => {
-      const a = point(arrow.from), b = point(arrow.to);
+      const a = point(arrow.from),
+        b = point(arrow.to);
       const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
       path.setAttribute("d", "M" + a.x + "," + a.y + " L" + b.x + "," + b.y);
       path.setAttribute("fill", "none");
@@ -1094,9 +1098,12 @@
     if (!boardAnnotationDrag) return;
     const drag = boardAnnotationDrag;
     boardAnnotationDrag = null;
-    const target = document.elementFromPoint(e.clientX, e.clientY)?.closest(".sq[data-row][data-col]");
+    const target = document
+      .elementFromPoint(e.clientX, e.clientY)
+      ?.closest(".sq[data-row][data-col]");
     if (!target) return;
-    const r = Number(target.dataset.row), c = Number(target.dataset.col);
+    const r = Number(target.dataset.row),
+      c = Number(target.dataset.col);
     const to = String.fromCharCode(97 + c) + (8 - r);
     if (to === drag.from) {
       const index = boardCircles.indexOf(drag.from);
