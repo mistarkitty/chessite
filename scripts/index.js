@@ -2252,7 +2252,6 @@ window.openOnlineRanked = async function () {
       Brilliant: ["brilliant", "!!"],
       Great: ["great", "!"],
       Best: ["best", "★"],
-      Excellent: ["excellent", "🖒"],
       Good: ["good", "✓"],
       Forced: ["forced", "➜"],
       Blunder: ["blunder", "??"],
@@ -5979,7 +5978,6 @@ window.openOnlineRanked = async function () {
       Brilliant: { type: "brilliant", asset: "/brilliant.svg", label: "Brilliant Move" },
       Great: { type: "great", asset: "/great.svg", label: "Great Move" },
       Best: { type: "best", asset: "/best.svg", label: "Best Move" },
-      Excellent: { type: "excellent", asset: "/excellent.svg", label: "Excellent Move" },
       Good: { type: "good", asset: "/good.svg", label: "Good Move" },
       Forced: { type: "forced", asset: "/forced.svg", label: "Forced Move" },
       Blunder: { type: "blunder", asset: "/blunder.svg", label: "Blunder" },
@@ -6150,7 +6148,6 @@ window.openOnlineRanked = async function () {
         Great: "/great.svg",
         Best: "/best.svg",
         Forced: "/forced.svg",
-        Excellent: "/excellent.svg",
         Good: "/good.svg",
         Book: "/book.svg",
         Inaccuracy: "/inaccuracy.svg",
@@ -6180,7 +6177,6 @@ window.openOnlineRanked = async function () {
         Great: ["Great", "/great.svg"],
         Best: ["Best", "/best.svg"],
         Forced: ["Forced", "/forced.svg"],
-        Excellent: ["Excellent", "/excellent.svg"],
         Good: ["Good", "/good.svg"],
         Book: ["Book", "/book.svg"],
         Inaccuracy: ["Inaccuracy", "/inaccuracy.svg"],
@@ -6257,7 +6253,6 @@ window.openOnlineRanked = async function () {
       "Great",
       "Best",
       "Forced",
-      "Excellent",
       "Good",
       "Book",
       "Inaccuracy",
@@ -6310,8 +6305,7 @@ window.openOnlineRanked = async function () {
         "Great",
         "Best",
         "Forced",
-        "Excellent",
-        "Good",
+          "Good",
         "Book",
         "Inaccuracy",
         "Mistake",
@@ -6355,7 +6349,6 @@ window.openOnlineRanked = async function () {
           Great: 115,
           Best: 100,
           Forced: 100,
-          Excellent: 97,
           Good: 92,
           Inaccuracy: 75,
           Mistake: 48,
@@ -6648,7 +6641,6 @@ window.openOnlineRanked = async function () {
     if (legalCount === 1) return "Forced";
     if (greatMove && !sacrifice) return "Great";
     if (same) return "Best";
-    if (loss <= 0.08) return "Excellent";
     if (loss <= 0.25) return "Good";
     if (loss <= 0.65) return "Inaccuracy";
     if (loss <= 1.5) return "Mistake";
