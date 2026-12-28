@@ -75,5 +75,5 @@ body>main>h1{font-size:25px;margin:0 0 14px}
 .rating-chart-tooltip{min-height:22px;margin-top:8px;color:#f1f3f6;font-size:13px;font-weight:700}
 @media(max-width:560px){.rating-history{padding:12px}.rating-history-controls select{flex:1;min-width:120px}}
 
-/* Move-classification artwork is disabled pending replacement assets. */
-.classification-flair-svg{display:none!important}
+
+
