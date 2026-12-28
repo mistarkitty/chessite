@@ -245,10 +245,10 @@
     blunder: "??",
   };
   const specialFlairs = {
-    extraordinary: { symbol: "!!!", title: "Extraordinary" },
-    horrible: { symbol: "???", title: "Horrible" },
-    amazing: { symbol: "!!!!", title: "Amazing" },
-    disastrous: { symbol: "????", title: "Disastrous" },
+    extraordinary: { asset: "/special_extraordinary.svg", title: "Extraordinary" },
+    horrible: { asset: "/special_horrible.svg", title: "Horrible" },
+    amazing: { asset: "/special_amazing.svg", title: "Amazing" },
+    disastrous: { asset: "/special_disastrous.svg", title: "Disastrous" },
   };
   function renderFlairPreview() {
     const value = $("profileFlair").value,
@@ -269,19 +269,21 @@
       const key = value.slice(8);
       const flair = specialFlairs[key];
       if (flair) {
-        const badge = document.createElement("span");
-        badge.className = "special-move-flair special-move-flair-" + key;
-        badge.textContent = flair.symbol;
+        const badge = document.createElement("img");
+        badge.className = "classification-flair-svg";
+        badge.src = flair.asset;
+        badge.alt = flair.title;
         badge.title = flair.title;
         preview.appendChild(badge);
       }
     } else if (value.startsWith("move:")) {
       const key = value.slice(5);
       if (flairSymbols[key]) {
-        const badge = document.createElement("span");
-        badge.className = "move-flair move-flair-" + key;
-        badge.textContent = flairSymbols[key];
-        badge.title = key.charAt(0).toUpperCase() + key.slice(1);
+        const badge = document.createElement("img");
+        badge.className = "classification-flair-svg";
+        badge.src = "/" + key + ".svg";
+        badge.alt = key.charAt(0).toUpperCase() + key.slice(1);
+        badge.title = badge.alt;
         preview.appendChild(badge);
       }
     }
