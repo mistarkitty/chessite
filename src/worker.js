@@ -218,14 +218,14 @@ const syncStripeSubscription = async (
     .run();
 };
 
-async function playFabRequest(env, endpoint, payload) {
-  if (!env.PLAYFAB_TITLE_ID) throw new Error("PlayFab is not configured.");
+async function playFabRequest(env, endpoint, payload, titleId = env.PLAYFAB_TITLE_ID) {
+  if (!titleId) throw new Error("PlayFab is not configured.");
   const response = await fetch(
-    "https://" + env.PLAYFAB_TITLE_ID + ".playfabapi.com/Client/" + endpoint,
+    "https://" + titleId + ".playfabapi.com/Client/" + endpoint,
     {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ ...payload, TitleId: env.PLAYFAB_TITLE_ID }),
+      body: JSON.stringify({ ...payload, TitleId: titleId }),
     }
   );
   const result = await response.json().catch(() => null);
@@ -239,14 +239,15 @@ async function playFabRequest(env, endpoint, payload) {
   return { ok: true, data: result.data };
 }
 
-async function playFabServerRequest(env, endpoint, payload) {
-  if (!env.PLAYFAB_TITLE_ID || !env.PLAYFAB_SECRET_KEY)
-    return { ok: false, error: "PlayFab server credentials are not configured." };
+async function playFabServerRequest(env, endpoint, payload, titleId = env.PLAYFAB_TITLE_ID) {
+  const secretKey = titleId === env.PLAYFAB_TITLE_ID_2 ? env.PLAYFAB_SECRET_KEY_2 : env.PLAYFAB_SECRET_KEY;
+  if (!titleId || !secretKey)
+    return { ok: false, error: "PlayFab server credentials are not configured for this title." };
   const response = await fetch(
-    "https://" + env.PLAYFAB_TITLE_ID + ".playfabapi.com/Server/" + endpoint,
+    "https://" + titleId + ".playfabapi.com/Server/" + endpoint,
     {
       method: "POST",
-      headers: { "content-type": "application/json", "X-SecretKey": env.PLAYFAB_SECRET_KEY },
+      headers: { "content-type": "application/json", "X-SecretKey": secretKey },
       body: JSON.stringify(payload),
     }
   );
@@ -268,7 +269,7 @@ async function syncPlayFabProfile(env, user) {
       ChessiteCountryCode: String(user.country_code || ""),
       ChessiteAvatarUrl: String(user.avatar_data || ""),
     },
-  });
+  }, user.playfab_title_id || env.PLAYFAB_TITLE_ID);
   if (!result.ok) console.error("PlayFab profile sync failed:", result.error);
 }
 async function syncPlayFabStatistics(env, user) {
@@ -288,7 +289,7 @@ async function syncPlayFabStatistics(env, user) {
   const result = await playFabServerRequest(env, "UpdatePlayerStatistics", {
     PlayFabId: user.playfab_id,
     Statistics: statistics,
-  });
+  }, user.playfab_title_id || env.PLAYFAB_TITLE_ID);
   if (!result.ok) console.error("PlayFab statistics sync failed:", result.error);
 }
 
@@ -298,7 +299,7 @@ async function currentUser(request, env) {
   let row = null;
   for (const token of tokens) {
     row = await env.DB.prepare(
-      "SELECT u.id,u.username,u.playfab_id,u.rating,u.puzzle_rating,u.puzzle_battle_rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.ultrabullet_rating,u.classical_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data,u.profile_description,u.country_code,u.chess_title,u.custom_title,u.profile_flair,u.piece_style,u.board_style,u.site_theme FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?"
+      "SELECT u.id,u.username,u.playfab_id,u.playfab_title_id,u.rating,u.puzzle_rating,u.puzzle_battle_rating,u.rapid_rating,u.blitz_rating,u.bullet_rating,u.ultrabullet_rating,u.classical_rating,u.wins,u.losses,u.draws,u.is_banned,u.avatar_data,u.profile_description,u.country_code,u.chess_title,u.custom_title,u.profile_flair,u.piece_style,u.board_style,u.site_theme FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.token_hash=? AND s.expires_at>?"
     )
       .bind(await hash(token), Date.now())
       .first();
@@ -492,19 +493,30 @@ async function api(request, env, url) {
       .bind(body.username)
       .first();
     if (existing) return json({ error: "That username is already taken." }, 409);
-    const playFab = await playFabRequest(env, "RegisterPlayFabUser", {
+    let playFabTitleId = env.PLAYFAB_TITLE_ID;
+    let playFab = await playFabRequest(env, "RegisterPlayFabUser", {
       Username: body.username,
       Password: body.password,
       RequireBothUsernameAndEmail: false,
-    });
+    }, playFabTitleId);
+    if (!playFab.ok && playFab.error === "TitlePlayerAccountLimitExceeded" && env.PLAYFAB_TITLE_ID_2) {
+      playFabTitleId = env.PLAYFAB_TITLE_ID_2;
+      playFab = await playFabRequest(env, "RegisterPlayFabUser", {
+        Username: body.username,
+        Password: body.password,
+        RequireBothUsernameAndEmail: false,
+      }, playFabTitleId);
+    }
     if (!playFab.ok) {
       const message =
         playFab.error === "UsernameNotAvailable"
           ? "That username is already taken."
           : playFab.error === "InvalidPassword"
             ? "PlayFab rejected that password. Use 10-100 characters."
-            : playFab.message;
-      return json({ error: message }, playFab.error === "UsernameNotAvailable" ? 409 : 400);
+            : playFab.error === "TitlePlayerAccountLimitExceeded"
+              ? "Both CHESSITE account servers are full. Registration is temporarily unavailable."
+              : playFab.message;
+      return json({ error: message }, playFab.error === "UsernameNotAvailable" ? 409 : playFab.error === "TitlePlayerAccountLimitExceeded" ? 503 : 400);
     }
     const salt = randomToken().slice(0, 32),
       digest = await passwordHash(body.password, salt),
@@ -514,9 +526,9 @@ async function api(request, env, url) {
       playFabId = playFab.data.PlayFabId || null;
     try {
       await env.DB.prepare(
-        "INSERT INTO users(id,username,password_salt,password_hash,created_at,country_code,playfab_id) VALUES(?,?,?,?,?,?,?)"
+        "INSERT INTO users(id,username,password_salt,password_hash,created_at,country_code,playfab_id,playfab_title_id) VALUES(?,?,?,?,?,?,?,?)"
       )
-        .bind(id, body.username, salt, digest, now, country, playFabId)
+        .bind(id, body.username, salt, digest, now, country, playFabId, playFabTitleId)
         .run();
     } catch {
       return json(
@@ -531,6 +543,7 @@ async function api(request, env, url) {
       id,
       username: body.username,
       playfab_id: playFabId,
+      playfab_title_id: playFabTitleId,
       rating: 1000,
       puzzle_rating: 1000,
       puzzle_battle_rating: 1000,
@@ -553,21 +566,18 @@ async function api(request, env, url) {
     const body = await request.json().catch(() => ({}));
     if (typeof body.username !== "string" || typeof body.password !== "string")
       return json({ error: "Enter your username and password." }, 400);
-    let row = null,
-      playFabId = null;
-    const playFab = await playFabRequest(env, "LoginWithPlayFab", {
-      Username: body.username,
-      Password: body.password,
-    });
-    if (playFab.ok) {
-      playFabId = playFab.data.PlayFabId || null;
-      const accountName = playFab.data.Username || body.username;
-      row = await env.DB.prepare(
-        "SELECT id,username,password_salt,password_hash,rating,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code,profile_flair,playfab_id FROM users WHERE username=? COLLATE NOCASE"
-      )
-        .bind(accountName)
-        .first();
-      if (!row) return json({ error: "This PlayFab account has no Chessite profile." }, 403);
+    let row = await env.DB.prepare(
+      "SELECT id,username,password_salt,password_hash,rating,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code,profile_flair,playfab_id,playfab_title_id FROM users WHERE username=? COLLATE NOCASE"
+    ).bind(body.username).first();
+    let playFabId = null;
+    let playFabTitleId = row?.playfab_title_id || env.PLAYFAB_TITLE_ID;
+    if (row?.playfab_id) {
+      const playFab = await playFabRequest(env, "LoginWithPlayFab", {
+        Username: body.username,
+        Password: body.password,
+      }, playFabTitleId);
+      if (!playFab.ok) return json({ error: "Incorrect username or password." }, 401);
+      playFabId = playFab.data.PlayFabId || row.playfab_id;
     } else {
       row = await env.DB.prepare(
         "SELECT id,username,password_salt,password_hash,rating,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws,is_banned,ban_reason,avatar_data,profile_description,country_code,profile_flair,playfab_id FROM users WHERE username=? COLLATE NOCASE"
@@ -603,9 +613,10 @@ async function api(request, env, url) {
         403
       );
     playFabId = playFabId || row.playfab_id || null;
-    if (playFabId && playFabId !== row.playfab_id)
-      await env.DB.prepare("UPDATE users SET playfab_id=? WHERE id=?")
-        .bind(playFabId, row.id)
+    playFabTitleId = row.playfab_title_id || playFabTitleId || env.PLAYFAB_TITLE_ID;
+    if (playFabId && (playFabId !== row.playfab_id || playFabTitleId !== row.playfab_title_id))
+      await env.DB.prepare("UPDATE users SET playfab_id=?,playfab_title_id=? WHERE id=?")
+        .bind(playFabId, playFabTitleId, row.id)
         .run();
     if (!row.country_code) {
       const country = detectedCountry(request);
@@ -622,6 +633,7 @@ async function api(request, env, url) {
       id: row.id,
       username: row.username,
       playfab_id: playFabId,
+      playfab_title_id: playFabTitleId,
       rating: row.rating,
       puzzle_rating: Number(row.puzzle_rating) || 1000,
       puzzle_battle_rating: Number(row.puzzle_battle_rating) || 1000,
@@ -1042,7 +1054,7 @@ async function api(request, env, url) {
         .run();
     }
     const synced = await env.DB.prepare(
-      "SELECT playfab_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?"
+      "SELECT playfab_id,playfab_title_id,puzzle_rating,puzzle_battle_rating,rapid_rating,blitz_rating,bullet_rating,ultrabullet_rating,classical_rating,wins,losses,draws FROM users WHERE id=?"
     )
       .bind(target.id)
       .first();
@@ -1894,7 +1906,7 @@ async function api(request, env, url) {
     const body = await request.json().catch(() => ({}));
     if (typeof body.username !== "string") return json({ error: "Enter a username." }, 400);
     const target = await env.DB.prepare(
-      "SELECT id,username,playfab_id FROM users WHERE username=? COLLATE NOCASE"
+      "SELECT id,username,playfab_id,playfab_title_id FROM users WHERE username=? COLLATE NOCASE"
     )
       .bind(body.username.trim())
       .first();
