@@ -513,23 +513,7 @@ async function api(request, env, url) {
     }
     try {
       let playFabTitleId = env.PLAYFAB_TITLE_ID;
-    let playFab = await playFabRequest(
-      env,
-      "RegisterPlayFabUser",
-      {
-        Username: body.username,
-        Password: body.password,
-        RequireBothUsernameAndEmail: false,
-      },
-      playFabTitleId
-    );
-    if (
-      !playFab.ok &&
-      playFab.error === "EvaluationModePlayerCountExceeded" &&
-      env.PLAYFAB_TITLE_ID_2
-    ) {
-      playFabTitleId = env.PLAYFAB_TITLE_ID_2;
-      playFab = await playFabRequest(
+      let playFab = await playFabRequest(
         env,
         "RegisterPlayFabUser",
         {
@@ -539,72 +523,86 @@ async function api(request, env, url) {
         },
         playFabTitleId
       );
-    }
-    if (!playFab.ok) {
-      const message =
-        playFab.error === "UsernameNotAvailable"
-          ? "That username is already taken."
-          : playFab.error === "InvalidPassword"
-            ? "PlayFab rejected that password. Use 10-100 characters."
+      if (
+        !playFab.ok &&
+        playFab.error === "EvaluationModePlayerCountExceeded" &&
+        env.PLAYFAB_TITLE_ID_2
+      ) {
+        playFabTitleId = env.PLAYFAB_TITLE_ID_2;
+        playFab = await playFabRequest(
+          env,
+          "RegisterPlayFabUser",
+          {
+            Username: body.username,
+            Password: body.password,
+            RequireBothUsernameAndEmail: false,
+          },
+          playFabTitleId
+        );
+      }
+      if (!playFab.ok) {
+        const message =
+          playFab.error === "UsernameNotAvailable"
+            ? "That username is already taken."
+            : playFab.error === "InvalidPassword"
+              ? "PlayFab rejected that password. Use 10-100 characters."
+              : playFab.error === "EvaluationModePlayerCountExceeded"
+                ? "Both CHESSITE account servers are full. Registration is temporarily unavailable."
+                : playFab.message;
+        return json(
+          { error: message },
+          playFab.error === "UsernameNotAvailable"
+            ? 409
             : playFab.error === "EvaluationModePlayerCountExceeded"
-              ? "Both CHESSITE account servers are full. Registration is temporarily unavailable."
-              : playFab.message;
-      return json(
-        { error: message },
-        playFab.error === "UsernameNotAvailable"
-          ? 409
-          : playFab.error === "EvaluationModePlayerCountExceeded"
-            ? 503
-            : 400
-      );
-    }
-    const salt = randomToken().slice(0, 32),
-      digest = await passwordHash(body.password, salt),
-      id = crypto.randomUUID(),
-      now = Date.now(),
-      country = detectedCountry(request),
-      playFabId = playFab.data.PlayFabId || null;
-    try {
-      await env.DB.prepare(
-        "INSERT INTO users(id,username,password_salt,password_hash,created_at,country_code,playfab_id,playfab_title_id) VALUES(?,?,?,?,?,?,?,?)"
-      )
-        .bind(id, body.username, salt, digest, now, country, playFabId, playFabTitleId)
-        .run();
-    } catch {
-      return json(
-        {
-          error:
-            "The account was created by PlayFab, but Chessite could not finish creating its profile. Contact support before trying to register again.",
-        },
-        500
-      );
-    }
-    const user = {
-      id,
-      username: body.username,
-      playfab_id: playFabId,
-      playfab_title_id: playFabTitleId,
-      rating: 1000,
-      puzzle_rating: 1000,
-      puzzle_battle_rating: 1000,
-      rapid_rating: 1000,
-      blitz_rating: 1000,
-      bullet_rating: 1000,
-      ultrabullet_rating: 1000,
-      classical_rating: 1000,
-      wins: 0,
-      losses: 0,
-      draws: 0,
-      is_banned: 0,
-      profile_description: "",
-      country_code: country,
-    };
-    await Promise.all([syncPlayFabProfile(env, user), syncPlayFabStatistics(env, user)]);
+              ? 503
+              : 400
+        );
+      }
+      const salt = randomToken().slice(0, 32),
+        digest = await passwordHash(body.password, salt),
+        id = crypto.randomUUID(),
+        now = Date.now(),
+        country = detectedCountry(request),
+        playFabId = playFab.data.PlayFabId || null;
+      try {
+        await env.DB.prepare(
+          "INSERT INTO users(id,username,password_salt,password_hash,created_at,country_code,playfab_id,playfab_title_id) VALUES(?,?,?,?,?,?,?,?)"
+        )
+          .bind(id, body.username, salt, digest, now, country, playFabId, playFabTitleId)
+          .run();
+      } catch {
+        return json(
+          {
+            error:
+              "The account was created by PlayFab, but Chessite could not finish creating its profile. Contact support before trying to register again.",
+          },
+          500
+        );
+      }
+      const user = {
+        id,
+        username: body.username,
+        playfab_id: playFabId,
+        playfab_title_id: playFabTitleId,
+        rating: 1000,
+        puzzle_rating: 1000,
+        puzzle_battle_rating: 1000,
+        rapid_rating: 1000,
+        blitz_rating: 1000,
+        bullet_rating: 1000,
+        ultrabullet_rating: 1000,
+        classical_rating: 1000,
+        wins: 0,
+        losses: 0,
+        draws: 0,
+        is_banned: 0,
+        profile_description: "",
+        country_code: country,
+      };
+      await Promise.all([syncPlayFabProfile(env, user), syncPlayFabStatistics(env, user)]);
       return json({ user }, 201, await issueSession(user, env));
     } finally {
-      await env.DB.prepare(
-        "DELETE FROM username_reservations WHERE reservation_token=?"
-      )
+      await env.DB.prepare("DELETE FROM username_reservations WHERE reservation_token=?")
         .bind(reservationToken)
         .run();
     }
