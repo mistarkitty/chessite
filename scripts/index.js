@@ -1423,8 +1423,7 @@ window.openOnlineRanked = async function () {
       }
       if (target.id === "reviewBoard" && ratingTag && ratingTag.square === sq) {
         const badge = document.createElement("img");
-        badge.className = "move-rating-tag " + ratingTag.type;
-
+        badge.className = "move-rating-tag";
         badge.src = ratingTag.asset;
         badge.alt = ratingTag.label;
         badge.title = ratingTag.label;
@@ -6180,17 +6179,28 @@ window.openOnlineRanked = async function () {
           exploreBrilliantVariation(i, result);
         });
       }
-      const manualOptions = Object.fromEntries(
-        Object.keys(tagInfo).map((name) => [name, tagInfo[name].asset])
-      );
+      const manualOptions = {
+        Brilliant: ["Brilliant", "/brilliant.svg"],
+        Great: ["Great", "/great.svg"],
+        Best: ["Best", "/best.svg"],
+        Forced: ["Forced", "/forced.svg"],
+        Good: ["Good", "/good.svg"],
+        Book: ["Book", "/book.svg"],
+        Inaccuracy: ["Inaccuracy", "/inaccuracy.svg"],
+        Miss: ["Miss", "/miss.svg"],
+        Mistake: ["Mistake", "/mistake.svg"],
+        Blunder: ["Blunder", "/blunder.svg"],
+        Extraordinary: ["Extraordinary", "/special_extraordinary.svg"],
+        Horrible: ["Horrible", "/special_horrible.svg"],
+        Amazing: ["Amazing", "/special_amazing.svg"],
+        Disastrous: ["Disastrous", "/special_disastrous.svg"],
+      };
       const manualValue = branch ? "" : manualMoveFlairs[i] || "";
       if (manualValue && manualOptions[manualValue]) {
-        const icon = document.createElement("img");
-        icon.className = "analysis-grade-icon";
-        icon.src = manualOptions[manualValue];
-        icon.alt = manualValue + " (your annotation)";
-        icon.title = icon.alt;
-        grade.appendChild(icon);
+        grade.textContent = manualValue;
+        grade.className = "manual-move-grade manual-" + manualValue.toLowerCase();
+        grade.title = manualValue + " (your annotation)";
+        grade.setAttribute("aria-label", manualValue + " (your annotation)");
       } else if (result && tagInfo[result.grade]) {
         const icon = document.createElement("img");
         icon.className = "analysis-grade-icon";

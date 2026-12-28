@@ -101,19 +101,19 @@
         } else if (u.profile_flair.startsWith("special:")) {
           const key = u.profile_flair.slice(8);
           const specialFlairs = {
-            extraordinary: { asset: "/special_extraordinary.svg", title: "Extraordinary" },
-            horrible: { asset: "/special_horrible.svg", title: "Horrible" },
-            amazing: { asset: "/special_amazing.svg", title: "Amazing" },
-            disastrous: { asset: "/special_disastrous.svg", title: "Disastrous" },
+            extraordinary: { symbol: "!!!", title: "Extraordinary" },
+            horrible: { symbol: "???", title: "Horrible" },
+            amazing: { symbol: "!!!!", title: "Amazing" },
+            disastrous: { symbol: "????", title: "Disastrous" },
           };
           const special = specialFlairs[key];
           if (special) {
-            const img = document.createElement("img");
-            img.className = "classification-flair-svg";
-            img.src = special.asset;
-            img.alt = special.title;
-            img.title = special.title;
-            flair.appendChild(img);
+            const icon = document.createElement("img");
+            icon.className = "classification-flair-svg";
+            icon.src = "/special_" + key + ".svg";
+            icon.alt = special.title;
+            icon.title = special.title;
+            flair.appendChild(icon);
           }
         } else if (u.profile_flair.startsWith("move:")) {
           const key = u.profile_flair.slice(5);
@@ -130,12 +130,12 @@
             blunder: "??",
           };
           if (symbols[key]) {
-            const img = document.createElement("img");
-            img.className = "classification-flair-svg";
-            img.src = "/" + key + ".svg";
-            img.alt = key.charAt(0).toUpperCase() + key.slice(1);
-            img.title = img.alt;
-            flair.appendChild(img);
+            const icon = document.createElement("img");
+            icon.className = "classification-flair-svg";
+            icon.src = "/" + key + ".svg";
+            icon.alt = key.charAt(0).toUpperCase() + key.slice(1);
+            icon.title = icon.alt;
+            flair.appendChild(icon);
           }
         }
         if (flair.childNodes.length || flair.textContent) title.appendChild(flair);
