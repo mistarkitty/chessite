@@ -1380,6 +1380,14 @@ window.openOnlineRanked = async function () {
         x.textContent = sq[0];
         el.appendChild(x);
       }
+      if (target.id === "reviewBoard" && ratingTag && ratingTag.square === sq) {
+        const badge = document.createElement("img");
+        badge.className = "move-rating-tag";
+        badge.src = ratingTag.asset;
+        badge.alt = ratingTag.label;
+        badge.title = ratingTag.label;
+        el.appendChild(badge);
+      }
       if (interactive) {
         el.draggable = false;
         el.addEventListener("pointerdown", (e) => {
