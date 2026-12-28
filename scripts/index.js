@@ -6483,34 +6483,43 @@ window.openOnlineRanked = async function () {
   function materialBalance(g, color) {
     return materialValue(g, color) - materialValue(g, color === "w" ? "b" : "w");
   }
-  function isPieceSacrifice(before, after, move, replyMove, replyPosition) {
+  function isPieceSacrifice(before, after, move) {
     const piece = before.get(move.from);
     if (!piece || piece.type === "p" || piece.type === "k") return false;
     const mover = piece.color,
       baseline = materialBalance(before, mover),
       captures = after.moves({ verbose: true }).filter((m) => m.to === move.to && m.captured);
     for (const capture of captures) {
+      const accepted = new Chess(after.fen());
       if (
-        replyMove &&
-        (replyMove.from !== capture.from ||
-          replyMove.to !== capture.to ||
-          replyMove.color === mover)
+        !accepted.move({
+          from: capture.from,
+          to: capture.to,
+          promotion: capture.promotion || "q",
+        }) ||
+        accepted.in_checkmate()
       )
         continue;
-      const test = new Chess(after.fen());
-      if (!test.move({ from: capture.from, to: capture.to, promotion: capture.promotion || "q" }))
+      const recaptures = accepted
+        .moves({ verbose: true })
+        .filter((reply) => reply.color === mover && reply.to === capture.to && reply.captured);
+      if (recaptures.length) {
+        let bestBalance = -Infinity;
+        for (const recapture of recaptures) {
+          const continuation = new Chess(accepted.fen());
+          if (
+            continuation.move({
+              from: recapture.from,
+              to: recapture.to,
+              promotion: recapture.promotion || "q",
+            })
+          )
+            bestBalance = Math.max(bestBalance, materialBalance(continuation, mover));
+        }
+        if (bestBalance < baseline - 0.5) return true;
         continue;
-      /* If the actual continuation leaves the capturing piece on the offered square and the mover can immediately take it back, this is a defended piece, not a sound sacrifice. */ const continuedPiece =
-        replyPosition && replyPosition.get(move.to);
-      if (
-        continuedPiece &&
-        continuedPiece.color !== mover &&
-        replyPosition
-          .moves({ verbose: true })
-          .some((reply) => reply.color === mover && reply.to === move.to && reply.captured)
-      )
-        continue;
-      if (materialBalance(test, mover) - baseline < -0.5) return true;
+      }
+      if (materialBalance(accepted, mover) - baseline < -0.5) return true;
     }
     return false;
   }
