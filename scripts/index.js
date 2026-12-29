@@ -7461,6 +7461,16 @@ window.openOnlineRanked = async function () {
     renderSaved();
     show("games");
   };
+  $("savedRailPlay").onclick = () => $("openPlay").click();
+  $("savedRailGames").onclick = () => {
+    renderSaved();
+    show("games");
+  };
+  $("savedRailPublished").onclick = () => $("openPublished").click();
+  $("savedRailOngoing").onclick = () => $("openOngoing").click();
+  $("savedRailSettings").onclick = () => {
+    location.href = "/profile.html";
+  };
   $("homeAllGames").onclick = () => {
     renderSaved();
     show("games");
