@@ -5,7 +5,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#18191b"><link rel="icon" type="image/svg+xml" href="/chessite-king-tilted-transparent.svg?v=1">
 <title>CHESSITE</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js" crossorigin="anonymous"></script>
-<link rel="stylesheet" href="/styles/index.css?v=analysis-badges-larger-4">
+<link rel="stylesheet" href="/styles/index.css?v=chess-dashboard-1">
 <link id="siteThemeStylesheet" rel="stylesheet" href="/originalstyle.css?v=classic-themes-1"><script>(()=>{const allowed=["classic","red","green","pink","purple","ocean","sunset","midnight","dynamic"];const apply=t=>document.documentElement.dataset.siteTheme=allowed.includes(t)?t:"classic";apply(localStorage.getItem("chessite-site-theme"));fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(d?.user?.site_theme)apply(d.user.site_theme)}).catch(()=>{});})();</script><style>.live-analysis{margin-top:14px;padding-top:12px;border-top:1px solid var(--line)}.live-analysis-content{margin-top:10px}.live-best-line{font-size:13px;line-height:1.45;color:var(--text)}.live-analysis-eval-column{margin-right:0}</style>
 
 
@@ -17,7 +17,48 @@
 <body>
 <header class="topbar"><div class="brand">CHESS<span>ITE</span></div></header>
 <main>
-<section id="home" class="screen"><div class="hero"><h1>CHESSITE<span style="color:var(--accent)">.</span></h1></div><div class="home-layout"><div class="menu-grid"><button class="menu-card" id="openPlay"><div class="symbol">♟</div><div><strong>Play</strong></div></button><button class="menu-card" id="openGames"><div class="symbol">▤</div><div><strong>View Games</strong></div></button><button class="menu-card" id="openPublished"><div class="symbol">☁</div><div><strong>Published Games</strong></div></button><button class="menu-card" id="openOngoing"><div class="symbol">◉</div><div><strong>Ongoing Games</strong></div></button><button class="menu-card" id="openProfile" onclick="location.href='/profile.html'"><div class="symbol">⚙</div><div><strong>Profile Settings</strong></div></button></div><section class="home-recent"><div class="home-recent-head"><h2>Recent games</h2><button class="back" id="homeAllGames" type="button">View all →</button></div><div id="homeRecentList" class="home-recent-list"></div></section></div></section>
+<section id="home" class="screen home-dashboard">
+  <aside class="dashboard-rail">
+    <div class="rail-label">CHESSITE</div>
+    <button class="rail-link active" id="openPlay" type="button"><span>♟</span> Play</button>
+    <button class="rail-link" id="openGames" type="button"><span>▤</span> Games</button>
+    <button class="rail-link" id="openPublished" type="button"><span>☁</span> Published</button>
+    <button class="rail-link" id="openOngoing" type="button"><span>◉</span> Watch</button>
+    <div class="rail-divider"></div>
+    <button class="rail-link" id="openProfile" type="button" onclick="location.href='/profile.html'"><span>⚙</span> Settings</button>
+    <div class="rail-spacer"></div>
+    <div class="rail-note">Your chess. Your board.</div>
+  </aside>
+  <div class="dashboard-main">
+    <div class="dashboard-welcome">
+      <div><div class="dashboard-kicker">YOUR CHESS HUB</div><h1>Play chess.</h1><p>Start a game, sharpen your tactics, or explore the community.</p></div>
+      <div class="dashboard-mark">♞</div>
+    </div>
+    <div class="dashboard-tabs" aria-label="Main sections">
+      <button class="dashboard-tab active" id="dashboardPlayTab" type="button">Play</button>
+      <button class="dashboard-tab" id="dashboardGamesTab" type="button">Games</button>
+      <button class="dashboard-tab" id="dashboardWatchTab" type="button">Watch</button>
+    </div>
+    <div class="dashboard-content">
+      <div class="dashboard-primary">
+        <button class="feature-play" id="dashboardStartPlay" type="button">
+          <span class="feature-icon">♟</span><span class="feature-copy"><small>READY WHEN YOU ARE</small><strong>Play chess</strong><span>Choose a game mode and get on the board.</span></span><span class="feature-arrow">›</span>
+        </button>
+        <div class="dashboard-section-head"><h2>Explore CHESSITE</h2><span>YOUR NEXT MOVE</span></div>
+        <div class="dashboard-action-grid">
+          <button class="dashboard-action" id="dashboardPuzzles" type="button"><span class="action-icon">♕</span><strong>Puzzles</strong><small>Train your tactics</small><span class="action-arrow">›</span></button>
+          <button class="dashboard-action" id="dashboardWatch" type="button"><span class="action-icon">◉</span><strong>Watch games</strong><small>Follow live games</small><span class="action-arrow">›</span></button>
+          <button class="dashboard-action" id="dashboardLibrary" type="button"><span class="action-icon">▤</span><strong>Game library</strong><small>Review saved games</small><span class="action-arrow">›</span></button>
+        </div>
+        <section class="home-recent dashboard-recent"><div class="home-recent-head"><h2>Recent games</h2><button class="back" id="homeAllGames" type="button">View all <span>→</span></button></div><div id="homeRecentList" class="home-recent-list"></div></section>
+      </div>
+      <aside class="dashboard-side">
+        <div class="side-panel"><div class="side-panel-head"><span>QUICK ACCESS</span><span class="side-live-dot"></span></div><button class="side-action" id="dashboardPublished"><span>☁</span><span><strong>Published games</strong><small>Games shared by players</small></span><b>›</b></button><button class="side-action" id="dashboardOngoing"><span>◉</span><span><strong>Ongoing games</strong><small>See games in progress</small></span><b>›</b></button></div>
+        <div class="dashboard-tip"><span class="tip-icon">✦</span><strong>Make your next move count.</strong><p>Play a quick game or solve a puzzle to keep your chess sharp.</p></div>
+      </aside>
+    </div>
+  </div>
+</section>
 <section id="modes" class="screen hidden"><div class="section-head"><div><h2>Play</h2></div><button class="back" data-home>← Back</button></div><div class="mode-list play-mode-choices">
 <button class="mode-option" id="chooseOffline" type="button"><span class="mode-icon">♙</span><span><strong>Offline</strong></span><span class="mode-arrow">›</span></button>
 <button class="mode-option" data-mode="online" type="button"><span class="mode-icon">♜</span><span><strong>Online</strong></span><span class="mode-arrow">›</span></button>
