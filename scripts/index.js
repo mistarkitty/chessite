@@ -5825,10 +5825,10 @@ window.openOnlineRanked = async function () {
           return;
         const g = variationPosition(v, i),
           fen = g.fen();
-        if (v.analysis[i] && v.analysis[i].fen === fen) continue;
+        if (v.analysis[i] && v.analysis[i].fen === fen && v.analysis[i].white) continue;
         const r = terminalAnalysisResult(fen, depth) || (await engineSearch(fen, depth, 20, 1));
-        const score = scoreFromInfo(r.info, g.turn()),
-          mate = mateFromInfo(r.info, g.turn());
+        const score = scoreFromResult(r, g.turn()),
+          mate = mateFromResult(r, g.turn());
         const best = new Chess(fen),
           bm =
             r.best && r.best !== "(none)"
@@ -5838,7 +5838,7 @@ window.openOnlineRanked = async function () {
                   promotion: r.best[4] || "q",
                 })
               : null;
-        v.analysis[i] = { fen, score, mate, best: bm ? bm.san : "—", uci: r.best || null };
+        v.analysis[i] = { fen, score, mate, white: true, best: bm ? bm.san : "—", uci: r.best || null };
         if (i > 0) {
           const prev = v.analysis[i - 1],
             move = v.moves[i - 1],
@@ -6539,7 +6539,7 @@ window.openOnlineRanked = async function () {
         .some((reply) => reply.color !== capturer && reply.to === capture.to && reply.captured);
       if (!immediateRecapture && materialBalance(test, capturer) - baseline >= 1.5) return true;
       /* Material alone is not enough when the capturing piece can be won by a later tactic, so verify borderline cases with local Stockfish. */ const result =
-        await localPostGameSearch(test.fen(), Math.max(depth, 26), 1);
+        await localPostGameSearch(test.fen(), depth, 1);
       const score = scoreFromInfo(result.info, test.turn());
       if (score === null) continue;
       const winningScore = score * (test.turn() === capturer ? 1 : -1);
@@ -6866,15 +6866,17 @@ window.openOnlineRanked = async function () {
           const mover = move.color === "w" ? 1 : -1;
           const wasAlreadyMated = preMate !== null && preMate * mover < 0;
           const allowsMate = postMate !== null && postMate * mover < 0;
-          if (allowsMate && !wasAlreadyMated) {
-            loss = 5;
-          } else if (pre === null || post === null) {
-            loss = 0;
-          } else {
-            loss = Math.min(10, Math.max(0, before.turn() === "w" ? pre - post : post - pre));
-          }
           const playedUci = move.from + move.to + (move.promotion || ""),
             same = !!bestUci && bestUci === playedUci;
+          // Cap scores so +15 -> "mate" (stored as 10) isn't counted as a loss.
+          const cap = (v) => Math.max(-10, Math.min(10, v));
+          if (same) {
+            loss = 0; // the engine's own best move can't lose evaluation
+          } else if (allowsMate && !wasAlreadyMated) {
+            loss = 5;
+          } else {
+            loss = Math.max(0, (cap(pre) - cap(post)) * mover);
+          }
           const replyMove = reviewMoves[i + 1];
           const replyPosition = replyMove ? replayAt(i + 2) : null;
           const matingDeflection = isMatingDeflection(before, move, replyMove, postMate);
@@ -6919,12 +6921,16 @@ window.openOnlineRanked = async function () {
             !(postMate !== null && postMate * mover > 0) &&
             loss >= 0.75;
           const missedWinningCapture = !!(bestMove && bestMove.captured && loss >= 1.0);
-          const missedMajorCapture = await hasMissedSafeMajorCapture(before, move, depth);
+          // A "miss" has to actually cost something.
+          const costly = !same && loss >= 0.75;
+          const missedMajorCapture =
+            costly && (await hasMissedSafeMajorCapture(before, move, depth));
           const missedTactic =
-            (bestWinsImmediately && !after.in_checkmate()) ||
-            missedForcedMate ||
-            missedWinningCapture ||
-            missedMajorCapture;
+            costly &&
+            ((bestWinsImmediately && !after.in_checkmate()) ||
+              missedForcedMate ||
+              missedWinningCapture ||
+              missedMajorCapture);
           const baseGrade = classify(
             loss,
             { ...move, color: before.turn() },
@@ -6941,7 +6947,7 @@ window.openOnlineRanked = async function () {
           );
           const isBookMove = openingBookMoveAt(reviewMoves, i, reviewGame && reviewGame.startFen);
           const priorityGrade = ["Brilliant", "Great"].includes(baseGrade);
-          const candidateGrade = unansweredCapture ? "Blunder" : missedTactic ? "Miss" : baseGrade;
+          const candidateGrade = unansweredCapture && !same && loss > 0.65 ? "Blunder" : missedTactic ? "Miss" : baseGrade;
           grade = isBookMove ? "Book" : priorityGrade ? baseGrade : candidateGrade;
         } catch (e) {
           throw new Error(
