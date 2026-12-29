@@ -426,13 +426,13 @@ body.puzzle-mode #resign {
 
 /* Shared dashboard design system for every non-home screen. */
 :root{
-  --dashboard-bg:#1b1e22;
-  --dashboard-surface:#22272d;
-  --dashboard-card:#24292f;
-  --dashboard-card-hover:#2b323a;
-  --dashboard-border:#373e47;
-  --dashboard-blue:#8ab4f8;
-  --dashboard-blue-soft:#b8d2fa;
+  --dashboard-bg:var(--bg);
+  --dashboard-surface:var(--panel);
+  --dashboard-card:var(--panel);
+  --dashboard-card-hover:var(--panel-raised);
+  --dashboard-border:var(--line);
+  --dashboard-blue:var(--accent);
+  --dashboard-blue-soft:color-mix(in srgb,var(--accent) 72%,white);
 }
 body{background:var(--dashboard-bg)}
 .topbar{background:#17191c;border-color:#30343a}
@@ -650,9 +650,9 @@ body{background:var(--dashboard-bg)}
   background:#171c21;
 }
 .screen:not(.home-dashboard) .clock.active{
-  border-color:var(--dashboard-green);
+  border-color:var(--accent);
   color:#c7dcff;
-  outline:1px solid var(--dashboard-green);
+  outline:1px solid var(--accent);
 }
 .screen:not(.home-dashboard) .opening-card,
 .screen:not(.home-dashboard) .puzzle-prompt,
