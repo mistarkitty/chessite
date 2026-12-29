@@ -5866,7 +5866,9 @@ window.openOnlineRanked = async function () {
           const after = variationPosition(v, i),
             reply = v.moves[i],
             replyPosition = i < v.moves.length ? variationPosition(v, i + 1) : null;
-          const matingDeflection = isMatingDeflection(before, move, reply, mate);
+          const matingDeflection =
+            isPieceSacrifice(before, variationPosition(v, i), move) &&
+            isMatingDeflection(before, move, reply, mate);
           const stalemateSacrifice = isStalemateSacrifice(after, { ...move, color: before.turn() });
           const sacrificed =
             isPieceSacrifice(
@@ -5923,7 +5925,9 @@ window.openOnlineRanked = async function () {
           const after = variationPosition(v, i + 1),
             reply = v.moves[i + 1],
             replyPosition = i + 1 < v.moves.length ? variationPosition(v, i + 2) : null;
-          const matingDeflection = isMatingDeflection(before, move, reply, next.mate);
+          const matingDeflection =
+            isPieceSacrifice(before, variationPosition(v, i + 1), move) &&
+            isMatingDeflection(before, move, reply, next.mate);
           const stalemateSacrifice = isStalemateSacrifice(after, { ...move, color: before.turn() });
           const sacrificed =
             isPieceSacrifice(
@@ -6684,9 +6688,10 @@ window.openOnlineRanked = async function () {
     const mover = move.color === "w" ? 1 : -1;
     const after = postScore === null ? null : postScore * mover;
     const tacticalMate = !!mateCombination && loss <= 0.5;
-    const soundDecisiveSacrifice = sacrifice && loss <= 0.25 && after !== null && after >= 1.5;
+    // Any real sacrifice counts unless it loses enough to be a Blunder.
+    const soundSacrifice = sacrifice && loss <= 1.5;
     if (stalemateSacrifice || tacticalAcceptance) return "Brilliant";
-    if (soundDecisiveSacrifice || (sacrifice && tacticalMate)) return "Brilliant";
+    if (soundSacrifice || (sacrifice && tacticalMate)) return "Brilliant";
     if (legalCount === 1) return "Forced";
     if (greatMove && !sacrifice) return "Great";
     if (same) return "Best";
@@ -6886,16 +6891,20 @@ window.openOnlineRanked = async function () {
           }
           const replyMove = reviewMoves[i + 1];
           const replyPosition = replyMove ? replayAt(i + 2) : null;
-          const matingDeflection = isMatingDeflection(before, move, replyMove, postMate);
+          // Nothing counts as a sacrifice unless taking the piece really wins material.
+          const offersMaterial = isPieceSacrifice(before, after, move);
+          const matingDeflection =
+            offersMaterial && isMatingDeflection(before, move, replyMove, postMate);
           const stalemateSacrifice = isStalemateSacrifice(after, move);
           const sacrificed =
             isPieceSacrifice(before, after, move, replyMove, replyPosition) ||
             matingDeflection ||
             stalemateSacrifice;
-          const tacticalAcceptance = await isForcedMateAfterAcceptance(after, move, depth);
+          const tacticalAcceptance =
+            offersMaterial && (await isForcedMateAfterAcceptance(after, move, depth));
           const soundDecisiveSacrifice =
             sacrificed &&
-            (tacticalAcceptance || (loss <= 0.25 && post * (move.color === "w" ? 1 : -1) >= 1.5));
+            (tacticalAcceptance || loss <= 1.5);
           const unansweredCapture =
             !soundDecisiveSacrifice &&
             !tacticalAcceptance &&
@@ -6953,11 +6962,13 @@ window.openOnlineRanked = async function () {
             tacticalAcceptance
           );
           const isBookMove = openingBookMoveAt(reviewMoves, i, reviewGame && reviewGame.startFen);
-          const priorityGrade = ["Brilliant", "Great"].includes(baseGrade);
           // Walking into mate, or throwing yourself into a lost position,
           // is a Blunder even if something was also missed along the way.
           const hungTheGame =
-            !same && ((allowsMate && !wasAlreadyMated) || (loss > 1.5 && post * mover <= -1.5));
+            !same &&
+            ((allowsMate && !wasAlreadyMated) || (loss > 1.5 && post * mover <= -1.5));
+          // A move that hangs the game can never be Brilliant or Great.
+          const priorityGrade = !hungTheGame && ["Brilliant", "Great"].includes(baseGrade);
           const candidateGrade = hungTheGame
             ? "Blunder"
             : unansweredCapture && !same && loss > 0.65
