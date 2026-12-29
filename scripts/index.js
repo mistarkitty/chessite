@@ -7058,6 +7058,15 @@ window.openOnlineRanked = async function () {
     show("ongoing");
     renderOngoingGames();
   };
+  $("dashboardStartPlay").onclick = () => $("openPlay").click();
+  $("dashboardPuzzles").onclick = startPuzzleMode;
+  $("dashboardWatch").onclick = () => $("openOngoing").click();
+  $("dashboardLibrary").onclick = () => $("openGames").click();
+  $("dashboardPublished").onclick = () => $("openPublished").click();
+  $("dashboardOngoing").onclick = () => $("openOngoing").click();
+  $("dashboardGamesTab").onclick = () => $("openGames").click();
+  $("dashboardWatchTab").onclick = () => $("openOngoing").click();
+  $("dashboardPlayTab").onclick = () => $("openPlay").click();
   $("refreshOngoing").onclick = renderOngoingGames;
   $("ongoingFilter").onchange = renderOngoingGames;
   $("ongoingSort").onchange = renderOngoingGames;
