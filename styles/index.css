@@ -1082,3 +1082,74 @@ html[data-site-theme] #games .section-head .back:hover{
   border-color:var(--accent)!important;
   color:var(--accent)!important;
 }
+
+
+.saved-games-screen{
+  display:grid;
+  grid-template-columns:210px minmax(0,1fr);
+  align-items:stretch;
+  gap:0;
+  width:100%;
+  max-width:none;
+  min-height:calc(100vh - 66px);
+  padding:0;
+}
+.saved-games-rail{
+  position:relative;
+  top:auto;
+  min-height:calc(100vh - 66px);
+}
+.saved-games-main{
+  width:100%;
+  min-width:0;
+  max-width:1320px;
+  margin:0 auto;
+  padding:34px clamp(18px,3.4vw,54px) 52px;
+}
+.saved-games-main>.section-head{
+  margin-bottom:22px;
+  padding-bottom:18px;
+  border-bottom:1px solid var(--line);
+}
+.saved-games-main>.section-head h2{
+  color:var(--text);
+  font-size:30px;
+  letter-spacing:-.04em;
+  margin:4px 0;
+}
+@media(max-width:980px){
+  .saved-games-screen{grid-template-columns:72px minmax(0,1fr)}
+  .saved-games-rail{padding:22px 8px}
+  .saved-games-rail .rail-label{font-size:0;padding:0 0 18px;text-align:center}
+  .saved-games-rail .rail-label:after{content:"C";font-size:16px}
+  .saved-games-rail .rail-link{justify-content:center;padding:12px 5px;font-size:0}
+  .saved-games-rail .rail-link span{font-size:21px}
+  .saved-games-rail .rail-divider{margin:10px 3px}
+}
+@media(max-width:640px){
+  .saved-games-screen{grid-template-columns:1fr;min-height:0}
+  .saved-games-rail{
+    min-height:0;
+    position:sticky;
+    top:66px;
+    z-index:40;
+    flex-direction:row;
+    padding:7px 9px;
+    border-right:0;
+    border-bottom:1px solid var(--line);
+    overflow-x:auto;
+  }
+  .saved-games-rail .rail-label,
+  .saved-games-rail .rail-divider,
+  .saved-games-rail .rail-spacer{display:none}
+  .saved-games-rail .rail-link{
+    justify-content:center;
+    white-space:nowrap;
+    padding:9px 12px;
+    font-size:12px;
+    gap:7px;
+  }
+  .saved-games-rail .rail-link span{font-size:16px;width:auto}
+  .saved-games-main{padding:20px 14px 34px}
+  .saved-games-main>.section-head{align-items:flex-start;flex-wrap:wrap}
+}
