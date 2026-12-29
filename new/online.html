@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(()=>{const host=window.location.hostname.toLowerCase();if(host.endsWith(".pages.dev")){window.location.replace("https://chessite.org"+window.location.pathname+window.location.search+window.location.hash);}})();</script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#18191b"><link rel="icon" type="image/svg+xml" href="/chessite-king-tilted-transparent.svg?v=1">
+<title>CHESSITE | Online Ranked</title>
+<link rel="stylesheet" href="/styles/online.css?v=board-annotations-1">
+<link id="siteThemeStylesheet" rel="stylesheet" href="/originalstyle.css?v=classic-themes-1"><script>(()=>{const allowed=["classic","red","green","pink","purple","ocean","sunset","midnight","dynamic"];const apply=t=>document.documentElement.dataset.siteTheme=allowed.includes(t)?t:"classic";apply(localStorage.getItem("chessite-site-theme"));fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(d?.user?.site_theme)apply(d.user.site_theme)}).catch(()=>{});})();</script>
+
+
+<link rel="stylesheet" href="/styles/credits.css?v=discord-footer-2">
+<link rel="stylesheet" href="/styles/theme.css?v=global-theme-1">
+<link rel="stylesheet" href="/styles/shell.css?v=1">
+</head>
+<body>
+<a class="back-link" href="/">← Back</a>
+<main>
+<div id="lobby">
+<h1>Play Online</h1>
+<div class="grid">
+<section class="panel" id="rankedPanel">
+<h2>Find a player</h2>
+<div class="field"><label for="timeControl">Time control</label><select id="timeControl"><optgroup label="Bullet"><option value="1+0">1 + 0</option><option value="1+1">1 + 1</option><option value="2+1">2 + 1</option><option value="2+0">2 + 0</option></optgroup><optgroup label="Blitz"><option value="3+0">3 + 0</option><option value="3+2">3 + 2</option><option value="5+0" selected>5 + 0</option><option value="5+3">5 + 3</option></optgroup><optgroup label="Rapid"><option value="10+0">10 + 0</option><option value="10+5">10 + 5</option><option value="15+10">15 + 10</option></optgroup><optgroup label="Ultrabullet"><option value="10s+1">10s + 1s</option><option value="10s+0">10s + 0s</option><option value="30s+1s">30s + 1s</option><option value="30s+0s">30s + 0s</option><option value="15s+2s">15s + 2s</option><option value="15s+0s">15s + 0s</option></optgroup><optgroup label="Classical"><option value="1h+0">1h + 0</option><option value="30m+1">30 + 1</option><option value="30m+0">30 + 0</option><option value="inf">Infinite</option></optgroup></select></div>
+<label class="field" style="display:flex;align-items:center;gap:9px"><input type="checkbox" id="rankedMode" checked style="width:auto"> Ranked</label>
+<div class="actions"><button class="btn" id="queueBtn" type="button" disabled>Find opponent</button><button class="btn alt hidden" id="leaveBtn" type="button">Cancel search</button></div>
+<div class="status" id="queueStatus">Sign in through Profile Settings to play ranked.</div><button class="btn alt hidden" id="blunderfishFallbackBtn" type="button">Play Blunderfish · Unranked</button><div id="matchInfo" class="match hidden"></div>
+<div class="status" id="notice" role="status">Sign in through <a href="/profile.html">Profile Settings</a> to play ranked.</div><h2 style="margin-top:22px">Challenge a player</h2><div class="field"><label for="challengeUsername">Username</label><input id="challengeUsername" maxlength="20" autocomplete="off" placeholder="Enter username"></div><div class="field"><label for="challengeFen">Starting FEN (optional)</label><textarea id="challengeFen" rows="2" placeholder="Leave blank for the standard starting position"></textarea></div><button class="btn alt" id="sendChallengeBtn" type="button">Send challenge</button><div class="muted" id="challengeStatus" role="status"></div>
+<h2 style="margin-top:24px">Puzzle Battles</h2>
+<div class="muted">Solve as many shared puzzles as you can in three minutes. Three mistakes ends your run.</div>
+<div class="actions"><button class="btn" id="puzzleBattleJoinBtn" type="button" disabled>Find battle</button><button class="btn alt hidden" id="puzzleBattleCancelBtn" type="button">Cancel search</button></div>
+<div class="status" id="puzzleBattleQueueStatus">Sign in to find a Puzzle Battle opponent.</div>
+
+</section>
+<section class="panel"><h2>Leaderboard</h2><div class="field"><label for="leaderboardCategory">Rating category</label><select id="leaderboardCategory"><option value="rapid">Rapid</option><option value="blitz" selected>Blitz</option><option value="bullet">Bullet</option><option value="ultrabullet">Ultrabullet</option><option value="classical">Classical</option><option value="puzzle">Puzzle Elo</option><option value="puzzlebattle">Puzzle Battle</option></select></div><table class="table"><thead><tr><th>#</th><th>Player</th><th>W-L-D</th><th>Rating</th></tr></thead><tbody id="leaderboard"><tr><td colspan="4" class="muted">Loading leaderboard…</td></tr></tbody></table></section>
+</div></div>
+<section id="puzzleBattleView" class="hidden">
+<h1>Puzzle Battle</h1>
+<div class="battle-head"><div><strong id="battleOpponentName">Opponent</strong><div class="muted" id="battleOpponentRating"></div></div><div class="battle-clock" id="battleTimer">03:00</div></div>
+<div class="battle-layout"><div><div class="battle-board" id="battleBoard" aria-label="Puzzle Battle board"></div></div>
+<aside class="panel battle-side"><div class="battle-scores"><div><span id="battleYourIdentity">You</span><strong id="battleYourScore">0 solved</strong><small id="battleYourRating">1000</small></div><div><span id="battleTheirIdentity">Opponent</span><strong id="battleTheirScore">0 solved</strong><small id="battleTheirRating">1000</small></div></div>
+<div class="status" id="battlePrompt">Solve the position.</div><div class="muted" id="battlePuzzleCount">Puzzle 1</div><div class="muted" id="battleMistakes">Mistakes: 0 / 3</div><div class="status" id="battleStatus">Battle starting…</div>
+<div class="actions"><button class="btn alt" id="battleLeaveBtn" type="button">Leave battle</button></div></aside></div>
+</section>
+<section id="gameView" class="hidden"><h1 id="gameTitle">Game</h1><p class="sub" id="gameSubtitle"></p>
+<div class="game-layout"><div class="game-board-area"><div class="board-wrap"><div class="player-card"><div class="clock" id="opponentClock">05:00</div><div class="player-strip"><div class="player-dot" id="opponentAvatar">?</div><span class="player-name" id="opponentName">Opponent</span><span class="tiny player-rating" id="opponentRating"></span><span class="player-turn" id="opponentTurn"></span></div><div class="material-strip" id="opponentMaterial" aria-label="Opponent material advantage"></div></div><div class="board" id="board" aria-label="Chess board"></div><div class="player-card"><div class="clock" id="myClock">05:00</div><div class="material-strip" id="myMaterial" aria-label="Your material advantage"></div><div class="player-strip"><div class="player-dot" id="myPlayerAvatar">?</div><span class="player-name" id="myPlayerName">You</span><span class="tiny player-rating" id="myPlayerRating"></span><span class="player-turn" id="myTurn"></span></div></div></div></div>
+<aside class="panel game-side"><div class="muted" id="mySide"></div><div class="actions"><button class="btn alt" id="resignBtn" type="button">Resign</button><button class="btn alt hidden" id="claimWinBtn" type="button" disabled>Claim win</button><button class="btn alt" id="backBtn" type="button">Back to lobby</button></div><div class="muted" id="claimWinStatus"></div><div class="result hidden" id="gameResult"></div><h2 style="margin-top:18px">Moves</h2><div class="moves" id="moveList"></div></aside></div></section>
+<div class="result-overlay hidden" id="resultOverlay" role="dialog" aria-modal="true" aria-labelledby="resultTitle"><div class="result-dialog"><div class="result-kicker" id="resultKicker">Game over</div><h2 id="resultTitle">You won</h2><div class="result-detail" id="resultDetail"></div><div class="result-saved" id="resultSaved">This ranked game has been saved to your game library.</div><div class="actions"><button class="btn" id="resultBackBtn" type="button">Back to lobby</button></div></div></div>
+</main>
+<footer class="site-footer">
+<div class="site-footer-top">
+<details>
+<summary>Credits &amp; licenses</summary>
+<div class="site-footer-content">
+<h2>Chess piece artwork</h2>
+<ul>
+<li>Cburnett: Colin M. L. Burnett. The original artwork is licensed under <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a> via <a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces" target="_blank" rel="noopener">Wikimedia Commons</a>. The Lichess-distributed SVG set is listed under <a href="https://www.gnu.org/licenses/old-licenses/gpl-2.0.html" target="_blank" rel="noopener">GPL-2.0-or-later</a> in <a href="https://github.com/lichess-org/lila/blob/master/COPYING.md" target="_blank" rel="noopener">Lichess's artwork credits</a>.</li>
+<li>Chessnut: <a href="https://github.com/LexLuengas/chessnut-pieces" target="_blank" rel="noopener">Alexis Luengas</a>, Copyright 2015, <a href="/assets/pieces/chessnut/LICENSE.txt" target="_blank" rel="noopener">Apache License 2.0</a>. The unmodified SVGs are from <a href="https://github.com/lichess-org/lila/tree/master/public/piece/chessnut" target="_blank" rel="noopener">Lichess</a>.</li>
+<li>Celtic and Fantasy: <a href="https://github.com/maurimo/chess-art" target="_blank" rel="noopener">Maurizio Monge</a>, <a href="https://github.com/maurimo/chess-art/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>.</li>
+<li>Governor: <a href="https://github.com/lichess-org/lila" target="_blank" rel="noopener">Lichess (Lila) authors</a>, <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">AGPL-3.0-or-later</a>.</li>
+<li>Kosal: <a href="https://github.com/philatype/kosal" target="_blank" rel="noopener">Kosal Sen (Philatype)</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</li>
+<li>Pixel: therealqtpi, <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">AGPL-3.0-or-later</a>.</li>
+</ul>
+<p>Piece-set credits and license information are based on the individual creators' published terms and the <a href="https://github.com/lichess-org/lila/blob/master/COPYING.md" target="_blank" rel="noopener">Lichess artwork credits</a>.</p>
+<h2>Chess engine</h2>
+<p><a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener">Stockfish</a> and <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">Stockfish.js</a>, version 19.0.2. Copyright belongs to their respective contributors. Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL-3.0</a>.</p>
+<p class="credits-note">Chessite is an independent project and is not affiliated with Lichess or the Stockfish project.</p>
+</div>
+</details>
+<p class="site-footer-discord"><a href="https://discord.gg/cd5QAgrUk6" target="_blank" rel="noopener noreferrer">Join the CHESSITE Discord</a></p>
+</div>
+</footer>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js" crossorigin="anonymous"></script>
+<script src="/scripts/online.js?v=board-annotations-1"></script>
+<script src="/scripts/challenge.js"></script>
+<script src="/scripts/shell.js?v=1"></script>
+<div id="promotion" class="promotion hidden" role="dialog" aria-modal="true" aria-label="Choose pawn promotion"><div class="promotion-box" id="promotionChoices"></div></div>
+</body></html>

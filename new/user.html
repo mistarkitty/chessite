@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<script>(()=>{const host=window.location.hostname.toLowerCase();if(host.endsWith(".pages.dev")){window.location.replace("https://chessite.org"+window.location.pathname+window.location.search+window.location.hash);}})();</script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#18191b"><link rel="icon" type="image/svg+xml" href="/chessite-king-tilted-transparent.svg?v=1">
+<title>CHESSITE | Player Profile</title>
+<link rel="stylesheet" href="/styles/user.css?v=rating-history-1">
+<link id="siteThemeStylesheet" rel="stylesheet" href="/originalstyle.css?v=classic-themes-1"><script>(()=>{const allowed=["classic","red","green","pink","purple","ocean","sunset","midnight","dynamic"];const apply=t=>document.documentElement.dataset.siteTheme=allowed.includes(t)?t:"classic";apply(localStorage.getItem("chessite-site-theme"));fetch("/api/auth/me",{credentials:"same-origin",cache:"no-store"}).then(r=>r.ok?r.json():null).then(d=>{if(d?.user?.site_theme)apply(d.user.site_theme)}).catch(()=>{});})();</script>
+
+
+<link rel="stylesheet" href="/styles/credits.css?v=discord-footer-2">
+<link rel="stylesheet" href="/styles/theme.css?v=global-theme-1">
+<link rel="stylesheet" href="/styles/shell.css?v=1">
+</head>
+<body>
+<a class="back" href="/online.html">← Chessite</a>
+<main><h1>Player profile</h1><section class="panel" id="profile"><div class="status">Loading profile…</div></section></main>
+<footer class="site-footer">
+<div class="site-footer-top">
+<details>
+<summary>Credits &amp; licenses</summary>
+<div class="site-footer-content">
+<h2>Chess piece artwork</h2>
+<ul>
+<li>Cburnett: Colin M. L. Burnett. The original artwork is licensed under <a href="https://creativecommons.org/licenses/by-sa/3.0/" target="_blank" rel="noopener">CC BY-SA 3.0</a> via <a href="https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces" target="_blank" rel="noopener">Wikimedia Commons</a>. The Lichess-distributed SVG set is listed under <a href="https://www.gnu.org/licenses/old-licenses/gpl-2.0.html" target="_blank" rel="noopener">GPL-2.0-or-later</a> in <a href="https://github.com/lichess-org/lila/blob/master/COPYING.md" target="_blank" rel="noopener">Lichess's artwork credits</a>.</li>
+<li>Chessnut: <a href="https://github.com/LexLuengas/chessnut-pieces" target="_blank" rel="noopener">Alexis Luengas</a>, Copyright 2015, <a href="/assets/pieces/chessnut/LICENSE.txt" target="_blank" rel="noopener">Apache License 2.0</a>. The unmodified SVGs are from <a href="https://github.com/lichess-org/lila/tree/master/public/piece/chessnut" target="_blank" rel="noopener">Lichess</a>.</li>
+<li>Celtic and Fantasy: <a href="https://github.com/maurimo/chess-art" target="_blank" rel="noopener">Maurizio Monge</a>, <a href="https://github.com/maurimo/chess-art/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a>.</li>
+<li>Governor: <a href="https://github.com/lichess-org/lila" target="_blank" rel="noopener">Lichess (Lila) authors</a>, <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">AGPL-3.0-or-later</a>.</li>
+<li>Kosal: <a href="https://github.com/philatype/kosal" target="_blank" rel="noopener">Kosal Sen (Philatype)</a>, <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">CC BY 4.0</a>.</li>
+<li>Pixel: therealqtpi, <a href="https://www.gnu.org/licenses/agpl-3.0.html" target="_blank" rel="noopener">AGPL-3.0-or-later</a>.</li>
+</ul>
+<p>Piece-set credits and license information are based on the individual creators' published terms and the <a href="https://github.com/lichess-org/lila/blob/master/COPYING.md" target="_blank" rel="noopener">Lichess artwork credits</a>.</p>
+<h2>Chess engine</h2>
+<p><a href="https://github.com/official-stockfish/Stockfish" target="_blank" rel="noopener">Stockfish</a> and <a href="https://github.com/nmrugg/stockfish.js" target="_blank" rel="noopener">Stockfish.js</a>, version 19.0.2. Copyright belongs to their respective contributors. Licensed under <a href="https://www.gnu.org/licenses/gpl-3.0.html" target="_blank" rel="noopener">GNU GPL-3.0</a>.</p>
+<p class="credits-note">Chessite is an independent project and is not affiliated with Lichess or the Stockfish project.</p>
+</div>
+</details>
+<p class="site-footer-discord"><a href="https://discord.gg/cd5QAgrUk6" target="_blank" rel="noopener noreferrer">Join the CHESSITE Discord</a></p>
+</div>
+</footer>
+<script src="/scripts/user.js?v=rating-history-1"></script>
+<script src="/scripts/challenge.js"></script>
+<script src="/scripts/shell.js?v=1"></script>
+</body></html>

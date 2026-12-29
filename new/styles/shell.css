@@ -1,0 +1,34 @@
+/* Shared layout taken from the home page. Uses theme.css variables only. */
+body.has-shell{margin:0;display:grid;grid-template-columns:218px minmax(0,1fr);grid-template-rows:auto 1fr;align-content:start;min-height:100vh}
+.has-shell>*{grid-column:2;min-width:0}
+.has-shell>.dashboard-rail{grid-column:1;grid-row:1/span 20;box-sizing:border-box;position:sticky;top:0;height:100vh;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:7px;padding:28px 14px 20px;border-right:1px solid var(--line)}
+.has-shell>.dashboard-rail .rail-label{font-size:11px;font-weight:800;letter-spacing:.16em;padding:0 13px 14px}
+.has-shell>.dashboard-rail .rail-link{display:flex;align-items:center;gap:13px;width:100%;box-sizing:border-box;padding:12px 13px;border:0;text-align:left;text-decoration:none;font:650 14px/1.3 Inter,system-ui,sans-serif;cursor:pointer}
+.has-shell>.dashboard-rail .rail-link:not(.active):not(:hover){background:transparent}
+.has-shell>.dashboard-rail .rail-link span{width:22px;text-align:center;font-size:19px}
+.has-shell>.dashboard-rail .rail-divider{border-top:1px solid var(--line);margin:8px 3px}
+.has-shell>.topbar{display:none!important}
+/* The sidebar replaces the old per-page copies and back links. */
+.has-shell .saved-games-rail,.has-shell>.back-link,.has-shell>a.back{display:none!important}
+.has-shell #home.home-dashboard,.has-shell #games.saved-games-screen{grid-template-columns:minmax(0,1fr)!important}
+.has-shell>main{width:100%;box-sizing:border-box}
+/* Heading size to match the home page on the other pages. */
+.has-shell>main>h1,.has-shell>main>#lobby>h1,.has-shell>main>#puzzleBattleView>h1{font-size:30px;letter-spacing:-.02em;margin:0 0 22px}
+@media(max-width:980px){
+  body.has-shell{grid-template-columns:72px minmax(0,1fr)}
+  .has-shell>.dashboard-rail{padding:22px 8px}
+  .has-shell>.dashboard-rail .rail-label{display:none}
+  .has-shell>.dashboard-rail .rail-link{justify-content:center;padding:12px 5px;font-size:0}
+}
+@media(max-width:640px){
+  body.has-shell{grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
+  .has-shell>*{grid-column:1}
+  .has-shell>.dashboard-rail{grid-column:1;grid-row:1;height:auto;flex-direction:row;position:sticky;top:0;z-index:40;padding:7px 9px;border-right:0;border-bottom:1px solid var(--line);overflow-x:auto}
+  .has-shell>.dashboard-rail .rail-divider{display:none}
+  .has-shell>.dashboard-rail .rail-link{width:auto;flex:1 0 auto;padding:9px 6px;font-size:11px;gap:4px;white-space:nowrap}
+  .has-shell>.dashboard-rail .rail-link span{font-size:16px;width:auto}
+}
+/* Grid auto margins would center pages vertically; keep content at the top. */
+.has-shell>main{margin:0 auto!important;align-self:start}
+.has-shell>.dashboard-rail a.rail-link{color:var(--muted)!important}
+.has-shell>.dashboard-rail a.rail-link:is(:hover,.active){color:var(--text)!important}
