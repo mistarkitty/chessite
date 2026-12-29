@@ -937,3 +937,63 @@ body::before{
 @media(max-width:640px){
   .dashboard-rail{background:var(--panel);border-color:var(--line)}
 }
+
+
+/* Theme the dialogs and overlays that sit outside the main screen sections. */
+.offline-result-dialog,
+.pgn-box,
+.fen-builder-shell{
+  background:var(--panel)!important;
+  border:1px solid var(--line)!important;
+  color:var(--text);
+  box-shadow:0 18px 60px #0008;
+}
+.offline-result-kicker,
+.offline-result-detail,
+.pgn-box .side-note,
+.fen-builder-shell .side-note{color:var(--muted)}
+.pgn-box .section-head,
+.fen-builder-shell .section-head{border-color:var(--line)}
+.pgn-box input,
+.pgn-box select,
+.pgn-box textarea,
+.fen-builder-shell input,
+.fen-builder-shell select,
+.fen-builder-shell textarea{
+  background:var(--panel-raised);
+  border:1px solid var(--line);
+  color:var(--text);
+}
+.pgn-box input:focus,
+.pgn-box select:focus,
+.pgn-box textarea:focus,
+.fen-builder-shell input:focus,
+.fen-builder-shell select:focus,
+.fen-builder-shell textarea:focus{
+  border-color:var(--accent);
+  outline:2px solid color-mix(in srgb,var(--accent) 22%,transparent);
+}
+.fen-builder-sidebar,
+.fen-builder-tray{
+  background:var(--panel-raised);
+  border-color:var(--line);
+  color:var(--text);
+}
+.fen-builder-tray-label,
+.fen-builder-sidebar label,
+.fen-builder-castling>strong{color:var(--muted)}
+.fen-builder-shell button.btn,
+.pgn-box button.btn,
+.offline-result-dialog button.btn{
+  background:var(--accent);border-color:var(--accent);color:var(--accent-contrast);
+}
+.fen-builder-shell button.btn.secondary,
+.pgn-box button.btn.secondary,
+.offline-result-dialog button.btn.secondary{
+  background:var(--panel-raised);border-color:var(--line);color:var(--text);
+}
+.toast{
+  background:var(--panel-raised);
+  border:1px solid var(--line);
+  color:var(--text);
+}
