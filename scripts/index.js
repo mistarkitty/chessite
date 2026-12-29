@@ -6957,8 +6957,7 @@ window.openOnlineRanked = async function () {
           // Walking into mate, or throwing yourself into a lost position,
           // is a Blunder even if something was also missed along the way.
           const hungTheGame =
-            !same &&
-            ((allowsMate && !wasAlreadyMated) || (loss > 1.5 && post * mover <= -1.5));
+            !same && ((allowsMate && !wasAlreadyMated) || (loss > 1.5 && post * mover <= -1.5));
           const candidateGrade = hungTheGame
             ? "Blunder"
             : unansweredCapture && !same && loss > 0.65
