@@ -6954,8 +6954,14 @@ window.openOnlineRanked = async function () {
           );
           const isBookMove = openingBookMoveAt(reviewMoves, i, reviewGame && reviewGame.startFen);
           const priorityGrade = ["Brilliant", "Great"].includes(baseGrade);
-          const candidateGrade =
-            unansweredCapture && !same && loss > 0.65
+          // Walking into mate, or throwing yourself into a lost position,
+          // is a Blunder even if something was also missed along the way.
+          const hungTheGame =
+            !same &&
+            ((allowsMate && !wasAlreadyMated) || (loss > 1.5 && post * mover <= -1.5));
+          const candidateGrade = hungTheGame
+            ? "Blunder"
+            : unansweredCapture && !same && loss > 0.65
               ? "Blunder"
               : missedTactic
                 ? "Miss"
