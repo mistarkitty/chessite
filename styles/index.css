@@ -997,3 +997,88 @@ body::before{
   border:1px solid var(--line);
   color:var(--text);
 }
+
+
+/* Bring the saved-game library fully into the unified dashboard theme. */
+html[data-site-theme] #games{
+  background:var(--bg)!important;
+  color:var(--text)!important;
+}
+html[data-site-theme] #games>.section-head{
+  border-bottom:1px solid var(--line)!important;
+  padding-bottom:18px;
+  margin-bottom:22px;
+}
+html[data-site-theme] #games>.section-head h2{
+  color:var(--text)!important;
+  letter-spacing:-.035em;
+}
+html[data-site-theme] #games .saved-game-toolbar{
+  background:var(--panel)!important;
+  border:1px solid var(--line)!important;
+  border-radius:12px!important;
+  box-shadow:none!important;
+  color:var(--text)!important;
+  padding:16px 18px!important;
+}
+html[data-site-theme] #games .saved-sort-control,
+html[data-site-theme] #games .saved-filter{
+  color:var(--muted)!important;
+}
+html[data-site-theme] #games .saved-sort-control select{
+  background:var(--panel-raised)!important;
+  border:1px solid var(--line)!important;
+  border-radius:7px!important;
+  color:var(--text)!important;
+}
+html[data-site-theme] #games .saved-filter{
+  background:var(--panel-raised)!important;
+  border:1px solid var(--line)!important;
+  border-radius:8px!important;
+  padding:8px 10px!important;
+}
+html[data-site-theme] #games .saved-filter input[type=checkbox]{
+  accent-color:var(--accent)!important;
+}
+html[data-site-theme] #games .saved-item{
+  background:var(--panel)!important;
+  border:1px solid var(--line)!important;
+  border-radius:10px!important;
+  color:var(--text)!important;
+  box-shadow:none!important;
+  padding:15px 17px!important;
+  transition:background .15s,border-color .15s,transform .15s!important;
+}
+html[data-site-theme] #games .saved-item:hover,
+html[data-site-theme] #games .saved-item:focus-visible{
+  background:var(--panel-raised)!important;
+  border-color:var(--accent)!important;
+}
+html[data-site-theme] #games .saved-result{
+  color:var(--accent)!important;
+}
+html[data-site-theme] #games .saved-info strong{
+  color:var(--text)!important;
+}
+html[data-site-theme] #games .saved-info small{
+  color:var(--muted)!important;
+}
+html[data-site-theme] #games .empty{
+  background:var(--panel)!important;
+  border:1px dashed var(--line)!important;
+  border-radius:10px!important;
+  color:var(--muted)!important;
+}
+html[data-site-theme] #games .section-head .btn.secondary,
+html[data-site-theme] #games .section-head .back{
+  background:var(--panel-raised)!important;
+  border:1px solid var(--line)!important;
+  border-radius:8px!important;
+  color:var(--text)!important;
+}
+html[data-site-theme] #games .section-head .btn.secondary:hover,
+html[data-site-theme] #games .section-head .back:hover{
+  background:var(--panel-raised)!important;
+  border-color:var(--accent)!important;
+  color:var(--accent)!important;
+}
