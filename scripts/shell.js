@@ -22,7 +22,7 @@
           const href = view === "settings" ? "/profile.html" : "/?view=" + view;
           return `<a class="rail-link" data-view="${view}" href="${href}"><span>${icon}</span> ${label}</a>`;
         })
-        .join("<!---->");
+        .join('<!---->');
     document.body.prepend(rail);
   } else {
     // Move the home sidebar outside #home so it stays on every screen.
@@ -51,23 +51,15 @@
   }
 
   const screenViews = {
-    home: "play",
-    modes: "play",
-    play: "play",
-    review: "games",
-    games: "games",
-    published: "published",
-    ongoing: "ongoing",
-    spectate: "ongoing",
+    home: "play", modes: "play", play: "play", review: "games",
+    games: "games", published: "published", ongoing: "ongoing", spectate: "ongoing",
   };
   const sync = () => {
     const open = document.querySelector("main > .screen:not(.hidden)");
     if (open) setActive(screenViews[open.id] || "");
   };
   new MutationObserver(sync).observe(document.querySelector("main"), {
-    subtree: true,
-    attributes: true,
-    attributeFilter: ["class"],
+    subtree: true, attributes: true, attributeFilter: ["class"],
   });
   sync();
 
