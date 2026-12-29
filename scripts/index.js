@@ -5838,7 +5838,14 @@ window.openOnlineRanked = async function () {
                   promotion: r.best[4] || "q",
                 })
               : null;
-        v.analysis[i] = { fen, score, mate, white: true, best: bm ? bm.san : "—", uci: r.best || null };
+        v.analysis[i] = {
+          fen,
+          score,
+          mate,
+          white: true,
+          best: bm ? bm.san : "—",
+          uci: r.best || null,
+        };
         if (i > 0) {
           const prev = v.analysis[i - 1],
             move = v.moves[i - 1],
@@ -6947,7 +6954,12 @@ window.openOnlineRanked = async function () {
           );
           const isBookMove = openingBookMoveAt(reviewMoves, i, reviewGame && reviewGame.startFen);
           const priorityGrade = ["Brilliant", "Great"].includes(baseGrade);
-          const candidateGrade = unansweredCapture && !same && loss > 0.65 ? "Blunder" : missedTactic ? "Miss" : baseGrade;
+          const candidateGrade =
+            unansweredCapture && !same && loss > 0.65
+              ? "Blunder"
+              : missedTactic
+                ? "Miss"
+                : baseGrade;
           grade = isBookMove ? "Book" : priorityGrade ? baseGrade : candidateGrade;
         } catch (e) {
           throw new Error(
