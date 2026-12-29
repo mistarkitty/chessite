@@ -6902,9 +6902,7 @@ window.openOnlineRanked = async function () {
             stalemateSacrifice;
           const tacticalAcceptance =
             offersMaterial && (await isForcedMateAfterAcceptance(after, move, depth));
-          const soundDecisiveSacrifice =
-            sacrificed &&
-            (tacticalAcceptance || loss <= 1.5);
+          const soundDecisiveSacrifice = sacrificed && (tacticalAcceptance || loss <= 1.5);
           const unansweredCapture =
             !soundDecisiveSacrifice &&
             !tacticalAcceptance &&
@@ -6965,8 +6963,7 @@ window.openOnlineRanked = async function () {
           // Walking into mate, or throwing yourself into a lost position,
           // is a Blunder even if something was also missed along the way.
           const hungTheGame =
-            !same &&
-            ((allowsMate && !wasAlreadyMated) || (loss > 1.5 && post * mover <= -1.5));
+            !same && ((allowsMate && !wasAlreadyMated) || (loss > 1.5 && post * mover <= -1.5));
           // A move that hangs the game can never be Brilliant or Great.
           const priorityGrade = !hungTheGame && ["Brilliant", "Great"].includes(baseGrade);
           const candidateGrade = hungTheGame
