@@ -433,15 +433,6 @@ window.openOnlineRanked = async function () {
       start: ["Let's play."],
       move: ["Nothing unusual.", "A small improvement.", "The position speaks for itself."],
     },
-    claude: {
-      start: ["I have evaluated the position."],
-      move: [
-        "The strongest continuation is clear.",
-        "A small positional improvement.",
-        "I see no reason to complicate this.",
-        "The evaluation remains favorable.",
-      ],
-    },
     blunderfish: {
       start: ["I am objectively winning."],
       move: [
