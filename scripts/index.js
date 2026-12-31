@@ -164,6 +164,7 @@ window.openOnlineRanked = async function () {
     {
       category: "Joke Bots",
       bots: [
+        ["claude", "Claude", 2700],
         ["blunderfish", "Blunderfish", 1],
         ["randomfish", "Randomfish", 0],
         ["kingfish", "Kingfish", 50],
@@ -431,6 +432,15 @@ window.openOnlineRanked = async function () {
     magnus: {
       start: ["Let's play."],
       move: ["Nothing unusual.", "A small improvement.", "The position speaks for itself."],
+    },
+    claude: {
+      start: ["I have evaluated the position."],
+      move: [
+        "The strongest continuation is clear.",
+        "A small positional improvement.",
+        "I see no reason to complicate this.",
+        "The evaluation remains favorable.",
+      ],
     },
     blunderfish: {
       start: ["I am objectively winning."],
@@ -4715,7 +4725,10 @@ window.openOnlineRanked = async function () {
         const ruleAware = await engineSearch(game.fen(), 16, engineSkill, 1);
         u = ruleAware.best;
       }
-      if (halfmoveClock < 99 && personality === "matefish") {
+      if (halfmoveClock < 99 && personality === "claude") {
+        const result = await engineSearch(game.fen(), 16, 20, 1);
+        u = result.best;
+      } else if (halfmoveClock < 99 && personality === "matefish") {
         u = await chooseMatefishMove();
       } else if (halfmoveClock < 99 && personality === "stalefish") {
         u = await chooseStalefishMove();
